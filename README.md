@@ -223,10 +223,4 @@ If you plan to contribute to this repository, please adhere to these strict guid
 4. **Performance**: The interpreter generates hundreds of snapshots per second. Ensure React components are memoized properly and avoid deep cloning state inside render loops.
 
 ---
-
-## 📄 License
-
-This project is open-source. Build algorithms, understand the array, and happy coding.
-
----
 *Built for developers for not just to trace the algorithm, but to understand it.*
