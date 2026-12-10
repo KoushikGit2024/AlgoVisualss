@@ -1,4 +1,11 @@
-import { type CanvasState, type VarMap, deepUnwrap, matchesPrefix } from "./coreUtils";
+import {
+  type CanvasState,
+  type VarMap,
+  deepUnwrap,
+  matchesPrefix,
+  extractEventIndices,
+  extractEventNodeIds,
+} from "./coreUtils";
 import { collectIndexPointers, collectNodePointers } from "./pointerCollector";
 
 export const STACK_PREFIXES = ["stack", "stk", "history", "undo", "frames"];
@@ -6,7 +13,7 @@ export const QUEUE_PREFIXES = ["queue", "deque", "line", "queue_nodes", "tasks"]
 
 function unrollPointerLinkedList(headNode: any): { nodes: any[]; cycleTo?: string } {
   if (!headNode || typeof headNode !== "object" || Array.isArray(headNode)) return { nodes: [] };
-  if (!("value" in headNode) && !("val" in headNode)) return { nodes: [] };
+  if (!("value" in headNode) && !("val" in headNode) && !("data" in headNode)) return { nodes: [] };
 
   const nodes: any[] = [];
   let curr = headNode;
@@ -24,7 +31,7 @@ function unrollPointerLinkedList(headNode: any): { nodes: any[]; cycleTo?: strin
     }
     nodes.push({
       id: String(id),
-      value: curr.value !== undefined ? curr.value : curr.val,
+      value: curr.value !== undefined ? curr.value : curr.val !== undefined ? curr.val : curr.data,
       __raw: curr,
     });
     curr = curr.next;
@@ -36,6 +43,7 @@ function unrollPointerLinkedList(headNode: any): { nodes: any[]; cycleTo?: strin
 export function detectLinearStructures(
   keys: string[],
   vars: VarMap,
+  currentEvent: any,
   consumedKeys: Set<string>,
   pointerContext: Record<string, string[]>,
   visualizers: CanvasState[],
@@ -51,7 +59,7 @@ export function detectLinearStructures(
       llData &&
       typeof llData === "object" &&
       !Array.isArray(llData) &&
-      ("value" in llData || "val" in llData) &&
+      ("value" in llData || "val" in llData || "data" in llData) &&
       "next" in llData
     ) {
       const unrolled = unrollPointerLinkedList(llData);
@@ -105,6 +113,7 @@ export function detectLinearStructures(
       ptrKeys.push(list.key);
     }
 
+    const { compareNodes, swapNodes } = extractEventNodeIds(currentEvent, pointers);
     const usedKeys = [...new Set([list.key, ...ptrKeys])];
     usedKeys.forEach((k) => consumedKeys.add(k));
     visualizers.push({
@@ -116,13 +125,23 @@ export function detectLinearStructures(
         pointers,
         cycleTo: list.cycleTo,
         isDoublyLinked: list.isDoublyLinked,
+        compareNodes,
+        swapNodes,
       },
     });
   });
 
   // ── 6. STACK ────────────────────────────────────────────────────────────
   keys
-    .filter((k) => matchesPrefix(k, STACK_PREFIXES) || vars[k]?.value?.__type === "stack")
+    .filter(
+      (k) =>
+        matchesPrefix(k, STACK_PREFIXES) ||
+        vars[k]?.rawType === "stack" ||
+        vars[k]?.value?.__type === "stack" ||
+        String(vars[k]?.type ?? "")
+          .toLowerCase()
+          .includes("stack"),
+    )
     .forEach((stackKey) => {
       if (consumedKeys.has(stackKey)) return;
       const stackVal = deepUnwrap(vars[stackKey]?.value);
@@ -135,13 +154,19 @@ export function detectLinearStructures(
         pointerContext,
         ["top", "peek", "curr"],
       );
+      const { compares, swaps } = extractEventIndices(
+        currentEvent,
+        stackKey,
+        false,
+        stackVal.length,
+      );
       const usedKeys = [stackKey, ...ptrKeys];
       usedKeys.forEach((k) => consumedKeys.add(k));
       visualizers.push({
         id: stackKey,
         type: "stack",
         usedKeys,
-        props: { value: stackVal, pointers },
+        props: { value: stackVal, pointers, compareIndices: compares, swapIndices: swaps },
       });
     });
 
@@ -150,8 +175,16 @@ export function detectLinearStructures(
     .filter(
       (k) =>
         matchesPrefix(k, QUEUE_PREFIXES) ||
+        vars[k]?.rawType === "queue" ||
+        vars[k]?.rawType === "deque" ||
         vars[k]?.value?.__type === "queue" ||
-        vars[k]?.value?.__type === "deque",
+        vars[k]?.value?.__type === "deque" ||
+        String(vars[k]?.type ?? "")
+          .toLowerCase()
+          .includes("queue") ||
+        String(vars[k]?.type ?? "")
+          .toLowerCase()
+          .includes("deque"),
     )
     .forEach((queueKey) => {
       if (consumedKeys.has(queueKey)) return;
@@ -165,13 +198,14 @@ export function detectLinearStructures(
         pointerContext,
         ["front", "back", "rear", "head", "tail", "curr"],
       );
+      const { compares } = extractEventIndices(currentEvent, queueKey, false, queueVal.length);
       const usedKeys = [queueKey, ...ptrKeys];
       usedKeys.forEach((k) => consumedKeys.add(k));
       visualizers.push({
         id: queueKey,
         type: "queue",
         usedKeys,
-        props: { value: queueVal, pointers },
+        props: { value: queueVal, pointers, compareIndices: compares },
       });
     });
 }

@@ -140,8 +140,11 @@ export function buildStatement(node: SyntaxNode, builder: IRBuilder): IRNode | I
 export function buildExpressionStatement(
   node: SyntaxNode,
   builder: IRBuilder,
-): IRExpressionStatement | IRAssignment | IRCoutStatement {
+): IRExpressionStatement | IRAssignment | IRCoutStatement | IREmptyStatement {
   const exprNode = node.namedChildren[0];
+  if (!exprNode) {
+    return { kind: "EmptyStatement", line: node.startPosition.row + 1 };
+  }
   if (exprNode.type === "assignment_expression") {
     return {
       kind: "Assignment",

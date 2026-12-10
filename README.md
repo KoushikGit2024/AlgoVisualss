@@ -51,9 +51,10 @@ The runtime natively polyfills C++ standard library utilities so your competitiv
 - Containers: `<vector>`, `<map>`, `<unordered_map>`, `<set>`, `<unordered_set>`, `<queue>`, `<deque>`, `<stack>`, `<string>`.
 - Algorithms (`<algorithm>`): `sort()`, `stable_sort()`, `reverse()`, `fill()`, `count()`, `binary_search()`, `lower_bound()`, `next_permutation()`, `unique()`.
 - Math (`<cmath>`): `sqrt`, `pow`, `log`, `floor`, `abs`, `__gcd`.
+- Templates & Modern C++ (C++17/20): Full/partial class template specializations, non-type & template-template parameters, functors, `unique_ptr`/`shared_ptr`, RAII destructors, `dynamic_cast`, `friend operator<<`, structured bindings, `<iomanip>` (`setw`, `setfill`, `left`/`right`, `fixed`, `setprecision`, `hex`/`oct`/`dec`, `boolalpha`), and `<type_traits>`.
 
 ### 4. Interactive Dual-Pane Workspace
-A resizable split-pane layout featuring a Monaco Editor on the left and a fully interactive Visualizer player on the right. You can scrub back and forth through time using the timeline slider.
+A resizable split-pane layout featuring a Monaco Editor on the left and a fully interactive Visualizer player on the right with aligned `36px` headers, newest-first Variables & Breadcrumb Inspector, a 1-click Console Output Copy button, spatially bucketed timeline milestones (**Output**, **Input**, **Call**, **Swap**, **State**), `20%–400%` Fit-to-View `ZoomableSvg` canvases, `3×` full-content PNG window export, and a `1–1000 ms` playback speed slider + numeric `ms` control.
 
 ### 5. MDX Documentation Hub
 An integrated documentation parser that renders Markdown. The platform includes a "Standard Algorithms" section with articles and dual-pane views combining the text and the live code visualizer.
@@ -105,6 +106,7 @@ AlgoVisuals/
 │   │   └── runtime/        # CallStack, ScopeManager, and Memory Allocation
 │   └── lib/                # Web Workers and System Utilities
 ├── index.html              # Vite HTML application entry point
+├── scripts/generate-seo.ts # Postbuild sitemap.xml & robots.txt generator
 ├── package.json            # Node.js dependencies, metadata, and build scripts
 ├── vite.config.ts          # Vite bundler configuration
 └── eslint.config.js        # ESLint flat config for code quality

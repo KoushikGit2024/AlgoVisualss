@@ -1,3 +1,4 @@
+import { safeStringify } from "./visualizerUtils";
 import React from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
@@ -41,6 +42,7 @@ const LinkedList = ({
   // 1. Bulletproof validation
   const safeNodes = Array.isArray(nodes) ? nodes : [];
 
+  const listContainerRef = React.useRef<HTMLDivElement>(null);
   const [cyclePath, setCyclePath] = React.useState("");
 
   React.useLayoutEffect(() => {
@@ -49,10 +51,16 @@ const LinkedList = ({
       return;
     }
 
-    // Allow React layout to settle
-    const timer = setTimeout(() => {
-      const targetNode = document.getElementById(`ll-node-${cycleTo}`);
-      const lastNode = document.getElementById(`ll-node-${safeNodes[safeNodes.length - 1].id}`);
+    const computeCycle = () => {
+      const scope = listContainerRef.current;
+      if (!scope) return;
+      const targetNode = scope.querySelector<HTMLElement>(
+        `[data-ll-node="${CSS.escape(String(cycleTo))}"]`,
+      );
+      const lastId = safeNodes[safeNodes.length - 1].id;
+      const lastNode = scope.querySelector<HTMLElement>(
+        `[data-ll-node="${CSS.escape(String(lastId))}"]`,
+      );
 
       if (targetNode && lastNode) {
         const p1x = lastNode.offsetLeft + lastNode.offsetWidth / 2;
@@ -72,9 +80,16 @@ const LinkedList = ({
 
         setCyclePath(`M ${p1x} ${p1y} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2x} ${p2y}`);
       }
-    }, 50); // slight delay for framer-motion settling
+    };
 
-    return () => clearTimeout(timer);
+    const rafId = requestAnimationFrame(computeCycle);
+    const ro = new ResizeObserver(computeCycle);
+    if (listContainerRef.current) ro.observe(listContainerRef.current);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, [cycleTo, safeNodes]);
 
   const containerVariants = {
@@ -105,14 +120,37 @@ const LinkedList = ({
 
   return (
     <div
-      className="overflow-auto styled-scrollbar w-full h-full relative grid"
+      ref={listContainerRef}
+      role="img"
+      aria-label="Linked List visualization"
+      className="w-max min-w-full relative grid"
       style={{ placeItems: "safe center" }}
     >
       <motion.div
         variants={containerVariants}
         initial="hidden"
         animate="show"
-        className="flex items-center justify-center relative w-max px-12 py-20"
+        className={`flex items-center justify-center relative w-max pb-6 ${pointers.length > 0 ? "px-8" : "px-4"}`}
+        style={{
+          paddingTop:
+            pointers.length > 0
+              ? 16 +
+                Math.ceil(
+                  Math.max(
+                    1,
+                    ...Array.from(
+                      pointers
+                        .reduce(
+                          (m, p) => m.set(p.nodeId, (m.get(p.nodeId) ?? 0) + 1),
+                          new Map<string, number>(),
+                        )
+                        .values(),
+                    ),
+                  ) / 2,
+                ) *
+                  44
+              : 12,
+        }}
       >
         <AnimatePresence mode="popLayout">
           {safeNodes.map((node, idx) => {
@@ -192,8 +230,7 @@ const LinkedList = ({
               activeZIndex = 5;
             }
 
-            const safeValToDisplay =
-              typeof node.value === "object" ? JSON.stringify(node.value) : String(node.value);
+            const safeValToDisplay = safeStringify(node.value);
 
             return (
               <motion.div
@@ -213,9 +250,7 @@ const LinkedList = ({
                       className="flex items-center justify-center shrink-0 opacity-60 mr-1"
                     >
                       <div className="flex items-center justify-center px-2 py-0.5 rounded bg-surface border-2 border-dashed border-border-2 shadow-sm">
-                        <span className="text-[10px] font-mono font-bold text-muted">
-                          NULL
-                        </span>
+                        <span className="text-[10px] font-mono font-bold text-muted">NULL</span>
                       </div>
                     </motion.div>
 
@@ -247,12 +282,12 @@ const LinkedList = ({
 
                 {/* ─── THE LIST NODE ─── */}
                 <motion.div
-                  id={`ll-node-${node.id}`}
+                  data-ll-node={String(node.id)}
                   layout
                   className="relative flex flex-col items-center shrink-0"
                 >
                   {/* Anchored Pointers (e.g. 'head', 'slow', 'fast') */}
-                  <div className="absolute -top-14 flex items-end justify-center gap-1.5 w-full flex-wrap pointer-events-none">
+                  <div className="absolute bottom-full mb-1.5 flex items-end justify-center gap-1.5 min-w-full flex-wrap pointer-events-none">
                     <AnimatePresence>
                       {cellPointers.map((ptr) => (
                         <motion.div
@@ -264,7 +299,7 @@ const LinkedList = ({
                           transition={{ type: "spring", stiffness: 350, damping: 25, mass: 0.8 }}
                           className="flex flex-col items-center text-accent-3 z-30 pointer-events-auto"
                         >
-                          <span className="text-[10px] font-mono font-bold bg-surface-2 text-accent-3 px-1.5 py-0.5 rounded shadow-sm border border-accent-3/30 truncate max-w-17.5">
+                          <span className="text-[10px] font-mono font-bold leading-none bg-text text-bg px-1.5 py-0.5 rounded-sm shadow-sm border border-accent-3 whitespace-nowrap">
                             {ptr.name}
                           </span>
                           <div className="w-0.5 h-3 bg-accent-3/70 rounded-full mt-0.5 mb-0.5" />
@@ -397,9 +432,7 @@ const LinkedList = ({
                     className="flex items-center justify-center shrink-0 opacity-60 ml-1"
                   >
                     <div className="flex items-center justify-center px-2 py-0.5 rounded bg-surface border-2 border-dashed border-border-2 shadow-sm">
-                      <span className="text-[10px] font-mono font-bold text-muted">
-                        NULL
-                      </span>
+                      <span className="text-[10px] font-mono font-bold text-muted">NULL</span>
                     </div>
                   </motion.div>
                 )}

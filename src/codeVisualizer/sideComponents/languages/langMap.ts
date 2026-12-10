@@ -1,11 +1,16 @@
 const languageMap: Record<string, string> = {
   "c++": "cpp",
+  cpp: "cpp",
   c: "c",
   java: "java",
+  python: "python",
   jython: "python",
   js: "javascript",
+  javascript: "javascript",
   ts: "typescript",
+  typescript: "typescript",
   "c#": "csharp",
+  csharp: "csharp",
   scala: "scala",
   go: "go",
   rust: "rust",
@@ -14,6 +19,5 @@ const languageMap: Record<string, string> = {
   swift: "swift",
   kotlin: "kotlin",
 };
-// languageMap.
 
 export default languageMap;

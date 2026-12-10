@@ -1,3 +1,4 @@
+import { safeStringify } from "../../dataStructures/visualizerUtils";
 import { type VarMap, deepUnwrap } from "./coreUtils";
 
 export function collectGraphPointers(
@@ -55,12 +56,42 @@ export function collectIndexPointers(
   targetName: string,
   pointerContext: Record<string, string[]>,
   patterns: string[] = [],
+  targetArray?: any[],
 ): { pointers: { name: string; index: number }[]; usedKeys: string[] } {
   const pointers: { name: string; index: number }[] = [];
   const usedKeys: string[] = [];
 
+  // Build refId -> array index map so object pointers (e.g. `Employee *emp` pointing into
+  // `vector<Employee*> employees`) attach cleanly as pointer badges on the matching cell.
+  const refToIndex = new Map<string, number>();
+  if (Array.isArray(targetArray)) {
+    targetArray.forEach((elem, idx) => {
+      const unwrapped = deepUnwrap(elem);
+      if (unwrapped && typeof unwrapped === "object") {
+        const rid = unwrapped.__original_ref_id ?? unwrapped.__circular_ref;
+        if (rid !== undefined && !refToIndex.has(String(rid))) {
+          refToIndex.set(String(rid), idx);
+        }
+      }
+    });
+  }
+
   for (const key of keys) {
+    if (key === targetName) continue;
     const lower = key.toLowerCase();
+
+    // 1. Direct object-reference match into vector<T*> / T*[] (e.g., `emp` -> `employees[0]`)
+    if (refToIndex.size > 0) {
+      const rawVal = deepUnwrap(vars[key]?.value);
+      if (rawVal && typeof rawVal === "object" && !Array.isArray(rawVal)) {
+        const ptrRefId = rawVal.__circular_ref ?? rawVal.__original_ref_id;
+        if (ptrRefId !== undefined && refToIndex.has(String(ptrRefId))) {
+          pointers.push({ name: key, index: refToIndex.get(String(ptrRefId))! });
+          usedKeys.push(key);
+          continue;
+        }
+      }
+    }
 
     const isExplicitlyBound =
       lower.startsWith(`${targetName.toLowerCase()}_`) ||
@@ -137,8 +168,8 @@ export function collectNodePointers(
         } else {
           match = nodeArray.find((n: any) => n.__raw === val);
           if (!match) {
-            const valStr = JSON.stringify(val);
-            const matches = nodeArray.filter((n: any) => JSON.stringify(n.__raw) === valStr);
+            const valStr = safeStringify(val);
+            const matches = nodeArray.filter((n: any) => safeStringify(n.__raw) === valStr);
             if (matches.length === 1) {
               match = matches[0];
             }
@@ -152,7 +183,7 @@ export function collectNodePointers(
         }
       }
 
-      if (isNameMatch) {
+      if (isNameMatch && (typeof val === "string" || typeof val === "number")) {
         pointers.push({ name: key, nodeId: String(val) });
         usedKeys.push(key);
       }

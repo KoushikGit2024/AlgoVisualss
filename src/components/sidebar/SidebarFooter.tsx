@@ -1,3 +1,4 @@
+import { safeGetItem, safeSetItem } from "../../lib/safeStorage";
 import { useState, useEffect } from "react";
 import { BookOpen, Code2, Settings, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -22,22 +23,22 @@ export function SidebarFooter({
 }: SidebarFooterProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [fontSize, setFontSize] = useState<"sm" | "md" | "lg">(
-    () => (localStorage.getItem("appFontSize") as "sm" | "md" | "lg") || "md",
+    () => (safeGetItem("appFontSize") as "sm" | "md" | "lg") || "md",
   );
   const [theme, setThemeState] = useState<"light" | "dark" | "system">(() => {
-    return (localStorage.getItem("themeMode") as "light" | "dark" | "system") || "system";
+    return (safeGetItem("themeMode") as "light" | "dark" | "system") || "system";
   });
 
   const setTheme = (t: "light" | "dark" | "system") => {
     setThemeState(t);
-    localStorage.setItem("themeMode", t);
+    safeSetItem("themeMode", t);
     // Let Navbar catch this via storage or theme-change event
     window.dispatchEvent(new Event("theme-change"));
   };
 
   useEffect(() => {
     const handleThemeChange = () => {
-      const savedMode = localStorage.getItem("themeMode") as "light" | "dark" | "system" | null;
+      const savedMode = safeGetItem("themeMode") as "light" | "dark" | "system" | null;
       if (savedMode && savedMode !== theme) {
         setThemeState(savedMode);
       }
@@ -51,18 +52,19 @@ export function SidebarFooter({
     if (fontSize === "sm") root.style.fontSize = "12px";
     else if (fontSize === "lg") root.style.fontSize = "20px";
     else root.style.fontSize = "16px";
-    localStorage.setItem("appFontSize", fontSize);
+    safeSetItem("appFontSize", fontSize);
     window.dispatchEvent(new Event("font-size-change"));
   }, [fontSize]);
 
   return (
     <div className="shrink-0 flex flex-col border-t border-(--border) bg-(--surface) p-[12px] gap-[12px] relative z-30">
       {/* Toggle Docs/Visualizer */}
-      {isAlgo && subTopic && (
-        collapsed ? (
+      {isAlgo &&
+        subTopic &&
+        (collapsed ? (
           <button
             onClick={() => handleViewChange(activeView === "docs" ? "visualizer" : "docs")}
-            title={`Switch to ${activeView === "docs" ? 'Visualize' : 'Theory'}`}
+            title={`Switch to ${activeView === "docs" ? "Visualize" : "Theory"}`}
             className="flex items-center justify-center p-[8px] rounded-lg transition-all duration-300 mx-auto w-[40px] h-[40px] border border-(--border) bg-(--surface-2) text-(--muted) hover:text-(--accent) hover:border-(--accent)/50 hover:bg-(--accent)/10 shadow-[0_2px_8px_rgba(0,0,0,0.08)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.15)]"
           >
             {activeView === "docs" ? <Code2 size={20} /> : <BookOpen size={20} />}
@@ -75,7 +77,7 @@ export function SidebarFooter({
                 "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-[12px] font-semibold transition-all duration-300",
                 activeView === "docs"
                   ? "bg-(--accent) text-[#ffffff] shadow-sm"
-                  : "text-(--muted) hover:text-(--text) hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)]"
+                  : "text-(--muted) hover:text-(--text) hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)]",
               )}
             >
               <BookOpen size={14} /> Theory
@@ -86,14 +88,13 @@ export function SidebarFooter({
                 "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-[12px] font-semibold transition-all duration-300",
                 activeView === "visualizer"
                   ? "bg-(--accent) text-[#ffffff] shadow-sm"
-                  : "text-(--muted) hover:text-(--text) hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)]"
+                  : "text-(--muted) hover:text-(--text) hover:bg-[color-mix(in_srgb,var(--text)_5%,transparent)]",
               )}
             >
               <Code2 size={14} /> Visualize
             </button>
           </div>
-        )
-      )}
+        ))}
 
       {/* Settings Menu Popover */}
       <AnimatePresence>
@@ -121,9 +122,7 @@ export function SidebarFooter({
             style={{ minWidth: collapsed ? "200px" : "auto" }}
           >
             <div className="flex items-center justify-between p-3 border-b border-(--border) bg-(--surface-2)">
-              <span className="text-[13px] font-bold text-(--text)">
-                Preferences
-              </span>
+              <span className="text-[13px] font-bold text-(--text)">Preferences</span>
               <button
                 aria-label="Close settings"
                 onClick={() => setShowSettings(false)}
@@ -133,7 +132,6 @@ export function SidebarFooter({
               </button>
             </div>
             <div className="p-4 flex flex-col gap-4">
-              
               {/* Appearance */}
               <div className="flex flex-col gap-2">
                 <span className="text-[11px] font-bold text-(--muted) uppercase tracking-wider">
@@ -148,7 +146,7 @@ export function SidebarFooter({
                         "flex flex-1 justify-center items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium transition-colors capitalize",
                         theme === t
                           ? "bg-(--surface) text-(--accent) shadow-sm border border-(--border)"
-                          : "text-(--muted) hover:text-(--text) border border-transparent"
+                          : "text-(--muted) hover:text-(--text) border border-transparent",
                       )}
                     >
                       <ThemeIcon theme={t} size={14} />
@@ -209,7 +207,6 @@ export function SidebarFooter({
                   </button>
                 </div>
               </div>
-
             </div>
           </motion.div>
         )}

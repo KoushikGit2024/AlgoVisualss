@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import ALGODATA from "../../../Pages/algorithms/data/AlgoData";
+import ALGO_INDEX from "../../../Pages/algorithms/data/algoIndex";
 import PLATFORMDATA from "../../../Pages/visualizer/data/PlatformData";
 import { CategoryIcon } from "../../icons";
 import type { NavItem } from "../types";
@@ -61,10 +61,10 @@ export function useSidebarData(
     if (isAlgo) {
       const targetAlgos =
         normalizedTopic && normalizedTopic !== "algorithms"
-          ? ALGODATA.filter((algo) => algo.name.toLowerCase() === normalizedTopic)
-          : ALGODATA;
+          ? ALGO_INDEX.filter((algo) => algo.name.toLowerCase() === normalizedTopic)
+          : ALGO_INDEX;
 
-      const dataToMap = targetAlgos.length > 0 ? targetAlgos : ALGODATA;
+      const dataToMap = targetAlgos.length > 0 ? targetAlgos : ALGO_INDEX;
 
       const algoNavItems: NavItem[] = dataToMap.map((algo) => {
         return {
@@ -101,7 +101,7 @@ export function useSidebarData(
 
   const quickLinks = useMemo(() => {
     if (isAlgo && normalizedTopic && normalizedTopic !== "algorithms") {
-      return ALGODATA.filter((a) => a.name.toLowerCase() !== normalizedTopic).map((a) => {
+      return ALGO_INDEX.filter((a) => a.name.toLowerCase() !== normalizedTopic).map((a) => {
         return {
           name: a.name,
           href: a.href,

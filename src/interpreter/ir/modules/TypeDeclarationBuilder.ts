@@ -1,3 +1,4 @@
+import { normalizeTypeArg, splitTopLevelTemplateArgs } from "../../utils/templateUtils";
 import type {
   IRStructDeclaration,
   IREnumDeclaration,
@@ -17,10 +18,28 @@ export function buildFunctionDeclaration(
   let declaratorNode = node.children.find(
     (c: any) =>
       c.type === "function_declarator" ||
+      c.type === "operator_cast" ||
       c.type === "pointer_declarator" ||
       c.type === "reference_declarator",
   );
-  let typeNode: any = node.child(0);
+  const FN_QUALIFIERS = new Set([
+    "const",
+    "static",
+    "inline",
+    "virtual",
+    "explicit",
+    "constexpr",
+    "extern",
+    "friend",
+  ]);
+  let typeNode: any =
+    node.children.find(
+      (c: any) =>
+        c.type !== "storage_class_specifier" &&
+        c.type !== "type_qualifier" &&
+        c.type !== "virtual_function_specifier" &&
+        !FN_QUALIFIERS.has(c.text),
+    ) ?? node.child(0);
   if (
     typeNode &&
     declaratorNode &&
@@ -79,14 +98,34 @@ export function buildFunctionDeclaration(
     declaratorNode = declaratorNode.child(1) as SyntaxNode;
   }
 
-  const functionName = declaratorNode?.child(0)?.text ?? "unknown";
-  const parametersNode = declaratorNode?.child(1);
+  let functionName = declaratorNode?.child(0)?.text ?? "unknown";
+  let parametersNode = declaratorNode?.child(1);
+  let operatorCastTargetType: string | null = null;
+  if (declaratorNode?.type === "operator_cast") {
+    const castTypeNode = declaratorNode.namedChildren.find(
+      (c: any) => c.type !== "abstract_function_declarator" && c.type !== "parameter_list",
+    );
+    operatorCastTargetType = castTypeNode?.text?.trim() || "bool";
+    functionName = `operator ${operatorCastTargetType}`;
+    const absFn = declaratorNode.namedChildren.find(
+      (c: any) => c.type === "abstract_function_declarator",
+    );
+    parametersNode = absFn?.namedChildren.find((c: any) => c.type === "parameter_list") ?? null;
+  }
+  if (functionName.startsWith('operator""')) {
+    functionName = functionName.replace(/^operator""\s+/, 'operator""');
+  }
   const parameters: IRFunctionDeclaration["parameters"] = [];
 
   if (parametersNode?.type === "parameter_list") {
     for (const param of parametersNode.namedChildren) {
-      if (param.type !== "parameter_declaration" && param.type !== "optional_parameter_declaration")
+      if (
+        param.type !== "parameter_declaration" &&
+        param.type !== "optional_parameter_declaration" &&
+        param.type !== "variadic_parameter_declaration"
+      )
         continue;
+      const isVariadic = param.type === "variadic_parameter_declaration";
       let paramTypeParts: string[] = [];
       let paramDeclNode: SyntaxNode | undefined;
       for (const c of param.namedChildren) {
@@ -97,6 +136,9 @@ export function buildFunctionDeclaration(
             "reference_declarator",
             "array_declarator",
             "function_declarator",
+            "parenthesized_declarator",
+            "variadic_declarator",
+            "variadic_reference_declarator",
           ].includes(c.type)
         ) {
           paramDeclNode = c;
@@ -118,42 +160,87 @@ export function buildFunctionDeclaration(
       }
       while (
         paramDeclNode &&
-        ["array_declarator", "pointer_declarator", "reference_declarator"].includes(
-          paramDeclNode.type,
-        )
+        [
+          "array_declarator",
+          "pointer_declarator",
+          "reference_declarator",
+          "parenthesized_declarator",
+          "function_declarator",
+          "variadic_declarator",
+          "variadic_reference_declarator",
+        ].includes(paramDeclNode.type)
       ) {
-        if (paramDeclNode.type === "reference_declarator") {
+        if (
+          paramDeclNode.type === "reference_declarator" ||
+          paramDeclNode.type === "variadic_reference_declarator"
+        ) {
           isReference = true;
-          paramDeclNode = paramDeclNode.child(1) ?? undefined;
+          paramDeclNode = paramDeclNode.namedChildren[0] ?? paramDeclNode.child(1) ?? undefined;
+        } else if (paramDeclNode.type === "variadic_declarator") {
+          paramDeclNode = paramDeclNode.namedChildren[0] ?? paramDeclNode.child(1) ?? undefined;
         } else if (paramDeclNode.type === "array_declarator") {
           paramType += "[]";
           paramDeclNode = paramDeclNode.child(0) ?? undefined;
+        } else if (paramDeclNode.type === "parenthesized_declarator") {
+          paramDeclNode = paramDeclNode.namedChildren[0] ?? paramDeclNode.child(1) ?? undefined;
+        } else if (paramDeclNode.type === "function_declarator") {
+          paramDeclNode = paramDeclNode.namedChildren[0] ?? paramDeclNode.child(0) ?? undefined;
         } else paramDeclNode = paramDeclNode.child(1) ?? undefined;
       }
       if (paramDeclNode) paramName = paramDeclNode.text;
-      parameters.push({ type: paramType, name: paramName, isReference, defaultValue });
+      parameters.push({
+        type: paramType,
+        name: paramName,
+        isReference,
+        ...(isVariadic ? { isVariadic: true } : {}),
+        defaultValue,
+      });
     }
   }
 
   const bodyBlock = builder.buildBlock(bodyNode);
   if (initializerStatements.length > 0) bodyBlock.statements.unshift(...initializerStatements);
 
+  const trailingRetNode = declaratorNode?.namedChildren.find(
+    (c: any) => c.type === "trailing_return_type",
+  );
+  const resolvedReturnType = operatorCastTargetType
+    ? operatorCastTargetType
+    : trailingRetNode
+      ? trailingRetNode.text.replace(/^->\s*/, "").trim()
+      : (typeNode?.text ?? "void");
+
   return {
     kind: "FunctionDeclaration",
     line: node.startPosition.row + 1,
-    returnType: typeNode?.text ?? "void",
+    returnType: resolvedReturnType,
     name: functionName,
     parameters,
     body: bodyBlock,
   };
 }
 
-export function buildStructDeclaration(node: SyntaxNode, builder: IRBuilder): IRStructDeclaration {
+export function buildStructDeclaration(
+  node: SyntaxNode,
+  builder: IRBuilder,
+  templateParams?: string[],
+): IRStructDeclaration {
   const nameNode = node.namedChildren.find(
     (c: any) =>
       c.type === "type_identifier" || c.type === "template_type" || c.type === "identifier",
   );
-  const name = (nameNode?.text ?? "anonymous_struct").split("<")[0].trim();
+  const rawNameText = nameNode?.text ?? "anonymous_struct";
+  const baseName = rawNameText.split("<")[0].trim();
+  let specializationArgs: string[] | undefined;
+  let name = baseName;
+  if (rawNameText.includes("<") && rawNameText.endsWith(">")) {
+    const inner = rawNameText.slice(rawNameText.indexOf("<") + 1, -1);
+    const parsedArgs = splitTopLevelTemplateArgs(inner).map(normalizeTypeArg);
+    if (parsedArgs.length > 0) {
+      specializationArgs = parsedArgs;
+      name = `${baseName}<${parsedArgs.join(",")}>`;
+    }
+  }
   const bodyNode = node.namedChildren.find((c: any) => c.type === "field_declaration_list");
 
   const baseClasses: string[] = [];
@@ -187,7 +274,9 @@ export function buildStructDeclaration(node: SyntaxNode, builder: IRBuilder): IR
 
   const fields: IRStructDeclaration["fields"] = [];
   const constructors: IRFunctionDeclaration[] = [];
+  let destructor: IRFunctionDeclaration | undefined;
   const methods: IRFunctionDeclaration[] = [];
+  const deletedMethods: string[] = [];
 
   if (bodyNode) {
     const processStructMember = (field: any) => {
@@ -277,7 +366,7 @@ export function buildStructDeclaration(node: SyntaxNode, builder: IRBuilder): IR
                   parameters,
                   body: builder.buildBlock(bodyNode),
                 };
-                if (methodName === name) constructors.push(funcDecl);
+                if (methodName === baseName) constructors.push(funcDecl);
                 else methods.push(funcDecl);
               }
             }
@@ -289,16 +378,71 @@ export function buildStructDeclaration(node: SyntaxNode, builder: IRBuilder): IR
         return;
       }
 
+      if (field.type === "friend_declaration") {
+        const friendFn = field.namedChildren.find(
+          (c: any) =>
+            c.type === "function_definition" &&
+            c.namedChildren.some((ch: any) => ch.type === "compound_statement"),
+        );
+        if (friendFn) {
+          try {
+            const funcDecl = buildFunctionDeclaration(friendFn, builder);
+            methods.push(funcDecl);
+          } catch {}
+        }
+        return;
+      }
+
       if (
         field.type === "function_definition" ||
         field.type === "template_function" ||
         field.type === "declaration"
       ) {
+        const hasDefaultClause = field.namedChildren.some(
+          (c: any) => c.type === "default_method_clause",
+        );
+        const hasDeleteClause = field.namedChildren.some(
+          (c: any) => c.type === "delete_method_clause",
+        );
+        if (hasDefaultClause || hasDeleteClause) {
+          const declNode = field.namedChildren.find(
+            (c: any) => c.type === "function_declarator" || c.type === "operator_cast",
+          );
+          const fnName = declNode?.child(0)?.text ?? "";
+          const paramList = declNode?.namedChildren?.find((c: any) => c.type === "parameter_list");
+          const paramCount = paramList
+            ? paramList.namedChildren.filter(
+                (p: any) =>
+                  p.type === "parameter_declaration" || p.type === "optional_parameter_declaration",
+              ).length
+            : 0;
+          if (hasDeleteClause && fnName) {
+            deletedMethods.push(`${fnName}/${paramCount}`);
+          } else if (hasDefaultClause && fnName) {
+            const synth: IRFunctionDeclaration = {
+              kind: "FunctionDeclaration",
+              line: field.startPosition.row + 1,
+              returnType: "void",
+              name: fnName,
+              parameters: Array.from({ length: paramCount }, (_, i) => ({
+                name: `__arg${i}`,
+                type: "auto",
+              })),
+              body: { kind: "Block", line: field.startPosition.row + 1, statements: [] },
+            };
+            if (fnName === baseName) constructors.push(synth);
+            else if (fnName.startsWith("~")) destructor = synth;
+            else methods.push(synth);
+          }
+          return;
+        }
+
         const hasBody = field.namedChildren.some((c: any) => c.type === "compound_statement");
         if (hasBody) {
           try {
             const funcDecl = buildFunctionDeclaration(field, builder);
-            if (funcDecl.name === name) constructors.push(funcDecl);
+            if (funcDecl.name === baseName) constructors.push(funcDecl);
+            else if (funcDecl.name.startsWith("~")) destructor = funcDecl;
             else methods.push(funcDecl);
           } catch (e) {
             logStepToConsole(
@@ -320,6 +464,10 @@ export function buildStructDeclaration(node: SyntaxNode, builder: IRBuilder): IR
           "init_declarator",
         ].includes(c.type),
       );
+
+      const bitfieldNode = field.namedChildren.find((c: any) => c.type === "bitfield_clause");
+      const bitWidthMatch = bitfieldNode?.text?.match(/(\d+)/);
+      const parsedBitWidth = bitWidthMatch ? parseInt(bitWidthMatch[1], 10) : undefined;
 
       for (const decl of decls) {
         let fieldType = type;
@@ -348,8 +496,11 @@ export function buildStructDeclaration(node: SyntaxNode, builder: IRBuilder): IR
           if (currDecl.type === "reference_declarator") fieldType += "&";
           currDecl = currDecl.child(1) as SyntaxNode;
         }
-        if (currDecl && currDecl.type === "array_declarator") {
+        const arrayDims: string[] = [];
+        while (currDecl && currDecl.type === "array_declarator") {
           fieldType += "[]";
+          const dimNode = currDecl.namedChildren.length > 1 ? currDecl.namedChildren[1] : undefined;
+          if (dimNode) arrayDims.unshift(dimNode.text.trim());
           currDecl = currDecl.child(0) as SyntaxNode;
         }
         fieldName = currDecl?.text ?? "unknown";
@@ -368,7 +519,13 @@ export function buildStructDeclaration(node: SyntaxNode, builder: IRBuilder): IR
         }
 
         if (fieldName !== "unknown")
-          fields.push({ name: fieldName, type: fieldType, defaultValue });
+          fields.push({
+            name: fieldName,
+            type: fieldType,
+            defaultValue,
+            ...(parsedBitWidth ? { bitWidth: parsedBitWidth } : {}),
+            ...(arrayDims.length > 0 ? { arrayDims } : {}),
+          });
       }
     };
 
@@ -383,8 +540,12 @@ export function buildStructDeclaration(node: SyntaxNode, builder: IRBuilder): IR
     name,
     fields,
     constructors,
+    destructor,
     methods,
+    deletedMethods: deletedMethods.length > 0 ? deletedMethods : undefined,
     baseClasses,
+    ...(templateParams && templateParams.length > 0 ? { templateParams } : {}),
+    ...(specializationArgs && specializationArgs.length > 0 ? { specializationArgs } : {}),
   };
 }
 
@@ -431,7 +592,7 @@ export function buildEnumDeclaration(node: SyntaxNode, builder: IRBuilder): IREn
 export function buildTypeAlias(node: SyntaxNode): IRTypeAlias {
   let alias = "unknown",
     target = "unknown";
-  if (node.type === "type_alias_declaration") {
+  if (node.type === "type_alias_declaration" || node.type === "alias_declaration") {
     const nameNode = node.namedChildren.find((c: any) => c.type === "type_identifier");
     alias = nameNode?.text ?? "unknown";
     const eqIdx = node.children.findIndex((c: any) => c.text === "=");

@@ -62,6 +62,7 @@ export class ScopeManager {
    */
   private parentScopeManager?: ScopeManager;
   private onStaticAssign?: (name: string, value: CppValue) => void;
+  private onScopeExit?: (poppedSymbols: Symbol[]) => void;
 
   constructor(
     parentScopeManager?: ScopeManager,
@@ -100,6 +101,10 @@ export class ScopeManager {
    * @throws {Error} If called when only the base scope remains. This would
    *   represent a scope-exit mismatch bug in IRWalker (more exits than enters).
    */
+  public setOnScopeExit(callback?: (poppedSymbols: Symbol[]) => void): void {
+    this.onScopeExit = callback;
+  }
+
   public exitScope(): void {
     if (this.scopes.length <= 1) {
       throw new Error(
@@ -107,7 +112,11 @@ export class ScopeManager {
           "This indicates an unbalanced enterScope/exitScope pair in IRWalker.",
       );
     }
-    this.scopes.pop();
+    const popped = this.scopes.pop();
+    if (popped && this.onScopeExit) {
+      const syms = Object.values(popped.getAll()).reverse();
+      this.onScopeExit(syms);
+    }
   }
 
   // ── Variable Definition ───────────────────────────────────────────────────

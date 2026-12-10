@@ -1,4 +1,4 @@
-// import type { CppValue } from "../../../../types";
+import { buildHeapComparator, compareHeapValues } from "./HeapComparator";
 import { cloneRuntimeValue, makeMockContainer } from "../../../utils/helpers";
 
 export function createMockContainer(
@@ -128,7 +128,7 @@ export function createMockContainer(
     __elementType: typeLower.match(/<(.*)>/)?.[1] || null,
 
     __siftUp(i: number) {
-      const cmp = this.__cmp ?? ((a: any, b: any) => b - a);
+      const cmp = this.__cmp ?? ((a: any, b: any) => compareHeapValues(b, a));
       while (i > 0) {
         const parent = (i - 1) >> 1;
         if (cmp(this.data[i], this.data[parent]) < 0) {
@@ -139,7 +139,7 @@ export function createMockContainer(
     },
     __siftDown(i: number) {
       const n = this.data.length;
-      const cmp = this.__cmp ?? ((a: any, b: any) => b - a);
+      const cmp = this.__cmp ?? ((a: any, b: any) => compareHeapValues(b, a));
       while (true) {
         let best = i;
         const l = 2 * i + 1;
@@ -160,6 +160,7 @@ export function createMockContainer(
 
   if (isPriorityQueue) {
     container.__isHeap = true;
+    container.__cmp = buildHeapComparator(typeLower);
     if (initialData.length > 0) container.__heapify();
   } else if (isQueue) {
     container.__isQueue = true;

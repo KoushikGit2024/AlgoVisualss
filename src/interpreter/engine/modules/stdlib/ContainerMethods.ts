@@ -1,3 +1,9 @@
+import {
+  createArrayIterator,
+  createSetIterator,
+  createMapIterator,
+  isIterator,
+} from "../IteratorFactory";
 import { cloneRuntimeValue } from "../../../utils/helpers";
 
 export function handleSetMethod(
@@ -13,15 +19,18 @@ export function handleSetMethod(
       break;
     case "erase":
     case "remove":
-      result = s.delete(args[0]);
+      result = s.delete(isIterator(args[0]) ? args[0].__iterValue : args[0]);
       break;
     case "count":
     case "contains":
       result = s.has(args[0]) ? 1 : 0;
       break;
-    case "find":
-      result = s.has(args[0]) ? args[0] : null;
+    case "find": {
+      const vals = Array.from(s);
+      const idx = vals.indexOf(args[0]);
+      result = createSetIterator(s, idx === -1 ? vals.length : idx);
       break;
+    }
     case "size":
     case "length":
       result = s.size;
@@ -33,10 +42,18 @@ export function handleSetMethod(
       s.clear();
       break;
     case "begin":
-      result = 0;
+    case "cbegin":
+      result = createSetIterator(s, 0);
       break;
     case "end":
-      result = null;
+    case "cend":
+      result = createSetIterator(s, s.size);
+      break;
+    case "rbegin":
+      result = createSetIterator(s, 0, true);
+      break;
+    case "rend":
+      result = createSetIterator(s, s.size, true);
       break;
     default:
       return { handled: false };
@@ -60,15 +77,18 @@ export function handleMapMethod(
       break;
     case "erase":
     case "remove":
-      result = m.delete(args[0]);
+      result = m.delete(isIterator(args[0]) ? args[0].__iterValue?.first : args[0]);
       break;
     case "count":
     case "contains":
       result = m.has(args[0]) ? 1 : 0;
       break;
-    case "find":
-      result = m.has(args[0]) ? { first: args[0], second: m.get(args[0]) } : null;
+    case "find": {
+      const keys = Array.from(m.keys());
+      const idx = keys.indexOf(args[0]);
+      result = createMapIterator(m, idx === -1 ? keys.length : idx);
       break;
+    }
     case "at":
       result = m.get(args[0]);
       break;
@@ -83,10 +103,18 @@ export function handleMapMethod(
       m.clear();
       break;
     case "begin":
-      result = 0;
+    case "cbegin":
+      result = createMapIterator(m, 0);
       break;
     case "end":
-      result = null;
+    case "cend":
+      result = createMapIterator(m, m.size);
+      break;
+    case "rbegin":
+      result = createMapIterator(m, 0, true);
+      break;
+    case "rend":
+      result = createMapIterator(m, m.size, true);
       break;
     default:
       return { handled: false };
@@ -111,6 +139,8 @@ export function handleArrayMethod(
       result = targetArr.length === 0;
       break;
     case "push_back":
+    case "emplace_back":
+    case "emplace":
     case "push":
       targetArr.push(cloneRuntimeValue(args[0]));
       result = args[0];
@@ -144,32 +174,18 @@ export function handleArrayMethod(
       result = targetArr.includes(args[0]);
       break;
     case "begin":
-      result = {
-        __isListIter: true,
-        __iterValue: targetArr[0],
-        __targetArr: targetArr,
-        __iterIndex: 0,
-        valueOf() {
-          return this.__iterIndex;
-        },
-        toString() {
-          return String(this.__iterValue);
-        },
-      };
+    case "cbegin":
+      result = createArrayIterator(targetArr, 0);
       break;
     case "end":
-      result = {
-        __isListIter: true,
-        __iterValue: undefined,
-        __targetArr: targetArr,
-        __iterIndex: targetArr.length,
-        valueOf() {
-          return this.__iterIndex;
-        },
-        toString() {
-          return "undefined";
-        },
-      };
+    case "cend":
+      result = createArrayIterator(targetArr, targetArr.length);
+      break;
+    case "rbegin":
+      result = createArrayIterator(targetArr, 0, true);
+      break;
+    case "rend":
+      result = createArrayIterator(targetArr, targetArr.length, true);
       break;
     case "insert":
       if (args.length === 1) targetArr.push(cloneRuntimeValue(args[0]));
@@ -183,7 +199,11 @@ export function handleArrayMethod(
       break;
     case "erase": {
       if (args[0] && typeof args[0] === "object" && (args[0] as any).__isListIter) {
-        const idx = targetArr.indexOf((args[0] as any).__iterValue);
+        const iterIdx = (args[0] as any).__iterIndex;
+        const idx =
+          typeof iterIdx === "number" && iterIdx >= 0 && iterIdx < targetArr.length
+            ? iterIdx
+            : targetArr.indexOf((args[0] as any).__iterValue);
         if (idx !== -1) {
           targetArr.splice(idx, 1);
           result = true;
@@ -222,9 +242,13 @@ export function handleArrayMethod(
       while (targetArr.length > newSize) targetArr.pop();
       break;
     }
-    case "assign":
-      targetArr.fill(args[1], 0, args[0] as number);
+    case "assign": {
+      const count = Math.max(0, Number(args[0]) || 0);
+      const fillVal = args[1] ?? 0;
+      targetArr.length = 0;
+      for (let i = 0; i < count; i++) targetArr.push(cloneRuntimeValue(fillVal));
       break;
+    }
     case "swap": {
       const other = Array.isArray(args[0]) ? args[0] : (args[0] as any)?.data;
       if (other) {

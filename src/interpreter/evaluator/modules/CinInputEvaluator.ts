@@ -7,7 +7,9 @@ import type { CppValue } from "../../types";
 import type { ExpressionEvaluator } from "../ExpressionEvaluator";
 
 export class CinInputEvaluator {
-  private inputProvider: (() => CppValue | undefined) | null = null;
+  private inputProvider:
+    | ((meta?: { variable?: string; varType?: string; line?: number }) => CppValue | undefined)
+    | null = null;
 
   constructor(
     private evaluator: ExpressionEvaluator,
@@ -15,7 +17,11 @@ export class CinInputEvaluator {
     private eventEmitter: EventEmitter,
   ) {}
 
-  public setInputProvider(provider: (() => CppValue | undefined) | null): void {
+  public setInputProvider(
+    provider:
+      | ((meta?: { variable?: string; varType?: string; line?: number }) => CppValue | undefined)
+      | null,
+  ): void {
     this.inputProvider = provider;
   }
 
@@ -54,7 +60,7 @@ export class CinInputEvaluator {
       type: targetType,
     });
 
-    const rawToken = this.inputProvider?.();
+    const rawToken = this.inputProvider?.({ variable: targetName, varType: targetType, line });
     if (rawToken === undefined || rawToken === null) {
       logStepToConsole(
         `[ExpressionEvaluator] cin >> ${targetName}: input queue is empty. ` +

@@ -125,6 +125,12 @@ export enum EventType {
   /** A variable or memory location is read (looked up in the scope chain). */
   READ = "READ",
 
+  /** Two data-structure elements, nodes, or values were compared (<, <=, >, >=, ==, !=). */
+  COMPARE = "COMPARE",
+
+  /** Two elements, nodes, or variables were swapped (e.g., std::swap). */
+  SWAP = "SWAP",
+
   // ── I/O operations ────────────────────────────────────────────────────────
   /** std::cout / printf output was written to the output stream. */
   WRITE = "WRITE",

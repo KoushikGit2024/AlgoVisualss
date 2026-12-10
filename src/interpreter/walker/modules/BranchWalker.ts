@@ -4,7 +4,7 @@ import { EventType } from "../../types";
 import type { IRWalker } from "../IRWalker";
 
 export function walkIfStatement(stmt: IRIfStatement, walker: IRWalker): void {
-  const conditionValue = walker.evaluator.evaluate(stmt.condition);
+  const conditionValue = walker.evaluator.evaluateCondition(stmt.condition);
   walker.eventEmitter.emit(stmt.line, EventType.CONDITION, { result: conditionValue });
 
   if (conditionValue) {

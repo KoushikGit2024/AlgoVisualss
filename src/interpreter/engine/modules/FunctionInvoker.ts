@@ -1,3 +1,20 @@
+import {
+  resolveTemplateBlueprint,
+  buildTemplateBindings,
+  parseCppTypeName,
+  splitTopLevelTemplateArgs,
+  normalizeTypeArg,
+} from "../../utils/templateUtils";
+import { handleArrayMethod } from "./stdlib/ContainerMethods";
+import { convertInitListToStructInstance, allocateStructInstance } from "./ConstructorInvoker";
+import { dispatchBuiltinContainerMethod, emitStlMutationIfNeeded } from "./MethodInvoker";
+import { isStringStream, stringStreamGetline } from "./stdlib/StdTupleStream";
+import { createElemRef, bindLambdaCaptures } from "./ReferenceResolver";
+import { isIterator, derefIterator } from "./IteratorFactory";
+import {
+  resolveFunctionOverload,
+  findStructOperator,
+} from "../../evaluator/modules/OperatorDispatcher";
 import type {
   IRFunctionCall,
   IRMethodCall,
@@ -18,13 +35,10 @@ import {
   makeMockContainer,
 } from "../../utils/helpers";
 import { handleMathFunction } from "./stdlib/MathFunctions";
-import { handleStringMethod } from "./stdlib/StringMethods";
-import { handleSetMethod, handleMapMethod, handleArrayMethod } from "./stdlib/ContainerMethods";
 import { handleStdChar } from "./stdlib/StdChar";
 import { handleStdStringFuncs } from "./stdlib/StdStringFuncs";
 import { handleStdMathExtra } from "./stdlib/StdMathExtra";
 import { handleStdIo } from "./stdlib/StdIo";
-import { handleBitsetMethod } from "./stdlib/BitsetMethods";
 import type { EngineContext } from "./EngineContext";
 import type { NativeFunctionHandler } from "./NativeFunctionHandler";
 
@@ -69,7 +83,10 @@ export class FunctionInvoker {
 
     if (fn === "__init_field") {
       try {
-        const fieldName = currentEvaluator.evaluate(callNode.arguments[0]) as string;
+        const fieldName = String(currentEvaluator.evaluate(callNode.arguments[0]) ?? "").replace(
+          /^"|"$/g,
+          "",
+        );
         const thisObj = !this.ctx.callStack.isEmpty()
           ? this.ctx.callStack.peek().scopeManager.getVariable("this")?.value
           : null;
@@ -87,9 +104,11 @@ export class FunctionInvoker {
               this.invokeStructMethod(thisObj, baseName, ctor, evaluatedArgs);
             }
           } else {
-            const fieldVal =
-              callNode.arguments.length > 1 ? currentEvaluator.evaluate(callNode.arguments[1]) : 0;
-            (thisObj as any)[fieldName] = fieldVal;
+            if (callNode.arguments.length > 1) {
+              (thisObj as any)[fieldName] = currentEvaluator.evaluate(callNode.arguments[1]);
+            } else if (!(fieldName in thisObj)) {
+              (thisObj as any)[fieldName] = 0;
+            }
           }
         }
       } catch (e) {
@@ -98,7 +117,76 @@ export class FunctionInvoker {
       return undefined;
     }
 
+    if (fn === "__sizeof_pack") {
+      if (callNode.arguments.length === 0) return 0;
+      const val = currentEvaluator.evaluate(callNode.arguments[0]) as any;
+      if (val && typeof val === "object" && val.__pack && Array.isArray(val.items)) {
+        return val.items.length;
+      }
+      return Array.isArray(val) ? val.length : 0;
+    }
+
+    if (fn === "noexcept") {
+      return true;
+    }
+
+    if (fn === "typeid") {
+      const arg = callNode.arguments[0];
+      let resolvedName = "unknown";
+      if (arg) {
+        if (arg.kind === "Identifier") {
+          const idName = (arg as any).name as string;
+          const primitives = new Set([
+            "int",
+            "double",
+            "float",
+            "char",
+            "bool",
+            "long",
+            "short",
+            "string",
+            "void",
+          ]);
+          if (primitives.has(idName) || this.ctx.classBlueprints.has(idName)) {
+            resolvedName = idName;
+          } else {
+            try {
+              const res = currentEvaluator.evaluateWithType(arg);
+              if (res.value && typeof res.value === "object" && (res.value as any).__type) {
+                resolvedName = String((res.value as any).__type);
+              } else {
+                resolvedName = String(res.type || typeof res.value);
+              }
+            } catch {
+              resolvedName = idName;
+            }
+          }
+        } else {
+          const res = currentEvaluator.evaluateWithType(arg);
+          if (res.value && typeof res.value === "object" && (res.value as any).__type) {
+            resolvedName = String((res.value as any).__type);
+          } else {
+            resolvedName = String(res.type || typeof res.value);
+          }
+        }
+      }
+      return { __typeInfo: true, __typeName: resolvedName } as any;
+    }
+
     if (fn === "__delete") {
+      if (callNode.arguments.length > 0) {
+        try {
+          const target = currentEvaluator.evaluate(callNode.arguments[0]);
+          if (
+            target &&
+            typeof target === "object" &&
+            (target as any).__type &&
+            !(target as any).__destroyed
+          ) {
+            this.invokeDestructor(target as Record<string, any>);
+          }
+        } catch {}
+      }
       return undefined;
     }
 
@@ -142,33 +230,103 @@ export class FunctionInvoker {
       }
     } catch {}
 
+    // Resolve template type parameter default construction (e.g. T()) and template-template params (e.g. Comparator<T>())
+    if (!this.ctx.callStack.isEmpty()) {
+      try {
+        const thisObj = this.ctx.callStack.peek().scopeManager.getVariable("this")?.value as any;
+        const tBindings: Record<string, string | number> | undefined = thisObj?.__templateBindings;
+        if (tBindings) {
+          if (fn in tBindings && typeof tBindings[fn] === "string") {
+            const boundType = String(tBindings[fn]);
+            const resolvedBound = resolveTemplateBlueprint(this.ctx.classBlueprints, boundType);
+            if (resolvedBound) {
+              const inst = this.instantiateStructAndExecuteConstructor(
+                boundType,
+                callNode.arguments,
+                currentEvaluator,
+              );
+              const opCall = resolvedBound.blueprint.methods?.find(
+                (m: any) => m.name === "operator()",
+              );
+              if (opCall) {
+                const functorFn = ((...fArgs: any[]) =>
+                  this.invokeStructMethod(inst, resolvedBound.blueprintName, opCall, fArgs)) as any;
+                Object.assign(functorFn, inst);
+                return functorFn;
+              }
+              return inst;
+            }
+            const btLower = boundType.toLowerCase();
+            if (btLower === "string" || btLower === "std::string") return "";
+            if (btLower.endsWith("*")) return null;
+            if (btLower === "bool") return false;
+            return 0;
+          }
+          const parsedFn = parseCppTypeName(fn);
+          if (parsedFn.baseName in tBindings && typeof tBindings[parsedFn.baseName] === "string") {
+            const mappedBase = String(tBindings[parsedFn.baseName]);
+            const mappedArgs = parsedFn.templateArgs.map((a) =>
+              a in tBindings ? String(tBindings[a]) : a,
+            );
+            fn = mappedArgs.length > 0 ? `${mappedBase}<${mappedArgs.join(",")}>` : mappedBase;
+          }
+        }
+      } catch {}
+    }
+
+    // Handle qualified class static/base method calls (e.g. Employee::display(), Utilities::Statistics<int>::sum(v))
     if (fn.includes("::")) {
       const parts = fn.split("::");
-      if (parts.length === 2 && this.ctx.classBlueprints.has(parts[0])) {
-        const className = parts[0];
-        const methodName = parts[1];
-        const blueprint = this.ctx.classBlueprints.get(className)!;
-        const method = blueprint.methods?.find((m: any) => m.name === methodName);
-
-        if (method) {
-          try {
-            const thisObj = !this.ctx.callStack.isEmpty()
-              ? this.ctx.callStack.peek().scopeManager.getVariable("this")?.value
-              : null;
-            if (thisObj && typeof thisObj === "object") {
-              const evaluatedArgs = callNode.arguments.map((arg: any) =>
-                currentEvaluator.evaluate(arg),
-              );
-              return this.invokeStructMethod(thisObj, className, method, evaluatedArgs);
+      if (parts.length >= 2) {
+        const methodName = parts[parts.length - 1];
+        const classCandidate = parts[parts.length - 2];
+        const resolvedCls = resolveTemplateBlueprint(this.ctx.classBlueprints, classCandidate);
+        if (resolvedCls) {
+          const { blueprintName, blueprint, templateArgs } = resolvedCls;
+          const method = blueprint.methods?.find((m: any) => m.name === methodName);
+          if (method) {
+            const evaluatedArgs = callNode.arguments.map((arg: any) =>
+              currentEvaluator.evaluate(arg),
+            );
+            let receiver: Record<string, any> | null = null;
+            try {
+              const thisObj = !this.ctx.callStack.isEmpty()
+                ? (this.ctx.callStack.peek().scopeManager.getVariable("this")?.value as any)
+                : null;
+              if (thisObj && typeof thisObj === "object" && thisObj.__type) {
+                const isSub = (cls: string, target: string, seen = new Set<string>()): boolean => {
+                  if (cls === target) return true;
+                  if (seen.has(cls)) return false;
+                  seen.add(cls);
+                  const bp = this.ctx.classBlueprints.get(cls);
+                  return bp?.baseClasses?.some((b) => isSub(b, target, seen)) ?? false;
+                };
+                if (isSub(thisObj.__type, blueprintName)) {
+                  receiver = thisObj;
+                }
+              }
+            } catch {}
+            if (!receiver) {
+              const bindings = buildTemplateBindings(blueprint, templateArgs);
+              receiver = {
+                __type: blueprintName,
+                ...(Object.keys(bindings).length > 0 ? { __templateBindings: bindings } : {}),
+              };
             }
-          } catch {}
+            return this.invokeStructMethod(receiver, blueprintName, method, evaluatedArgs);
+          }
         }
       }
     }
 
     if (fn.includes("::") && !this.ctx.functions.has(fn) && !localFuncRef) {
       const bareFn = fn.split("::").pop()!;
+      const bareNoTpl = bareFn.split("<")[0].trim();
       if (this.ctx.functions.has(bareFn)) fn = bareFn;
+      else if (this.ctx.functions.has(bareNoTpl)) fn = bareNoTpl;
+    } else if (fn.includes("<") && !this.ctx.functions.has(fn) && !localFuncRef) {
+      const bareNoTpl = fn.split("<")[0].trim();
+      if (this.ctx.functions.has(bareNoTpl)) fn = bareNoTpl;
     }
 
     if (localFuncRef || this.ctx.functions.has(fn)) {
@@ -183,8 +341,11 @@ export class FunctionInvoker {
       return this.invokeFunction(fn, args, callNode.arguments, currentEvaluator);
     }
 
-    if (fn === "setw" || fn === "setprecision") {
-      return "";
+    if (fn === "setw" || fn === "setprecision" || fn === "setfill") {
+      const argVal = callNode.arguments[0]
+        ? currentEvaluator.evaluate(callNode.arguments[0])
+        : undefined;
+      return { __streamManip: fn, __streamArg: argVal } as any;
     }
 
     const stdStringRes = handleStdStringFuncs(fn, callNode, currentEvaluator);
@@ -202,7 +363,8 @@ export class FunctionInvoker {
       if (args.length >= 1 && typeof args[0] === "number") size = args[0];
       if (args.length >= 2) fill = args[1] as any;
       if (size >= 0) {
-        const container = makeMockContainer(new Array(size).fill(fill));
+        const clonedItems = Array.from({ length: size }, () => cloneRuntimeValue(fill));
+        const container = makeMockContainer(clonedItems);
         container.__type = fn;
         container.__isContainer = true;
         return container;
@@ -269,22 +431,8 @@ export class FunctionInvoker {
     if (fn === "binary_search")
       return this.nativeHandler.nativeBinarySearch(callNode, currentEvaluator);
 
-    const evaluatedArgs = callNode.arguments.map((arg: any) => currentEvaluator.evaluate(arg));
-    const mathRes = handleMathFunction(fn, evaluatedArgs as number[], callNode.line, this.ctx);
-    if (mathRes !== undefined) return mathRes;
-
     const mathExtraRes = handleStdMathExtra(fn, callNode, currentEvaluator);
     if (mathExtraRes !== undefined) return mathExtraRes;
-
-    if (fn === "make_pair" || fn === "pair") {
-      const a0 = currentEvaluator.evaluate(callNode.arguments[0]);
-      const a1 =
-        callNode.arguments.length > 1 ? currentEvaluator.evaluate(callNode.arguments[1]) : 0;
-      return [a0, a1];
-    }
-    if (fn === "make_tuple") {
-      return callNode.arguments.map((a: any) => currentEvaluator.evaluate(a));
-    }
 
     const stdCharRes = handleStdChar(fn, callNode, currentEvaluator);
     if (stdCharRes !== undefined) return stdCharRes;
@@ -292,14 +440,70 @@ export class FunctionInvoker {
     const stdIoRes = handleStdIo(fn, callNode, currentEvaluator, this.ctx);
     if (stdIoRes !== undefined) return stdIoRes;
 
+    const args = callNode.arguments.map((arg: any) => currentEvaluator.evaluate(arg));
+    const mathRes = handleMathFunction(fn, args as number[], callNode.line, this.ctx);
+    if (mathRes !== undefined) return mathRes;
+
+    if (fn === "make_pair" || fn === "pair") {
+      return [args[0], args.length > 1 ? args[1] : 0];
+    }
+    const getMatch = fn.match(/^(?:std::)?get<\s*(\d+)\s*>$/);
+    if (getMatch && args.length >= 1 && Array.isArray(args[0])) {
+      return args[0][parseInt(getMatch[1], 10)];
+    }
+    if (fn === "getline" && callNode.arguments.length >= 2) {
+      const streamObj = args[0];
+      const delim = args.length >= 3 ? String(args[2]) : "\n";
+      let lineStr: string | null = null;
+      if (isStringStream(streamObj)) {
+        lineStr = stringStreamGetline(streamObj, delim);
+      } else if (streamObj && typeof streamObj === "object" && (streamObj as any).__isCin) {
+        const targetArg = callNode.arguments[1];
+        const targetVar = targetArg?.kind === "Identifier" ? (targetArg as any).name : "line";
+        const rawIn = this.ctx.provideInput
+          ? this.ctx.provideInput({ variable: targetVar, varType: "string", line: callNode.line })
+          : null;
+        lineStr = rawIn !== null && rawIn !== undefined ? String(rawIn) : null;
+      }
+      if (lineStr === null || lineStr === undefined) return false;
+      const targetExpr = callNode.arguments[1];
+      if (targetExpr.kind === "Identifier") {
+        const vName = (targetExpr as any).name;
+        this.ctx.callStack.peek().scopeManager.assignVariable(vName, lineStr);
+        this.ctx.eventEmitter.emit(callNode.line, EventType.ASSIGNMENT, {
+          variable: vName,
+          value: lineStr,
+        });
+      }
+      return true;
+    }
+    if (fn === "make_tuple") {
+      return args;
+    }
     if (fn === "assert") {
-      const v = currentEvaluator.evaluate(callNode.arguments[0]);
-      if (!v)
+      if (!args[0])
         throw new Error(`Assertion Failed at line ${callNode.line}: assert() evaluated to false.`);
       return undefined;
     }
 
-    const args = callNode.arguments.map((arg: any) => currentEvaluator.evaluate(arg));
+    // Temporary struct/class construction (e.g., Employee(501, "David"), Utilities::Greater<int>())
+    const resolvedCtorBp = resolveTemplateBlueprint(this.ctx.classBlueprints, fn);
+    if (resolvedCtorBp && !this.ctx.functions.has(fn)) {
+      const inst = this.instantiateStructAndExecuteConstructor(
+        fn,
+        callNode.arguments,
+        currentEvaluator,
+      );
+      const opCall = resolvedCtorBp.blueprint.methods?.find((m: any) => m.name === "operator()");
+      if (opCall) {
+        const functorFn = ((...fArgs: any[]) =>
+          this.invokeStructMethod(inst, resolvedCtorBp.blueprintName, opCall, fArgs)) as any;
+        Object.assign(functorFn, inst);
+        return functorFn;
+      }
+      return inst;
+    }
+
     return this.invokeFunction(fn, args, callNode.arguments, currentEvaluator);
   }
 
@@ -358,17 +562,12 @@ export class FunctionInvoker {
     const isSet = objInstance instanceof Set;
     const isMap = objInstance instanceof Map;
     const isString = typeof objInstance === "string";
-    const isBitset =
-      typeof objInstance === "object" &&
-      objInstance !== null &&
-      "__type" in objInstance &&
-      (objInstance as any).__type === "bitset";
     const isMock =
       !isSet &&
       !isMap &&
       !isString &&
-      !isBitset &&
       typeof objInstance === "object" &&
+      (objInstance as any).__type !== "multiset" &&
       "data" in (objInstance as any) &&
       Array.isArray((objInstance as any).data);
     const isArr = Array.isArray(objInstance);
@@ -393,40 +592,29 @@ export class FunctionInvoker {
         (k) => k.toLowerCase() === elementType,
       );
       if (blueprintKey) {
-        args[0] = this.convertInitListToStruct(blueprintKey, args[0]);
+        args[0] = convertInitListToStructInstance(this.ctx, blueprintKey, args[0]);
       }
     }
 
-    if (isSet) {
-      const { handled: h, result: r } = handleSetMethod(method, args, objInstance as Set<any>);
-      handled = h;
-      result = r;
-    } else if (isMap) {
-      const { handled: h, result: r } = handleMapMethod(method, args, objInstance as Map<any, any>);
-      handled = h;
-      result = r;
-    } else if (isBitset) {
-      const { handled: h, result: r } = handleBitsetMethod(method, args, objInstance as any);
-      handled = h;
-      result = r;
-    } else if (isString) {
-      const {
-        handled: h,
-        result: r,
-        newStr,
-      } = handleStringMethod(method, args, objInstance as string, this.ctx);
-      handled = h;
-      result = r;
-      if (newStr !== undefined) {
-        result = newStr;
-        if (methodNode.object.kind === "Identifier") {
-          const varName = (methodNode.object as any).name;
-          try {
-            this.ctx.callStack.peek().scopeManager.assignVariable(varName, newStr);
-          } catch {}
+    if (method === "clear" && targetArr && targetArr.length > 0) {
+      for (const el of targetArr) {
+        if (el && typeof el === "object" && (el as any).__type && !(el as any).__destroyed) {
+          this.invokeDestructor(el as Record<string, any>);
         }
       }
-    } else if (isMock && typeof (objInstance as any)[method] === "function") {
+    }
+
+    if (!isMock) {
+      const builtinRes = dispatchBuiltinContainerMethod(
+        this.ctx,
+        method,
+        args,
+        objInstance,
+        methodNode.object,
+      );
+      handled = builtinRes.handled;
+      result = builtinRes.result;
+    } else if (typeof (objInstance as any)[method] === "function") {
       result = (objInstance as any)[method](...args);
       handled = true;
     }
@@ -481,14 +669,20 @@ export class FunctionInvoker {
       handled = true;
     }
 
+    if (handled) {
+      emitStlMutationIfNeeded(this.ctx, methodNode.line, method, methodNode.object, objInstance);
+    }
+
     if (!handled) {
       const b =
         objInstance && (objInstance as any).__type
           ? this.ctx.classBlueprints.get((objInstance as any).__type)
           : null;
-      console.log(
-        `[FunctionInvoker] Linker error for '${method}'. Object type: ${objInstance ? (objInstance as any).__type : "unknown"}, Blueprint methods: ${b?.methods ? b.methods.map((m: any) => m.name).join(", ") : "none"}`,
-      );
+      if (typeof import.meta !== "undefined" && (import.meta as any).env?.DEV) {
+        console.log(
+          `[FunctionInvoker] Linker error for '${method}'. Object type: ${objInstance ? (objInstance as any).__type : "unknown"}, Blueprint methods: ${b?.methods ? b.methods.map((m: any) => m.name).join(", ") : "none"}`,
+        );
+      }
       throw new Error(
         `Linker Error at line ${methodNode.line}: Method '${method}' is not defined on this object type.`,
       );
@@ -509,7 +703,26 @@ export class FunctionInvoker {
   ): CppValue {
     const isLambda = typeof target === "object" && target?.kind === "LambdaExpression";
     const name = isLambda ? "<lambda>" : (target as string);
-    const func = isLambda ? target : this.ctx.functions.get(name);
+    const inferredArgTypes = args.map((v) =>
+      typeof v === "boolean"
+        ? "bool"
+        : typeof v === "string"
+          ? "string"
+          : typeof v === "number"
+            ? Number.isInteger(v)
+              ? "int"
+              : "double"
+            : ((v as any)?.__type ?? "unknown"),
+    );
+    const func = isLambda
+      ? target
+      : resolveFunctionOverload(
+          name,
+          args.length,
+          inferredArgTypes,
+          this.ctx.functions,
+          this.ctx.functionOverloads,
+        );
 
     const looksLikeType = /^[A-Z]/.test(name);
     if (!func) {
@@ -520,7 +733,8 @@ export class FunctionInvoker {
       throw new Error(`Linker Error: Undefined reference to function '${name}'.`);
     }
 
-    if (args.length > func.parameters.length) {
+    const hasVariadicParam = func.parameters.some((p: any) => p.isVariadic);
+    if (!hasVariadicParam && args.length > func.parameters.length) {
       throw new Error(
         `Parameter Mismatch: '${name}' expects ${func.parameters.length} argument(s) but received ${args.length}.`,
       );
@@ -600,6 +814,14 @@ export class FunctionInvoker {
     }
 
     func.parameters.forEach((param: any, index: number) => {
+      if (param.isVariadic) {
+        const packItems = args.slice(index).map((v) => cloneRuntimeValue(v));
+        frame.scopeManager.defineShadowing(param.name, "auto", {
+          __pack: true,
+          items: packItems,
+        } as any);
+        return;
+      }
       let paramType = param.type as CppType;
       if (paramType.includes("[]") || paramType.includes("*")) paramType = "array" as any;
       let argValue = index < args.length ? args[index] : undefined;
@@ -611,6 +833,18 @@ export class FunctionInvoker {
         rawArgs[index].kind === "Identifier"
       ) {
         argValue = { __ref: (rawArgs[index] as any).name, __callerScope: callerScope };
+      } else if (
+        param.isReference &&
+        rawArgs &&
+        index < rawArgs.length &&
+        rawArgs[index].kind === "SubscriptExpression" &&
+        callerEvaluator
+      ) {
+        const subExpr = rawArgs[index] as any;
+        const container = callerEvaluator.evaluate(subExpr.object);
+        const idx = callerEvaluator.evaluate(subExpr.index) as number | string;
+        const vName = subExpr.object?.kind === "Identifier" ? subExpr.object.name : "array";
+        argValue = createElemRef(container, idx, vName) as any;
       } else if (argValue === undefined && param.defaultValue && callerEvaluator) {
         argValue = callerEvaluator.evaluate(param.defaultValue);
       }
@@ -622,6 +856,7 @@ export class FunctionInvoker {
       frame.scopeManager.defineShadowing(param.name, paramType, argValue);
     });
 
+    this.attachScopeDestructorHook(frame.scopeManager);
     const evaluator = new ExpressionEvaluator(frame.scopeManager, this.ctx.eventEmitter);
     evaluator.setInputProvider(this.ctx.provideInput);
     this.attachEvaluationInterceptor(evaluator);
@@ -649,7 +884,11 @@ export class FunctionInvoker {
     } catch (e: any) {
       if (e instanceof ReturnSignal || e?.name === "ReturnSignal") {
         returnValue = e.value;
-      } else if (e instanceof BreakpointSignal || e?.name === "BreakpointSignal") {
+      } else if (
+        e instanceof BreakpointSignal ||
+        e?.name === "BreakpointSignal" ||
+        e?.name === "InputNeededSignal"
+      ) {
         unwoundByBreakpoint = true;
         throw e;
       } else {
@@ -713,22 +952,85 @@ export class FunctionInvoker {
     args: IRExpression[],
     callerEvaluator: ExpressionEvaluator,
   ): Record<string, any> {
-    const blueprint = this.ctx.classBlueprints.get(typeName)!;
-    const instance: Record<string, any> = { __type: typeName };
+    const resolved = resolveTemplateBlueprint(this.ctx.classBlueprints, typeName);
+    const resolvedName = resolved ? resolved.blueprintName : typeName;
+    const blueprint = resolved ? resolved.blueprint : this.ctx.classBlueprints.get(typeName)!;
+    const templateArgs = resolved ? resolved.templateArgs : [];
+    const bindings = buildTemplateBindings(blueprint, templateArgs);
+    const instance = allocateStructInstance(this.ctx, resolvedName);
+    if (Object.keys(bindings).length > 0) {
+      instance.__templateBindings = bindings;
+    }
 
+    const makeMultiDimArray = (dims: number[], fillFactory: () => CppValue): any[] => {
+      if (dims.length === 0) return [];
+      const [first, ...rest] = dims;
+      const len = Number.isFinite(first) && first > 0 && first < 10000 ? first : 0;
+      if (rest.length === 0) {
+        return Array.from({ length: len }, () => fillFactory());
+      }
+      return Array.from({ length: len }, () => makeMultiDimArray(rest, fillFactory));
+    };
+
+    const bitWidths: Record<string, number> = {};
     for (const field of blueprint.fields) {
-      instance[field.name] = field.defaultValue
-        ? callerEvaluator.evaluate(field.defaultValue)
-        : this.defaultForFieldType(field.type, callerEvaluator);
+      let val: CppValue;
+      if (field.arrayDims && field.arrayDims.length > 0) {
+        const resolvedDims = field.arrayDims.map((d) => {
+          if (d in bindings && typeof bindings[d] === "number") return bindings[d] as number;
+          const n = parseInt(d, 10);
+          return Number.isNaN(n) ? 0 : n;
+        });
+        const elemBaseType = field.type.replace(/\[\]/g, "").trim();
+        const mappedElemType =
+          elemBaseType in bindings && typeof bindings[elemBaseType] === "string"
+            ? String(bindings[elemBaseType])
+            : elemBaseType;
+        val = makeMultiDimArray(resolvedDims, () =>
+          this.defaultForFieldType(mappedElemType, callerEvaluator),
+        );
+      } else if (field.defaultValue) {
+        val = callerEvaluator.evaluate(field.defaultValue);
+      } else {
+        const mappedFieldType =
+          field.type in bindings && typeof bindings[field.type] === "string"
+            ? String(bindings[field.type])
+            : field.type;
+        val = this.defaultForFieldType(mappedFieldType, callerEvaluator);
+      }
+      if (field.bitWidth && field.bitWidth > 0) {
+        bitWidths[field.name] = field.bitWidth;
+        if (typeof val === "number") val = val & ((1 << field.bitWidth) - 1);
+      }
+      instance[field.name] = val;
+    }
+    if (Object.keys(bitWidths).length > 0) {
+      instance.__bitWidths = bitWidths;
     }
 
     const evaluatedArgs = args.map((arg) => callerEvaluator.evaluate(arg));
 
+    if (
+      blueprint.deletedMethods?.includes(`${resolvedName}/${evaluatedArgs.length}`) &&
+      !blueprint.constructors?.some((c: any) => c.parameters.length === evaluatedArgs.length)
+    ) {
+      throw new Error(
+        `Compilation Error: Call to deleted constructor '${resolvedName}' with ${evaluatedArgs.length} argument(s).`,
+      );
+    }
+
     if (blueprint.constructors && blueprint.constructors.length > 0) {
       const ctor =
         blueprint.constructors.find((c: any) => c.parameters.length === evaluatedArgs.length) ||
+        blueprint.constructors.find(
+          (c: any) =>
+            evaluatedArgs.length <= c.parameters.length &&
+            c.parameters
+              .slice(evaluatedArgs.length)
+              .every((p: any) => p.defaultValue !== undefined),
+        ) ||
         blueprint.constructors[0];
-      this.invokeStructMethod(instance, typeName, ctor, evaluatedArgs);
+      this.invokeStructMethod(instance, resolvedName, ctor, evaluatedArgs);
     } else {
       evaluatedArgs.forEach((v, i) => {
         if (i < blueprint.fields.length) instance[blueprint.fields[i].name] = v;
@@ -854,8 +1156,24 @@ export class FunctionInvoker {
       }
     }
 
+    const tplBindings = instance.__templateBindings as Record<string, string | number> | undefined;
+    if (tplBindings) {
+      for (const [bKey, bVal] of Object.entries(tplBindings)) {
+        if (!paramNames.has(bKey)) {
+          try {
+            frame.scopeManager.defineVariable(
+              bKey,
+              typeof bVal === "number" ? "int" : "auto",
+              bVal,
+              true,
+            );
+          } catch {}
+        }
+      }
+    }
+
     for (const key of Object.keys(instance)) {
-      if (key !== "__type" && !paramNames.has(key)) {
+      if (!key.startsWith("__") && !paramNames.has(key)) {
         try {
           frame.scopeManager.defineVariable(key, "auto", {
             __ref: key,
@@ -865,17 +1183,22 @@ export class FunctionInvoker {
       }
     }
 
+    const evaluator = new ExpressionEvaluator(frame.scopeManager, this.ctx.eventEmitter);
+    evaluator.setInputProvider(this.ctx.provideInput);
+    this.attachEvaluationInterceptor(evaluator);
+
     methodDecl.parameters.forEach((param: any, index: number) => {
       let paramType = param.type as CppType;
       if (paramType.includes("[]") || paramType.includes("*")) paramType = "array" as any;
       let argValue = index < args.length ? args[index] : undefined;
+      if (argValue === undefined && param.defaultValue) {
+        try {
+          argValue = evaluator.evaluate(param.defaultValue);
+        } catch {}
+      }
       if (argValue !== undefined) argValue = cloneRuntimeValue(argValue);
       frame.scopeManager.defineVariable(param.name, paramType, argValue);
     });
-
-    const evaluator = new ExpressionEvaluator(frame.scopeManager, this.ctx.eventEmitter);
-    evaluator.setInputProvider(this.ctx.provideInput);
-    this.attachEvaluationInterceptor(evaluator);
 
     const executor = new StatementExecutor(
       frame.scopeManager,
@@ -898,7 +1221,12 @@ export class FunctionInvoker {
       walker.walkBlock(methodDecl.body);
     } catch (e: any) {
       if (e instanceof ReturnSignal || e?.name === "ReturnSignal") returnValue = e.value;
-      else if (e instanceof BreakpointSignal || e?.name === "BreakpointSignal") throw e;
+      else if (
+        e instanceof BreakpointSignal ||
+        e?.name === "BreakpointSignal" ||
+        e?.name === "InputNeededSignal"
+      )
+        throw e;
       else throw e;
     } finally {
       const statics = frame.scopeManager.getStaticSymbols();
@@ -913,10 +1241,164 @@ export class FunctionInvoker {
     return returnValue;
   }
 
+  public invokeDestructor(instance: Record<string, any>): void {
+    if (!instance || typeof instance !== "object" || instance.__destroyed || !instance.__type)
+      return;
+    instance.__destroyed = true;
+    const visited = new Set<string>();
+    const runHierarchy = (className: string) => {
+      if (visited.has(className)) return;
+      visited.add(className);
+      const bp = this.ctx.classBlueprints.get(className);
+      if (!bp) return;
+      if (bp.destructor) {
+        this.invokeStructMethod(instance, className, bp.destructor, []);
+      }
+      for (const base of bp.baseClasses ?? []) {
+        runHierarchy(base);
+      }
+    };
+    runHierarchy(instance.__type);
+  }
+
+  private attachScopeDestructorHook(scopeManager: any): void {
+    if (typeof scopeManager?.setOnScopeExit !== "function") return;
+    scopeManager.setOnScopeExit((poppedSymbols: any[]) => {
+      for (const sym of poppedSymbols) {
+        if (!sym || sym.isStatic || sym.name === "this") continue;
+        const t = String(sym.type ?? "");
+        if (t.includes("*") || t.includes("&")) continue;
+        const val = sym.value;
+        if (
+          val &&
+          typeof val === "object" &&
+          (val as any).__type &&
+          !(val as any).__ref &&
+          !(val as any).__destroyed
+        ) {
+          this.invokeDestructor(val as Record<string, any>);
+        }
+      }
+    });
+  }
+
+  private findConversionOperator(
+    typeName: string,
+    targetType: string,
+  ): IRFunctionDeclaration | null {
+    const normTarget = targetType.replace(/\bconst\b/g, "").trim();
+    const methodName = `operator ${normTarget}`;
+    const visited = new Set<string>();
+    const search = (cls: string): IRFunctionDeclaration | null => {
+      if (visited.has(cls)) return null;
+      visited.add(cls);
+      const bp = this.ctx.classBlueprints.get(cls);
+      if (!bp) return null;
+      const found = bp.methods?.find((m) => m.name === methodName);
+      if (found) return found;
+      for (const base of bp.baseClasses ?? []) {
+        const res = search(base);
+        if (res) return res;
+      }
+      return null;
+    };
+    return search(typeName);
+  }
+
   public attachEvaluationInterceptor(evaluator: ExpressionEvaluator): void {
     const originalEvaluateWithType = evaluator.evaluateWithType.bind(evaluator);
 
+    evaluator.tryStreamObject = (obj: any): boolean => {
+      if (!obj || typeof obj !== "object" || !obj.__type) return false;
+      const findStreamOp = (
+        cls: string,
+        seen = new Set<string>(),
+      ): IRFunctionDeclaration | null => {
+        if (seen.has(cls)) return null;
+        seen.add(cls);
+        const bp = this.ctx.classBlueprints.get(cls);
+        if (!bp) return null;
+        const op = bp.methods?.find((m) => m.name === "operator<<");
+        if (op) return op;
+        for (const b of bp.baseClasses ?? []) {
+          const res = findStreamOp(b, seen);
+          if (res) return res;
+        }
+        return null;
+      };
+      const streamOp = findStreamOp(obj.__type);
+      if (!streamOp) return false;
+      this.invokeStructMethod(obj, obj.__type, streamOp, [{ __isCout: true } as any, obj]);
+      return true;
+    };
+
+    evaluator.evaluateCondition = (condExpr: any): boolean => {
+      const val = evaluator.evaluate(condExpr);
+      if (val && typeof val === "object" && (val as any).__type) {
+        const opBool = this.findConversionOperator((val as any).__type, "bool");
+        if (opBool) {
+          return Boolean(
+            this.invokeStructMethod(val as Record<string, any>, (val as any).__type, opBool, []),
+          );
+        }
+      }
+      return Boolean(val);
+    };
+
     evaluator.evaluateWithType = (expr: any): EvalResult => {
+      if (expr.kind === "CastExpression") {
+        const inner = evaluator.evaluateWithType(expr.argument);
+        if (expr.isDynamicCast) {
+          const targetClass = String(expr.targetType ?? "")
+            .replace(/[*&]/g, "")
+            .replace(/\bconst\b/g, "")
+            .trim();
+          const obj = inner.value as any;
+          if (!obj || typeof obj !== "object" || !obj.__type) {
+            return { type: expr.targetType as CppType, value: null };
+          }
+          const isSubtype = (cls: string, target: string, seen = new Set<string>()): boolean => {
+            if (cls === target) return true;
+            if (seen.has(cls)) return false;
+            seen.add(cls);
+            const bp = this.ctx.classBlueprints.get(cls);
+            if (!bp?.baseClasses) return false;
+            return bp.baseClasses.some((b) => isSubtype(b, target, seen));
+          };
+          return {
+            type: expr.targetType as CppType,
+            value: isSubtype(obj.__type, targetClass) ? obj : null,
+          };
+        }
+        if (inner.value && typeof inner.value === "object" && (inner.value as any).__type) {
+          const opCast = this.findConversionOperator((inner.value as any).__type, expr.targetType);
+          if (opCast) {
+            const converted = this.invokeStructMethod(
+              inner.value as Record<string, any>,
+              (inner.value as any).__type,
+              opCast,
+              [],
+            );
+            return { type: expr.targetType as CppType, value: converted };
+          }
+        }
+      }
+
+      if (expr.kind === "UnaryExpression" && (expr as any).operator === "!") {
+        const inner = evaluator.evaluate((expr as any).argument);
+        if (inner && typeof inner === "object" && (inner as any).__type) {
+          const opBool = this.findConversionOperator((inner as any).__type, "bool");
+          if (opBool) {
+            const res = this.invokeStructMethod(
+              inner as Record<string, any>,
+              (inner as any).__type,
+              opBool,
+              [],
+            );
+            return { type: "bool", value: !Boolean(res) };
+          }
+        }
+      }
       if (expr.kind === "FunctionCall") {
         const val = this.invokeFunctionCall(expr as IRFunctionCall, evaluator);
         const returnType =
@@ -924,11 +1406,23 @@ export class FunctionInvoker {
         return { type: returnType as CppType, value: val };
       }
       if (expr.kind === "MethodCall") {
-        const val = this.invokeMethodCall(expr as IRMethodCall, evaluator);
+        const mc = expr as IRMethodCall;
+        if (mc.method === "name" && mc.arguments.length === 0) {
+          const target = evaluator.evaluate(mc.object);
+          if (target && typeof target === "object" && (target as any).__typeInfo) {
+            return { type: "string", value: (target as any).__typeName };
+          }
+        }
+        const val = this.invokeMethodCall(mc, evaluator);
         return { type: "unknown", value: val };
       }
-      if (expr.kind === "UnaryExpression" && (expr as any).operator === "*")
-        return evaluator.evaluateWithType((expr as any).argument);
+      if (expr.kind === "UnaryExpression" && (expr as any).operator === "*") {
+        const inner = evaluator.evaluateWithType((expr as any).argument);
+        if (isIterator(inner.value)) {
+          return { type: "unknown", value: derefIterator(inner.value) };
+        }
+        return inner;
+      }
 
       if (expr.kind === "NewExpression") {
         const newExpr = expr as IRNewExpression;
@@ -938,15 +1432,16 @@ export class FunctionInvoker {
           const val = typeof size === "number" ? new Array(size).fill(0) : [];
           return { type: `${newExpr.typeName}*` as CppType, value: val };
         }
-        const baseTypeName = newExpr.typeName.split("<")[0].trim();
-        if (this.ctx.classBlueprints.has(baseTypeName)) {
+        const resolvedNewBp = resolveTemplateBlueprint(this.ctx.classBlueprints, newExpr.typeName);
+        if (resolvedNewBp) {
           const val = this.instantiateStructAndExecuteConstructor(
-            baseTypeName,
+            newExpr.typeName,
             newExpr.arguments,
             evaluator,
           );
-          return { type: `${baseTypeName}*` as CppType, value: val };
+          return { type: `${resolvedNewBp.blueprintName}*` as CppType, value: val };
         }
+        const baseTypeName = newExpr.typeName.split("<")[0].trim();
         const evaluatedArgs = newExpr.arguments.map((arg: any) => evaluator.evaluate(arg));
         const newObj: Record<string, any> = {
           val: evaluatedArgs[0] ?? 0,
@@ -971,12 +1466,16 @@ export class FunctionInvoker {
 
         const lambdaFn = ((...args: any[]) => {
           const lambdaFrame = this.ctx.callStack.push(lambdaName);
-          for (const [vName, vSym] of Object.entries(captured)) {
-            lambdaFrame.scopeManager.defineVariable(
-              vName,
-              (vSym as any).type ?? "auto",
-              (vSym as any).value,
-            );
+          if (Array.isArray(lambdaExpr.captures) && lambdaExpr.captures.length > 0) {
+            bindLambdaCaptures(lambdaExpr.captures, definitionScope, lambdaFrame.scopeManager);
+          } else {
+            for (const [vName, vSym] of Object.entries(captured)) {
+              lambdaFrame.scopeManager.defineVariable(
+                vName,
+                (vSym as any).type ?? "auto",
+                (vSym as any).value,
+              );
+            }
           }
           lambdaExpr.parameters.forEach((param: any, i: number) => {
             lambdaFrame.scopeManager.defineShadowing(param.name, param.type as CppType, args[i]);
@@ -1022,6 +1521,211 @@ export class FunctionInvoker {
         }) as any;
 
         return { type: "unknown", value: lambdaFn };
+      }
+
+      if (expr.kind === "BinaryExpression") {
+        const binExpr = expr as any;
+        if (binExpr.operator !== "<<" && binExpr.operator !== ">>") {
+          const leftObj = evaluator.evaluate(binExpr.left);
+          const opMethod = findStructOperator(leftObj, binExpr.operator, this.ctx.classBlueprints);
+          if (opMethod) {
+            const rightVal = evaluator.evaluate(binExpr.right);
+            const res = this.invokeStructMethod(
+              leftObj as Record<string, any>,
+              (leftObj as any).__type,
+              opMethod,
+              [rightVal],
+            );
+            const resType =
+              typeof res === "boolean"
+                ? "bool"
+                : typeof res === "number"
+                  ? Number.isInteger(res)
+                    ? "int"
+                    : "double"
+                  : ((res as any)?.__type ?? "unknown");
+            return { type: resType as CppType, value: res };
+          }
+        }
+      }
+
+      if (expr.kind === "SubscriptExpression") {
+        const subExpr = expr as any;
+        const targetObj = evaluator.evaluate(subExpr.object);
+        if (
+          targetObj &&
+          typeof targetObj === "object" &&
+          (targetObj as any).__type &&
+          !(targetObj as any).__isContainer &&
+          !Array.isArray(targetObj)
+        ) {
+          const bp = this.ctx.classBlueprints.get((targetObj as any).__type);
+          const opSub = bp?.methods?.find((m: any) => m.name === "operator[]");
+          if (opSub) {
+            const idxVal = evaluator.evaluate(subExpr.index);
+            const res = this.invokeStructMethod(
+              targetObj as Record<string, any>,
+              (targetObj as any).__type,
+              opSub,
+              [idxVal],
+            );
+            return { type: "unknown", value: res };
+          }
+        }
+      }
+
+      if (expr.kind === "Identifier") {
+        const traitMatch = String(expr.name).match(
+          /^(?:std::)?(is_integral|is_floating_point|is_arithmetic|is_pointer|is_reference|is_const|is_class|is_same|is_void|is_signed|is_unsigned)(?:_v<(.+)>|<(.+)>::value)$/,
+        );
+        if (traitMatch) {
+          const traitName = traitMatch[1];
+          const rawTraitArgs = (traitMatch[2] ?? traitMatch[3] ?? "").trim();
+          const tArgs = splitTopLevelTemplateArgs(rawTraitArgs).map(normalizeTypeArg);
+          const t0 = tArgs[0] ?? "";
+          const integralTypes = new Set([
+            "bool",
+            "char",
+            "signed char",
+            "unsigned char",
+            "wchar_t",
+            "char16_t",
+            "char32_t",
+            "short",
+            "short int",
+            "signed short",
+            "unsigned short",
+            "unsigned short int",
+            "int",
+            "signed",
+            "signed int",
+            "unsigned",
+            "unsigned int",
+            "long",
+            "long int",
+            "signed long",
+            "unsigned long",
+            "unsigned long int",
+            "long long",
+            "long long int",
+            "signed long long",
+            "unsigned long long",
+            "unsigned long long int",
+            "size_t",
+            "ptrdiff_t",
+            "int8_t",
+            "int16_t",
+            "int32_t",
+            "int64_t",
+            "uint8_t",
+            "uint16_t",
+            "uint32_t",
+            "uint64_t",
+          ]);
+          const floatTypes = new Set(["float", "double", "long double"]);
+          let traitVal = false;
+          switch (traitName) {
+            case "is_integral":
+              traitVal = integralTypes.has(t0);
+              break;
+            case "is_floating_point":
+              traitVal = floatTypes.has(t0);
+              break;
+            case "is_arithmetic":
+              traitVal = integralTypes.has(t0) || floatTypes.has(t0);
+              break;
+            case "is_pointer":
+              traitVal = t0.endsWith("*");
+              break;
+            case "is_reference":
+              traitVal = t0.endsWith("&");
+              break;
+            case "is_const":
+              traitVal = /const/.test(rawTraitArgs);
+              break;
+            case "is_void":
+              traitVal = t0 === "void";
+              break;
+            case "is_signed":
+              traitVal =
+                (integralTypes.has(t0) &&
+                  !t0.startsWith("unsigned") &&
+                  t0 !== "bool" &&
+                  t0 !== "size_t" &&
+                  !t0.startsWith("uint")) ||
+                floatTypes.has(t0);
+              break;
+            case "is_unsigned":
+              traitVal =
+                t0.startsWith("unsigned") ||
+                t0 === "bool" ||
+                t0 === "size_t" ||
+                t0.startsWith("uint");
+              break;
+            case "is_same":
+              traitVal = tArgs.length >= 2 && tArgs[0] === tArgs[1];
+              break;
+            case "is_class": {
+              const baseT0 = parseCppTypeName(t0).baseName;
+              const isPrim =
+                integralTypes.has(t0) ||
+                floatTypes.has(t0) ||
+                t0 === "void" ||
+                t0.endsWith("*") ||
+                t0.endsWith("&");
+              traitVal =
+                !isPrim &&
+                (this.ctx.classBlueprints.has(baseT0) ||
+                  [
+                    "string",
+                    "vector",
+                    "map",
+                    "unordered_map",
+                    "set",
+                    "unordered_set",
+                    "pair",
+                    "tuple",
+                    "optional",
+                    "unique_ptr",
+                    "shared_ptr",
+                  ].includes(baseT0));
+              break;
+            }
+          }
+          return { type: "bool", value: traitVal };
+        }
+        try {
+          return originalEvaluateWithType(expr);
+        } catch (err) {
+          const fnDef = this.ctx.functions.get(expr.name);
+          if (fnDef) {
+            const fnWrapper = ((...callArgs: any[]) => {
+              const callNode: IRFunctionCall = {
+                kind: "FunctionCall",
+                callee: fnDef.name,
+                arguments: callArgs.map((val) => ({
+                  kind: "Literal",
+                  value: val,
+                  valueType:
+                    typeof val === "boolean"
+                      ? "bool"
+                      : typeof val === "string"
+                        ? "string"
+                        : typeof val === "number"
+                          ? Number.isInteger(val)
+                            ? "int"
+                            : "double"
+                          : "unknown",
+                  line: expr.line,
+                })),
+                line: expr.line,
+              };
+              return this.invokeFunctionCall(callNode, evaluator);
+            }) as any;
+            return { type: "unknown", value: fnWrapper };
+          }
+          throw err;
+        }
       }
 
       return originalEvaluateWithType(expr);

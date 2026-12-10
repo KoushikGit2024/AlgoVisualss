@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { deepUnwrap } from "../detectVisualizer";
+import { formatShallowSummary } from "../ui/VariableInspector";
 
 export function useVariableParser(currentSnapshot: any) {
   const rawVars = currentSnapshot?.state?.variables || {};
@@ -10,7 +11,9 @@ export function useVariableParser(currentSnapshot: any) {
   const vars = useMemo(() => {
     const clean: Record<string, any> = {};
     for (const [key, variable] of Object.entries(rawVars)) {
-      clean[key] = { ...(variable as any), value: deepUnwrap((variable as any).value) };
+      const rawVal = (variable as any)?.value;
+      const rawType = rawVal && typeof rawVal === "object" ? rawVal.__type : undefined;
+      clean[key] = { ...(variable as any), rawType, value: deepUnwrap(rawVal) };
     }
     return clean;
   }, [rawVars]);
@@ -23,49 +26,38 @@ export function useVariableParser(currentSnapshot: any) {
       let opStyle = "text-text";
 
       if (isTarget) {
-        if (currentEvent.type === "WRITE")
+        if (
+          currentEvent.type === "ASSIGNMENT" ||
+          currentEvent.type === "ASSIGN" ||
+          currentEvent.type === "DECLARE" ||
+          currentEvent.type === "WRITE"
+        ) {
           opStyle = "bg-success/20 text-success border-success/30 font-bold";
-        else if (currentEvent.type === "READ")
+        } else if (currentEvent.type === "READ") {
           opStyle = "bg-accent/20 text-accent border-accent/30 font-bold";
+        } else if (currentEvent.type === "COMPARE") {
+          opStyle = "bg-amber-500/20 text-amber-400 border-amber-500/30 font-bold";
+        } else if (currentEvent.type === "SWAP") {
+          opStyle = "bg-accent-3/20 text-accent-3 border-accent-3/30 font-bold";
+        }
       }
 
-      const formatVariableValue = (v: any): string => {
-        if (v === null) return "null";
-        if (v === undefined) return "undefined";
-        if (typeof v === "string") return v;
-        if (Array.isArray(v)) {
-          return "[" + v.map((item) => formatVariableValue(item)).join(", ") + "]";
-        }
-        if (typeof v === "object") {
-          if (v.__type === "container" && Array.isArray(v.data)) {
-            return "[" + v.data.map((item: any) => formatVariableValue(item)).join(", ") + "]";
-          }
-          let typeName = v.__type || "";
-          let props: string[] = [];
-          for (let [k, propVal] of Object.entries(v)) {
-            if (k.startsWith("__")) continue;
-            if (typeof propVal === "string" && propVal.startsWith("&")) continue;
-            if (propVal === null && (k === "left" || k === "right" || k === "next")) continue;
-            props.push(k + ": " + formatVariableValue(propVal));
-          }
-          let content = props.length > 0 ? "{ " + props.join(", ") + " }" : "{}";
-          return typeName ? typeName + " " + content : content;
-        }
-        return String(v);
-      };
-
-      let displayValue = formatVariableValue(val);
+      const displayValue = formatShallowSummary(val);
+      const isInspectable = val !== null && typeof val === "object";
 
       result.push({
         id: name,
         type: data.type,
         name,
         value: displayValue,
+        rawValue: val,
+        isInspectable,
         opStyle,
         func: activeFunction,
       });
     });
-    return result;
+    // Most recently declared variable appears at the top
+    return result.reverse();
   }, [vars, currentEvent, activeFunction]);
 
   return { vars, overviewVars, currentEvent, activeFunction };

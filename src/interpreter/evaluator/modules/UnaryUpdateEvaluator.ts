@@ -1,3 +1,5 @@
+import { isElemRef, readElemRef, writeElemRef } from "../../engine/modules/ReferenceResolver";
+import { isIterator, derefIterator, advanceIterator } from "../../engine/modules/IteratorFactory";
 import type { IRUnaryExpression, IRUpdateExpression } from "../../ir/IRNode";
 import { EventEmitter } from "../../events/EventEmitter";
 import { EventType } from "../../types";
@@ -18,6 +20,20 @@ export class UnaryUpdateEvaluator {
   }
 
   public evaluateUnaryTyped(expr: IRUnaryExpression): EvalResult {
+    if (
+      expr.operator === "&" &&
+      expr.argument.kind === "Identifier" &&
+      (expr.argument as any).name.includes("::")
+    ) {
+      const full = (expr.argument as any).name as string;
+      const idx = full.lastIndexOf("::");
+      const className = full.slice(0, idx).trim();
+      const memberName = full.slice(idx + 2).trim();
+      return {
+        type: "auto",
+        value: { __memberPtr: true, className, memberName } as any,
+      };
+    }
     const argRes = this.evaluator.evaluateWithType(expr.argument);
     const argValue = argRes.value;
 
@@ -31,8 +47,8 @@ export class UnaryUpdateEvaluator {
       case "~":
         return { type: argRes.type, value: ~(argValue as number) }; // Bitwise NOT
       case "*":
-        if (argValue && typeof argValue === "object" && (argValue as any).__isListIter) {
-          return { type: "unknown", value: (argValue as any).__iterValue };
+        if (isIterator(argValue)) {
+          return { type: "unknown", value: derefIterator(argValue) };
         }
         return argRes; // Dereference — no-op in duck-typed JS
       case "&":
@@ -85,6 +101,28 @@ export class UnaryUpdateEvaluator {
           symbol = targetScopeManager.getVariable(identifierName!);
         }
 
+        if (isElemRef(symbol.value)) {
+          const elemRef = symbol.value;
+          const prevNum = parseNumber(readElemRef(elemRef));
+          const nextNum = node.operator === "++" ? prevNum + 1 : prevNum - 1;
+          writeElemRef(elemRef, nextNum);
+          this.eventEmitter.emit(node.line, EventType.ASSIGNMENT, {
+            variable: `${elemRef.__varName}[${elemRef.__index}]`,
+            value: nextNum,
+          });
+          return { type: symbol.type as CppType, value: node.prefix ? nextNum : prevNum };
+        }
+        if (isIterator(symbol.value)) {
+          const delta = node.operator === "++" ? 1 : -1;
+          const prevIter = symbol.value;
+          const nextIter = advanceIterator(prevIter, delta);
+          targetScopeManager.assignVariable(identifierName!, nextIter as any);
+          this.eventEmitter.emit(node.line, EventType.ASSIGNMENT, {
+            variable: identifierName!,
+            value: nextIter as any,
+          });
+          return { type: "unknown", value: node.prefix ? nextIter : prevIter };
+        }
         currentValue = parseNumber(symbol.value);
       } catch (originalError) {
         try {

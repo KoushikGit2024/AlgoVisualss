@@ -87,7 +87,6 @@ export class ControlFlowExecutor {
       const arg = stmt.argument;
       if (arg.kind === "Literal") {
         typeName = (arg as any).valueType as string;
-        if (typeName === "double") typeName = "int";
       } else if (arg.kind === "FunctionCall") {
         typeName = (arg as any).callee as string;
       } else if (arg.kind === "NewExpression") {

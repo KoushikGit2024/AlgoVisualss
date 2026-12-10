@@ -28,17 +28,14 @@ const Footer = () => {
         {/* Right Side: Links & Socials */}
         <div className="flex items-center gap-[24px]">
           {/* Page Links */}
-          <Link
-            to="/algorithms"
-            className="text-(--muted) hover:text-(--accent) transition-colors"
-          >
+          <Link to="/algorithms" className="text-(--muted) hover:text-(--accent) transition-colors">
             Algorithms
           </Link>
-          <Link
-            to="/visualizer"
-            className="text-(--muted) hover:text-(--accent) transition-colors"
-          >
+          <Link to="/visualizer" className="text-(--muted) hover:text-(--accent) transition-colors">
             Visualizer
+          </Link>
+          <Link to="/editor" className="text-(--muted) hover:text-(--accent) transition-colors">
+            Editor
           </Link>
 
           {/* Subtle Vertical Divider */}
@@ -134,11 +131,21 @@ const App = () => {
         <Navbar />
       </div>
 
-      <div className="flex flex-1 w-full overflow-hidden relative">
+      <div className="flex flex-1 min-h-0 w-full overflow-hidden relative">
         <Sidebar />
 
-        <main className="flex-1 min-w-0 overflow-y-auto relative styled-scrollbar scroll-smooth flex flex-col">
-          <div className="flex-1 flex flex-col">
+        <main
+          className={`flex-1 min-w-0 min-h-0 relative flex flex-col ${
+            isCodeWindowOpen ? "overflow-hidden" : "overflow-y-auto styled-scrollbar scroll-smooth"
+          }`}
+        >
+          <div
+            className={
+              isCodeWindowOpen
+                ? "flex-1 flex flex-col min-h-0 h-full overflow-hidden"
+                : "flex-1 flex flex-col shrink-0"
+            }
+          >
             <ErrorBoundary key={location.pathname}>
               <Suspense fallback={<Loader />}>
                 <Routes>

@@ -1,6 +1,13 @@
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
 import { type D1ArrayProps } from "./D1Array";
+import { getPointerRanges, safeStringify } from "./visualizerUtils";
+
+export interface SortBarStats {
+  comparisons: number;
+  swaps: number;
+  writes: number;
+}
 
 const SortBars = ({
   value = [],
@@ -14,44 +21,18 @@ const SortBars = ({
   insertIndices = [],
   foundIndices = [],
   highLightRange = [],
-}: D1ArrayProps) => {
+  stats,
+}: D1ArrayProps & { stats?: SortBarStats }) => {
   const safeValue = Array.isArray(value) ? value : [];
 
-  // Calculate max value for relative bar heights
+  // Calculate min/max for relative bar heights (handles negative & mixed arrays cleanly)
   const numericValues = safeValue.map((v) => Number(v)).filter((v) => !isNaN(v));
-  // Default to 100 if empty or no numeric values
+  const minVal = numericValues.length > 0 ? Math.min(...numericValues) : 0;
   const maxVal = numericValues.length > 0 ? Math.max(...numericValues) : 100;
-  // Ensure we don't divide by zero if maxVal is 0
+  const span = maxVal - minVal;
   const safeMax = maxVal === 0 ? 1 : maxVal;
 
-  const effectiveRanges = [...highLightRange];
-
-  const rangePointerPairs = [
-    ["left", "right"],
-    ["l", "r"],
-    ["start", "end"],
-    ["low", "high"],
-    ["first", "last"],
-  ];
-
-  if (pointers && pointers.length > 0) {
-    rangePointerPairs.forEach(([startName, endName]) => {
-      const startPtrs = pointers.filter(
-        (p) => p.name.toLowerCase() === startName || p.name.toLowerCase().endsWith(`_${startName}`),
-      );
-      const endPtrs = pointers.filter(
-        (p) => p.name.toLowerCase() === endName || p.name.toLowerCase().endsWith(`_${endName}`),
-      );
-
-      startPtrs.forEach((start) => {
-        endPtrs.forEach((end) => {
-          if (start.index <= end.index) {
-            effectiveRanges.push([start.index, end.index]);
-          }
-        });
-      });
-    });
-  }
+  const effectiveRanges = getPointerRanges(pointers, highLightRange);
 
   const isInRange = (idx: number) => {
     if (effectiveRanges.length === 0) return false;
@@ -80,9 +61,24 @@ const SortBars = ({
 
   return (
     <div
-      className="overflow-auto styled-scrollbar w-full h-full relative grid"
+      role="img"
+      aria-label="Sorting bars visualization"
+      className="w-max min-w-full relative flex flex-col items-center justify-center"
       style={{ placeItems: "safe center" }}
     >
+      {stats && (
+        <div className="flex flex-wrap items-center justify-center gap-2 px-3 pt-2 font-mono text-[11px] text-muted shrink-0">
+          <span className="px-2 py-0.5 rounded bg-surface-2 border border-border">
+            Comparisons: <strong className="text-accent-2">{stats.comparisons}</strong>
+          </span>
+          <span className="px-2 py-0.5 rounded bg-surface-2 border border-border">
+            Swaps: <strong className="text-accent-3">{stats.swaps}</strong>
+          </span>
+          <span className="px-2 py-0.5 rounded bg-surface-2 border border-border">
+            Writes: <strong className="text-success">{stats.writes}</strong>
+          </span>
+        </div>
+      )}
       <motion.div
         variants={containerVariants}
         initial="hidden"
@@ -154,11 +150,18 @@ const SortBars = ({
             }
 
             const numVal = Number(val);
-            const heightPercent = !isNaN(numVal) ? Math.max(5, (numVal / safeMax) * 100) : 10;
+            let heightPercent = 10;
+            if (!isNaN(numVal)) {
+              if (minVal < 0) {
+                heightPercent = span === 0 ? 50 : 12 + ((numVal - minVal) / span) * 88;
+              } else {
+                heightPercent = Math.max(8, (numVal / safeMax) * 100);
+              }
+            }
 
-            const safeValToDisplay = typeof val === "object" ? JSON.stringify(val) : String(val);
+            const safeValToDisplay = safeStringify(val);
             const valLen = safeValToDisplay.length;
-            const fontSizeClass = valLen > 3 ? "text-[calc(8rem/16)]" : "text-[calc(10rem/16)]";
+            const fontSizeClass = valLen > 4 ? "text-[10px]" : "text-[11px]";
 
             return (
               <div
@@ -207,10 +210,10 @@ const SortBars = ({
                       style={{ bottom: `calc(${heightPercent}% + ${pIdx * 16 + 8}px)`, zIndex: 50 }}
                       className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none"
                     >
-                      <div className="bg-bg text-text text-[9px] font-bold px-1.5 py-0.5 rounded border border-border whitespace-nowrap shadow-sm">
+                      <div className="bg-text text-bg text-[10px] font-mono font-bold leading-none px-1.5 py-0.5 rounded-sm border border-accent-3 whitespace-nowrap shadow-sm">
                         {ptr.name}
                       </div>
-                      <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-3 border-l-transparent border-r-3 border-r-transparent border-t-4 border-t-border" />
+                      <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-3 border-l-transparent border-r-3 border-r-transparent border-t-4 border-t-accent-3" />
                     </motion.div>
                   ))}
                 </AnimatePresence>

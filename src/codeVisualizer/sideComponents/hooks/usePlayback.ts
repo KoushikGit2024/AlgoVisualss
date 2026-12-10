@@ -3,9 +3,10 @@ import { useState, useEffect } from "react";
 interface UsePlaybackOptions {
   snapshotsLength: number;
   code: string;
+  onResimulate?: () => void;
 }
 
-export function usePlayback({ snapshotsLength, code }: UsePlaybackOptions) {
+export function usePlayback({ snapshotsLength, code, onResimulate }: UsePlaybackOptions) {
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(100);
@@ -16,7 +17,7 @@ export function usePlayback({ snapshotsLength, code }: UsePlaybackOptions) {
     setIsPlaying(false);
   }, [code]);
 
-  // Keyboard controls
+  // Keyboard controls (Space, ArrowLeft, ArrowRight, Home, End, R)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const activeEl = document.activeElement as HTMLElement | null;
@@ -27,6 +28,13 @@ export function usePlayback({ snapshotsLength, code }: UsePlaybackOptions) {
         activeEl?.closest(".monaco-editor") ||
         activeEl?.closest(".monaco-mouse-cursor-text")
       ) {
+        return;
+      }
+
+      if (e.key.toLowerCase() === "r" && !e.metaKey && !e.ctrlKey && !e.altKey && onResimulate) {
+        e.preventDefault();
+        setIsPlaying(false);
+        onResimulate();
         return;
       }
 
@@ -47,25 +55,37 @@ export function usePlayback({ snapshotsLength, code }: UsePlaybackOptions) {
           setIsPlaying(false);
           setCurrentStep((s) => Math.max(0, s - 1));
           break;
+        case "Home":
+          e.preventDefault();
+          setIsPlaying(false);
+          setCurrentStep(0);
+          break;
+        case "End":
+          e.preventDefault();
+          setIsPlaying(false);
+          setCurrentStep(snapshotsLength - 1);
+          break;
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [snapshotsLength]);
+  }, [snapshotsLength, onResimulate]);
 
-  // Interval playback
+  // Interval playback (stable interval without re-creating on every step)
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (isPlaying && currentStep < snapshotsLength - 1) {
-      interval = setInterval(() => {
-        setCurrentStep((prev) => prev + 1);
-      }, speed);
-    } else if (currentStep >= snapshotsLength - 1) {
-      setIsPlaying(false);
-    }
+    if (!isPlaying || snapshotsLength <= 1) return;
+    const interval = setInterval(() => {
+      setCurrentStep((prev) => {
+        if (prev >= snapshotsLength - 1) {
+          setIsPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, speed);
     return () => clearInterval(interval);
-  }, [isPlaying, currentStep, snapshotsLength, speed]);
+  }, [isPlaying, snapshotsLength, speed]);
 
   return {
     currentStep,

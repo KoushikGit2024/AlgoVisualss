@@ -1,3 +1,5 @@
+import { safeGetItem } from "../../lib/safeStorage";
+export * from "./RuntimeSignals";
 // ============================================================================
 // helpers.ts — Shared utilities for the interpreter runtime.
 //
@@ -29,7 +31,6 @@ import type {
   CppType,
   CppValue,
   SnapshotVariable,
-  ThrowPayload,
 } from "../types";
 import { CallStack } from "../runtime/CallStack";
 import { ScopeManager } from "../runtime/ScopeManager";
@@ -366,99 +367,6 @@ export function createSnapshot(
 }
 
 // ============================================================================
-// SECTION 4 — CONTROL-FLOW JUMP SIGNALS
-// ============================================================================
-
-export class ReturnSignal extends Error {
-  public readonly value: CppValue;
-  constructor(value: CppValue) {
-    super("ReturnSignal");
-    this.value = value;
-    Object.setPrototypeOf(this, ReturnSignal.prototype);
-  }
-}
-
-export class BreakSignal extends Error {
-  constructor() {
-    super("BreakSignal");
-    Object.setPrototypeOf(this, BreakSignal.prototype);
-  }
-}
-
-export class ContinueSignal extends Error {
-  constructor() {
-    super("ContinueSignal");
-    Object.setPrototypeOf(this, ContinueSignal.prototype);
-  }
-}
-
-export class ThrowSignal extends Error {
-  public readonly payload: ThrowPayload;
-  constructor(payload: ThrowPayload) {
-    super("ThrowSignal");
-    this.payload = payload;
-    Object.setPrototypeOf(this, ThrowSignal.prototype);
-  }
-}
-
-export class BreakpointSignal extends Error {
-  public readonly line: number;
-  constructor(line: number) {
-    super("BreakpointSignal");
-    this.line = line;
-    Object.setPrototypeOf(this, BreakpointSignal.prototype);
-  }
-}
-
-// ============================================================================
-// SECTION 4 — SHARED MOCK CONTAINER FACTORY
-// ============================================================================
-
-/**
- * Creates a generic Mock Container to back C++ vector/deque/etc structures in JS.
- * Used by StatementExecutor and ExecutionEngine for consistency.
- */
-export function makeMockContainer(initialData: any[]): Record<string, any> {
-  return {
-    data: [...initialData],
-    size() {
-      return this.data.length;
-    },
-    empty() {
-      return this.data.length === 0;
-    },
-    push_back(val: any) {
-      this.data.push(val);
-      return val;
-    },
-    pop_back() {
-      return this.data.pop();
-    },
-    clear() {
-      this.data = [];
-    },
-    insert(pos: number, val: any) {
-      this.data.splice(pos, 0, val);
-    },
-    erase(pos: number) {
-      this.data.splice(pos, 1);
-    },
-    begin() {
-      return 0;
-    },
-    end() {
-      return this.data.length;
-    },
-    front() {
-      return this.data[0];
-    },
-    back() {
-      return this.data[this.data.length - 1];
-    },
-  };
-}
-
-// ============================================================================
 // SECTION 5 — DEVELOPER TOOLS
 // ============================================================================
 
@@ -492,8 +400,8 @@ export function unwrapObject(obj: any): any {
 }
 
 export function logStepToConsole(stepObj: any, stepNumber?: number): void {
-  const isWorker = typeof window === 'undefined';
-  const hasConsoleFlag = !isWorker && window.localStorage.getItem("ALGO_DEV_CONSOLE") === "true";
+  const isWorker = typeof window === "undefined";
+  const hasConsoleFlag = !isWorker && safeGetItem("ALGO_DEV_CONSOLE") === "true";
 
   // Run if we are inside a worker, OR if the local storage flag is enabled on the main thread
   if (isWorker && hasConsoleFlag) {
@@ -505,7 +413,7 @@ export function logStepToConsole(stepObj: any, stepNumber?: number): void {
       console.log(stepObj);
     } else {
       const clone = JSON.parse(JSON.stringify(unwrapObject(stepObj)));
-      console.groupCollapsed(`--- Step ${stepNumber ?? 'Log'} ---`);
+      console.groupCollapsed(`--- Step ${stepNumber ?? "Log"} ---`);
       for (const key of Object.keys(clone)) {
         console.log(key, clone[key]);
       }
@@ -513,4 +421,3 @@ export function logStepToConsole(stepObj: any, stepNumber?: number): void {
     }
   }
 }
-

@@ -1,8 +1,19 @@
+import { isBitset, evaluateBitsetBinaryOp } from "../../engine/modules/stdlib/StdBitset";
+import {
+  isStringStream,
+  stringStreamWrite,
+  stringStreamReadToken,
+} from "../../engine/modules/stdlib/StdTupleStream";
+import {
+  isIterator,
+  advanceIterator,
+  compareIterators,
+} from "../../engine/modules/IteratorFactory";
 import type { IRBinaryExpression } from "../../ir/IRNode";
 import { EventEmitter } from "../../events/EventEmitter";
 import { EventType } from "../../types";
 import { logStepToConsole } from "../../utils/helpers";
-import type { CppValue, EvalResult } from "../../types";
+import type { CppValue, CppType, EvalResult } from "../../types";
 import type { ExpressionEvaluator } from "../ExpressionEvaluator";
 import { StreamFormatter } from "./StreamFormatter";
 import { TypeConversion } from "./TypeConversion";
@@ -15,6 +26,86 @@ export class BinaryEvaluator {
     private cinInput: CinInputEvaluator,
   ) {}
 
+  /**
+   * Describes a data-structure operand in a relational comparison (e.g. arr[2], grid[1][2],
+   * curr.val, stk.top, q.front) without re-evaluating side effects. Returns null for plain
+   * loop counters like `i < n` so we don't spam COMPARE events.
+   */
+  private describeDataStructureOperand(node: any): string | null {
+    if (!node || typeof node !== "object") return null;
+
+    if (node.kind === "SubscriptExpression") {
+      const obj = node.object;
+      try {
+        if (obj?.kind === "SubscriptExpression" && obj.object?.kind === "Identifier") {
+          const r = this.evaluator.evaluate(obj.index);
+          const c = this.evaluator.evaluate(node.index);
+          if (typeof r === "number" && typeof c === "number") {
+            return `${obj.object.name}[${r}][${c}]`;
+          }
+        }
+        if (obj?.kind === "Identifier") {
+          const idx = this.evaluator.evaluate(node.index);
+          if (typeof idx === "number") {
+            return `${obj.name}[${idx}]`;
+          }
+        }
+        if (obj?.kind === "MemberExpression" && obj.object?.kind === "Identifier") {
+          const idx = this.evaluator.evaluate(node.index);
+          if (typeof idx === "number") {
+            return `${obj.object.name}.${obj.property}[${idx}]`;
+          }
+        }
+      } catch {
+        return null;
+      }
+      return null;
+    }
+
+    if (node.kind === "MemberExpression" && node.object?.kind === "Identifier") {
+      const prop = String(node.property || "");
+      if (prop && prop !== "size" && prop !== "length" && prop !== "empty") {
+        return `${node.object.name}.${prop}`;
+      }
+      return null;
+    }
+
+    if (node.kind === "MethodCall" && node.object?.kind === "Identifier") {
+      const method = String(node.method || "");
+      if (method === "top" || method === "front" || method === "back" || method === "at") {
+        if (method === "at" && Array.isArray(node.arguments) && node.arguments.length === 1) {
+          try {
+            const idx = this.evaluator.evaluate(node.arguments[0]);
+            if (typeof idx === "number") return `${node.object.name}[${idx}]`;
+          } catch {
+            return null;
+          }
+        }
+        return `${node.object.name}.${method}`;
+      }
+      return null;
+    }
+
+    return null;
+  }
+
+  private maybeEmitCompare(expr: IRBinaryExpression, result: boolean): void {
+    const leftTarget = this.describeDataStructureOperand(expr.left);
+    const rightTarget = this.describeDataStructureOperand(expr.right);
+    if (!leftTarget && !rightTarget) return;
+
+    const targets: string[] = [];
+    if (leftTarget) targets.push(leftTarget);
+    if (rightTarget) targets.push(rightTarget);
+
+    this.eventEmitter.emit(expr.line, EventType.COMPARE, {
+      operator: expr.operator,
+      targets,
+      variable: targets.join(` ${expr.operator} `),
+      value: result,
+    });
+  }
+
   public evaluateBinary(expr: IRBinaryExpression): CppValue {
     return this.evaluateBinaryTyped(expr).value;
   }
@@ -25,7 +116,20 @@ export class BinaryEvaluator {
       const left = this.evaluator.evaluateWithType(expr.left);
       const right = this.evaluator.evaluateWithType(expr.right);
 
+      if (isStringStream(left.value)) {
+        stringStreamWrite(left.value, StreamFormatter.format(right));
+        return { type: "stringstream" as CppType, value: left.value as any };
+      }
+      if (isBitset(left.value)) {
+        const res = evaluateBitsetBinaryOp(left.value, Number(right.value), "<<");
+        if (res !== null) return { type: "bitset" as CppType, value: res as any };
+      }
       if (left.value && typeof left.value === "object" && (left.value as any).__isCout) {
+        if (right.value && typeof right.value === "object" && (right.value as any).__type) {
+          if (this.evaluator.tryStreamObject(right.value)) {
+            return { type: "unknown", value: { __isCout: true } as unknown as CppValue };
+          }
+        }
         const outStr = StreamFormatter.format(right);
         if (outStr === "\n") {
           logStepToConsole("");
@@ -38,13 +142,49 @@ export class BinaryEvaluator {
       }
 
       // Standard bitwise left shift.
-      return { type: "int", value: (left.value as number) << (right.value as number) };
+      const lv = Number(left.value);
+      const rv = Number(right.value);
+      if (rv >= 31 || Math.abs(lv) > 0x7fffffff || left.type.includes("long")) {
+        return {
+          type: "long long",
+          value: Number(BigInt(Math.trunc(lv)) << BigInt(Math.trunc(rv))),
+        };
+      }
+      return { type: "int", value: lv << rv };
     }
 
     // ── cin >> stream operator (v2) ───────────────────────────────────────
     if (expr.operator === ">>") {
       const left = this.evaluator.evaluateWithType(expr.left);
 
+      if (isStringStream(left.value)) {
+        const tok = stringStreamReadToken(left.value);
+        if (tok === null) return { type: "bool", value: false };
+        if (expr.right.kind === "Identifier") {
+          const vName = (expr.right as any).name;
+          let targetType = "string";
+          try {
+            targetType = (this.cinInput as any).scopeManager.getVariable(vName).type;
+          } catch {}
+          const parsedVal =
+            targetType.includes("int") || targetType.includes("long")
+              ? parseInt(tok, 10)
+              : targetType.includes("double") || targetType.includes("float")
+                ? parseFloat(tok)
+                : tok;
+          (this.cinInput as any).scopeManager.assignVariable(vName, parsedVal as any);
+          this.eventEmitter.emit(expr.line, EventType.ASSIGNMENT, {
+            variable: vName,
+            value: parsedVal as any,
+          });
+        }
+        return { type: "stringstream" as CppType, value: left.value as any };
+      }
+      if (isBitset(left.value)) {
+        const rVal = this.evaluator.evaluateWithType(expr.right);
+        const res = evaluateBitsetBinaryOp(left.value, Number(rVal.value), ">>");
+        if (res !== null) return { type: "bitset" as CppType, value: res as any };
+      }
       if (left.value && typeof left.value === "object" && (left.value as any).__isCin) {
         // The right operand must be an l-value (Identifier or subscript)
         // so we can assign the input value to it.
@@ -53,10 +193,17 @@ export class BinaryEvaluator {
         return { type: "unknown", value: { __isCin: true } as unknown as CppValue };
       }
 
-      // Standard bitwise right shift.
-      const leftVal = this.evaluator.evaluateWithType(expr.left);
+      // Standard bitwise right shift (reuse already-evaluated `left`).
       const rightVal = this.evaluator.evaluateWithType(expr.right);
-      return { type: "int", value: (leftVal.value as number) >> (rightVal.value as number) };
+      const lv = Number(left.value);
+      const rv = Number(rightVal.value);
+      if (rv >= 31 || Math.abs(lv) > 0x7fffffff || left.type.includes("long")) {
+        return {
+          type: "long long",
+          value: Number(BigInt(Math.trunc(lv)) >> BigInt(Math.trunc(rv))),
+        };
+      }
+      return { type: "int", value: lv >> rv };
     }
 
     // ── Logical short-circuit ─────────────────────────────────────────────
@@ -76,6 +223,35 @@ export class BinaryEvaluator {
     const leftRes = this.evaluator.evaluateWithType(expr.left);
     const rightRes = this.evaluator.evaluateWithType(expr.right);
 
+    if (
+      isBitset(leftRes.value) &&
+      (isBitset(rightRes.value) || typeof rightRes.value === "number")
+    ) {
+      const bsRes = evaluateBitsetBinaryOp(leftRes.value, rightRes.value as any, expr.operator);
+      if (bsRes !== null) {
+        return {
+          type: typeof bsRes === "boolean" ? "bool" : ("bitset" as CppType),
+          value: bsRes as any,
+        };
+      }
+    }
+
+    if (isIterator(leftRes.value) || isIterator(rightRes.value)) {
+      const lv = leftRes.value;
+      const rv = rightRes.value;
+      if (isIterator(lv) && isIterator(rv)) {
+        const cmp = compareIterators(lv, rv, expr.operator);
+        if (cmp !== null) {
+          return { type: typeof cmp === "boolean" ? "bool" : "int", value: cmp };
+        }
+      } else if (isIterator(lv) && typeof rv === "number") {
+        if (expr.operator === "+") return { type: "unknown", value: advanceIterator(lv, rv) };
+        if (expr.operator === "-") return { type: "unknown", value: advanceIterator(lv, -rv) };
+      } else if (typeof lv === "number" && isIterator(rv) && expr.operator === "+") {
+        return { type: "unknown", value: advanceIterator(rv, lv) };
+      }
+    }
+
     const leftStr = leftRes.type === "string" || leftRes.type === "std::string";
     const rightStr = rightRes.type === "string" || rightRes.type === "std::string";
 
@@ -85,6 +261,51 @@ export class BinaryEvaluator {
         const rStr = StreamFormatter.format(rightRes);
         return { type: "string", value: lStr + rStr };
       }
+    }
+
+    if (
+      (expr.operator === "<" ||
+        expr.operator === ">" ||
+        expr.operator === "<=" ||
+        expr.operator === ">=") &&
+      (leftStr ||
+        rightStr ||
+        (typeof leftRes.value === "string" && typeof rightRes.value === "string"))
+    ) {
+      const lStr = String(leftRes.value ?? "");
+      const rStr = String(rightRes.value ?? "");
+      if (expr.operator === "<") return { type: "bool", value: lStr < rStr };
+      if (expr.operator === ">") return { type: "bool", value: lStr > rStr };
+      if (expr.operator === "<=") return { type: "bool", value: lStr <= rStr };
+      return { type: "bool", value: lStr >= rStr };
+    }
+
+    if (
+      (expr.operator === "<" ||
+        expr.operator === ">" ||
+        expr.operator === "<=" ||
+        expr.operator === ">=") &&
+      Array.isArray(leftRes.value) &&
+      Array.isArray(rightRes.value)
+    ) {
+      const la = leftRes.value;
+      const ra = rightRes.value;
+      let cmp = 0;
+      for (let i = 0; i < Math.min(la.length, ra.length); i++) {
+        if (la[i] < ra[i]) {
+          cmp = -1;
+          break;
+        }
+        if (la[i] > ra[i]) {
+          cmp = 1;
+          break;
+        }
+      }
+      if (cmp === 0) cmp = la.length - ra.length;
+      if (expr.operator === "<") return { type: "bool", value: cmp < 0 };
+      if (expr.operator === ">") return { type: "bool", value: cmp > 0 };
+      if (expr.operator === "<=") return { type: "bool", value: cmp <= 0 };
+      return { type: "bool", value: cmp >= 0 };
     }
 
     const { resultType, leftVal, rightVal } = TypeConversion.promote(leftRes, rightRes);
@@ -112,14 +333,31 @@ export class BinaryEvaluator {
         return { type: resultType, value: leftVal / rightVal };
       case "%":
         return { type: resultType, value: leftVal % rightVal };
-      case "<":
-        return { type: "bool", value: leftVal < rightVal };
-      case ">":
-        return { type: "bool", value: leftVal > rightVal };
-      case "<=":
-        return { type: "bool", value: leftVal <= rightVal };
-      case ">=":
-        return { type: "bool", value: leftVal >= rightVal };
+      case "<=>": {
+        const res = leftVal < rightVal ? -1 : leftVal > rightVal ? 1 : 0;
+        this.maybeEmitCompare(expr, res !== 0);
+        return { type: "int", value: res };
+      }
+      case "<": {
+        const res = leftVal < rightVal;
+        this.maybeEmitCompare(expr, res);
+        return { type: "bool", value: res };
+      }
+      case ">": {
+        const res = leftVal > rightVal;
+        this.maybeEmitCompare(expr, res);
+        return { type: "bool", value: res };
+      }
+      case "<=": {
+        const res = leftVal <= rightVal;
+        this.maybeEmitCompare(expr, res);
+        return { type: "bool", value: res };
+      }
+      case ">=": {
+        const res = leftVal >= rightVal;
+        this.maybeEmitCompare(expr, res);
+        return { type: "bool", value: res };
+      }
       case "==": {
         const left = leftRes.value;
         const right = rightRes.value;
@@ -144,7 +382,9 @@ export class BinaryEvaluator {
         if (right === 0 && isLeftObj) return { type: "bool", value: left === null };
         if (left === undefined && right === null) return { type: "bool", value: true };
         if (left === null && right === undefined) return { type: "bool", value: true };
-        return { type: "bool", value: left === right };
+        const res = left === right;
+        this.maybeEmitCompare(expr, res);
+        return { type: "bool", value: res };
       }
       case "!=": {
         const left = leftRes.value;
@@ -170,7 +410,9 @@ export class BinaryEvaluator {
         if (right === 0 && isLeftObj) return { type: "bool", value: left !== null };
         if (left === undefined && right === null) return { type: "bool", value: false };
         if (left === null && right === undefined) return { type: "bool", value: false };
-        return { type: "bool", value: left !== right };
+        const res = left !== right;
+        this.maybeEmitCompare(expr, res);
+        return { type: "bool", value: res };
       }
 
       // Bitwise operators — JavaScript's bitwise ops work on Int32.

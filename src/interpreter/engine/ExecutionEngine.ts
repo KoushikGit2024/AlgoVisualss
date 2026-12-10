@@ -1,3 +1,5 @@
+import { StreamFormatter } from "../evaluator/modules/StreamFormatter";
+import { compactSnapshots } from "./modules/SnapshotCompactor";
 import type {
   IRProgram,
   IRFunctionDeclaration,
@@ -35,6 +37,7 @@ import type { EngineContext } from "./modules/EngineContext";
 
 export class ExecutionEngine {
   public functions: Map<string, IRFunctionDeclaration> = new Map();
+  public functionOverloads: Map<string, IRFunctionDeclaration[]> = new Map();
   public classBlueprints: Map<string, IRStructDeclaration> = new Map();
   public enumBlueprints: Map<string, IREnumDeclaration> = new Map();
   public resolvedEnumValues: Map<string, number> = new Map();
@@ -74,12 +77,14 @@ export class ExecutionEngine {
       this.resolvedEnumValues,
       this.typeAliases,
       this,
+      this.functionOverloads,
     );
     this.nativeHandler = new NativeFunctionHandler(this.callStack, this.eventEmitter);
 
     const self = this;
     this.engineContext = {
       functions: this.functions,
+      functionOverloads: this.functionOverloads,
       classBlueprints: this.classBlueprints,
       enumBlueprints: this.enumBlueprints,
       typeAliases: this.typeAliases,
@@ -93,7 +98,7 @@ export class ExecutionEngine {
         return self.globalScopeManager;
       },
       lambdaCounter: 0,
-      provideInput: () => this.config.provideInput(),
+      provideInput: (meta) => this.config.provideInput(meta),
     };
 
     this.invoker = new FunctionInvoker(this.engineContext, this.nativeHandler);
@@ -140,103 +145,19 @@ export class ExecutionEngine {
             logStepToConsole(snapshot, this.steps);
             this.stepsSinceLastSnapshot = 0;
 
-            while (this.snapshots.length >= this.maxSnapshots) {
-              if (this.importanceLevel === 0) {
-                this.snapshots = this.snapshots.filter((s) => s.event.type !== EventType.READ);
-                this.importanceLevel = 1;
-                this.snapshots.push({
-                  step: this.steps,
-                  line: 0,
-                  event: {
-                    type: EventType.WRITE,
-                    payload: {
-                      output:
-                        "\n[Engine] Downsampling Level 1: Dropped READ events to save memory.\n",
-                    },
-                  },
-                  state: {
-                    variables: {},
-                    perFrameVariables: [],
-                    callStack: [],
-                    scopeDepth: 0,
-                    output: this.accumulatedOutput,
-                  },
-                } as any);
-              } else if (this.importanceLevel === 1) {
-                this.snapshots = this.snapshots.filter(
-                  (s) =>
-                    s.event.type !== EventType.CONDITION &&
-                    !String(s.event.type).startsWith("LOOP_"),
-                );
-                this.importanceLevel = 2;
-                this.snapshots.push({
-                  step: this.steps,
-                  line: 0,
-                  event: {
-                    type: EventType.WRITE,
-                    payload: {
-                      output:
-                        "\n[Engine] Downsampling Level 2: Dropped LOOP/CONDITION events to save memory.\n",
-                    },
-                  },
-                  state: {
-                    variables: {},
-                    perFrameVariables: [],
-                    callStack: [],
-                    scopeDepth: 0,
-                    output: this.accumulatedOutput,
-                  },
-                } as any);
-              } else if (this.importanceLevel === 2) {
-                this.snapshots = this.snapshots.filter(
-                  (s) =>
-                    s.event.type !== EventType.ASSIGNMENT &&
-                    s.event.type !== EventType.ASSIGN &&
-                    s.event.type !== EventType.DECLARE,
-                );
-                this.importanceLevel = 3;
-                this.snapshots.push({
-                  step: this.steps,
-                  line: 0,
-                  event: {
-                    type: EventType.WRITE,
-                    payload: {
-                      output:
-                        "\n[Engine] Downsampling Level 3: Dropped ASSIGN/DECLARE events to save memory.\n",
-                    },
-                  },
-                  state: {
-                    variables: {},
-                    perFrameVariables: [],
-                    callStack: [],
-                    scopeDepth: 0,
-                    output: this.accumulatedOutput,
-                  },
-                } as any);
-              } else {
-                const last = this.snapshots[this.snapshots.length - 1];
-                const kept = this.snapshots.filter((_, i) => i % 2 === 0);
-                if (kept[kept.length - 1] !== last) kept.push(last);
-                this.snapshots = kept;
-                this.snapshotSkipFactor *= 2;
-                this.snapshots.push({
-                  step: this.steps,
-                  line: 0,
-                  event: {
-                    type: EventType.WRITE,
-                    payload: {
-                      output: `\n[Engine] Downsampling Level 4+: Subsampling rate 1/${this.snapshotSkipFactor} to save memory.\n`,
-                    },
-                  },
-                  state: {
-                    variables: {},
-                    perFrameVariables: [],
-                    callStack: [],
-                    scopeDepth: 0,
-                    output: this.accumulatedOutput,
-                  },
-                } as any);
-              }
+            if (this.snapshots.length >= this.maxSnapshots) {
+              const cState = {
+                snapshots: this.snapshots,
+                importanceLevel: this.importanceLevel,
+                snapshotSkipFactor: this.snapshotSkipFactor,
+                maxSnapshots: this.maxSnapshots,
+                steps: this.steps,
+                accumulatedOutput: this.accumulatedOutput,
+              };
+              compactSnapshots(cState);
+              this.snapshots = cState.snapshots;
+              this.importanceLevel = cState.importanceLevel;
+              this.snapshotSkipFactor = cState.snapshotSkipFactor;
             }
           }
         }
@@ -245,11 +166,16 @@ export class ExecutionEngine {
   }
 
   public loadProgram(program: IRProgram): void {
+    StreamFormatter.reset();
     this.loader.loadProgram(program);
   }
 
   public setInputValues(inputs: string[]): void {
     this.config.setInputValues(inputs);
+  }
+
+  public setInteractiveInput(enabled: boolean): void {
+    this.config.setInteractiveInput(enabled);
   }
 
   public setBreakpoints(breakpoints: Breakpoint[]): void {
@@ -298,7 +224,7 @@ export class ExecutionEngine {
     globalFrame.scopeManager.defineVariable("right", "__iomanip", "");
     const globalEval = new ExpressionEvaluator(globalFrame.scopeManager, this.eventEmitter);
     this.invoker.attachEvaluationInterceptor(globalEval);
-    globalEval.setInputProvider(() => this.config.provideInput());
+    globalEval.setInputProvider((meta) => this.config.provideInput(meta));
 
     const globalExecutor = new StatementExecutor(
       globalFrame.scopeManager,
@@ -348,9 +274,12 @@ export class ExecutionEngine {
         this.pausedAtStep = e.line;
         return this.snapshots;
       }
+      if (e?.name === "InputNeededSignal") {
+        throw e;
+      }
       if (e instanceof ThrowSignal || e?.name === "ThrowSignal") {
         throw new Error(
-          `Uncaught Exception at line ${(e as ThrowSignal).payload.typeName ?? "unknown"}: ` +
+          `Uncaught Exception (${(e as ThrowSignal).payload.typeName ?? "unknown"}) at line ${(e as any).line ?? (e as any).payload?.line ?? "unknown"}: ` +
             `Thrown value: ${JSON.stringify((e as ThrowSignal).payload.value)}. ` +
             `Add a try/catch block or ensure all throw paths are handled.`,
         );

@@ -1,3 +1,9 @@
+import { safeGetItem, safeSetItem } from "../lib/safeStorage";
+import { CodeWindowHeader } from "./sideComponents/ui/CodeWindowHeader";
+import {
+  SnippetConfirmModal,
+  type SnippetModalState,
+} from "./sideComponents/ui/SnippetConfirmModal";
 import { useEffect, useState, useRef } from "react";
 import CodeEditor from "./sideComponents/CodeEditor";
 import { useSnippets } from "./hooks/useSnippets";
@@ -6,9 +12,7 @@ import VisualGround from "./sideComponents/VisualGround";
 import {
   Info,
   X,
-  ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Code,
   MonitorPlay,
   Save,
@@ -18,13 +22,13 @@ import {
   ChevronDown,
   Check,
   Trash2,
-  Share2,
+  Columns2,
 } from "lucide-react";
 import VisualizerNamingConventions from "./namingConventions/VisualizerNamingConventions";
 // import { ALGODATA } from '../Pages/algorithms/data/categories/AlgoData';
 import { cn } from "../lib/utils";
 import { useSearchParams } from "react-router-dom";
-import LZString from "lz-string";
+import { buildShareUrl, encodeCodeForUrl } from "../lib/codeUrlCodec";
 
 const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -73,6 +77,7 @@ const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
   const [editingTitleId, setEditingTitleId] = useState<string | null>(null);
   const [editingTitleValue, setEditingTitleValue] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [snippetModal, setSnippetModal] = useState<SnippetModalState>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -99,40 +104,58 @@ const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
   const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
   const [isVisualizerCollapsed, setIsVisualizerCollapsed] = useState(false);
   const [hasViewedConventions, setHasViewedConventions] = useState(() => {
-    return localStorage.getItem("hasViewedConventions") === "true";
+    return safeGetItem("hasViewedConventions") === "true";
   });
-  const [hideMobileWarning, setHideMobileWarning] = useState(() => {
-    return localStorage.getItem("hideMobileWarning") === "true";
+  const [isSmallScreen, setIsSmallScreen] = useState<boolean>(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+    return window.matchMedia("(max-width: 1023px)").matches;
   });
-  const [shareCopied, setShareCopied] = useState(false);
-
-  const handleShareCode = () => {
-    const url = new URL(window.location.href);
-    if (isAlgorithms && !hasUnsavedChanges) {
-      url.searchParams.delete("code");
-    } else {
-      const compressed = LZString.compressToEncodedURIComponent(activeCode);
-      url.searchParams.set("code", compressed);
+  const [mobilePaneMode, setMobilePaneMode] = useState<"code" | "split" | "visualizer">(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      return isAlgorithms ? "visualizer" : "code";
     }
-    navigator.clipboard.writeText(url.toString());
+    return "split";
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const onChange = (e: MediaQueryListEvent) => setIsSmallScreen(e.matches);
+    setIsSmallScreen(mq.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
+  const [shareCopied, setShareCopied] = useState(false);
+  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) clearTimeout(shareTimerRef.current);
+    };
+  }, []);
+
+  const handleShareCode = async () => {
+    let shareUrl: string;
+    if (isAlgorithms && !hasUnsavedChanges) {
+      shareUrl = buildShareUrl(window.location.href, null);
+    } else {
+      const encoded = await encodeCodeForUrl(activeCode);
+      shareUrl = buildShareUrl(window.location.href, encoded);
+    }
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
     setShareCopied(true);
-    setTimeout(() => setShareCopied(false), 2000);
+    if (shareTimerRef.current !== null) clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = setTimeout(() => setShareCopied(false), 2000);
   };
 
   const handleShowInfo = () => {
     setShowInfo(true);
     if (!hasViewedConventions) {
-      localStorage.setItem("hasViewedConventions", "true");
+      safeSetItem("hasViewedConventions", "true");
       setHasViewedConventions(true);
     }
   };
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // Only reset code if we switch language, not on every re-render
-    // But since useSnippets handles local state, we can just call updateCode
-    // if we wanted to sync it back. For now, we only support C++ multi-files properly.
-  }, [lang, codeObject]);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -194,36 +217,82 @@ const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
   return (
     <>
       <NavigationBlocker when={isEditor && hasUnsavedChanges} onConfirm={() => {}} />
+      <SnippetConfirmModal
+        modal={snippetModal}
+        onClose={() => setSnippetModal(null)}
+        onConfirmDelete={(id) => {
+          deleteSnippet(id);
+          setSnippetModal(null);
+        }}
+        onDiscardAndProceed={() => {
+          if (snippetModal?.kind === "unsaved-new") {
+            createSnippet(false);
+          } else if (snippetModal?.kind === "unsaved-switch") {
+            switchSnippet(snippetModal.targetId, false);
+          }
+          setSnippetModal(null);
+        }}
+        onSaveAndProceed={() => {
+          if (snippetModal?.kind === "unsaved-new") {
+            createSnippet(true);
+          } else if (snippetModal?.kind === "unsaved-switch") {
+            switchSnippet(snippetModal.targetId, true);
+          }
+          setSnippetModal(null);
+        }}
+      />
       <div
         ref={containerRef}
         className="relative flex flex-col lg:flex-row items-stretch w-full h-full p-1 bg-bg text-text overflow-hidden min-h-0"
       >
-        {/* Small Screen Warning Banner */}
-        {!hideMobileWarning && (
-          <div className="lg:hidden w-full flex items-center justify-between gap-2 px-3 py-2 bg-orange-500/10 border border-orange-500/20 text-orange-500 text-[11px] font-medium shrink-0 rounded-sm mb-1 z-20">
-            <div className="flex items-center gap-2">
-              <MonitorPlay className="w-4 h-4 shrink-0" />
-              <span>
-                This visualizer is optimized for desktop. For the best experience, please use a
-                larger screen.
-              </span>
-            </div>
-            <button
-              onClick={() => {
-                setHideMobileWarning(true);
-                localStorage.setItem("hideMobileWarning", "true");
-              }}
-              title="Close"
-              aria-label="Close mobile warning"
-              className="p-1 hover:bg-orange-500/20 rounded shrink-0 transition-colors"
-            >
-              <X size={14} />
-            </button>
+        {/* Mobile / Tablet View Switcher (< 1024px) */}
+        {isSmallScreen && lang === "c++" && (
+          <div
+            role="tablist"
+            aria-label="Workspace layout"
+            className="lg:hidden w-full grid grid-cols-3 gap-1 bg-surface-2 border border-border rounded-sm p-1 mb-1 shrink-0 z-20"
+          >
+            {(
+              [
+                { id: "code", label: "Code", icon: Code },
+                { id: "split", label: "Split", icon: Columns2 },
+                { id: "visualizer", label: "Visualizer", icon: MonitorPlay },
+              ] as const
+            ).map((opt) => {
+              const Icon = opt.icon;
+              const active = mobilePaneMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setMobilePaneMode(opt.id);
+                    if (opt.id === "code") setIsEditorCollapsed(false);
+                    if (opt.id === "visualizer") setIsVisualizerCollapsed(false);
+                    if (opt.id === "split") {
+                      setIsEditorCollapsed(false);
+                      setIsVisualizerCollapsed(false);
+                    }
+                  }}
+                  className={cn(
+                    "flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-sm text-[11px] font-bold transition-colors cursor-pointer",
+                    active
+                      ? "bg-accent text-white shadow-sm"
+                      : "bg-bg/70 text-muted hover:text-text border border-border/60",
+                  )}
+                >
+                  <Icon size={12} />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
         )}
 
         {/* ─── Left Pane: Code Editor ────────────────────────────────────────── */}
-        {isEditorCollapsed ? (
+        {!isSmallScreen && isEditorCollapsed ? (
           <div
             className="flex flex-row lg:flex-col items-center justify-center py-3 lg:py-4 px-4 lg:px-2 glass rounded-lg border border-border shrink-0 cursor-pointer hover:bg-surface-2 transition-colors z-10"
             onClick={() => setIsEditorCollapsed(false)}
@@ -245,82 +314,32 @@ const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
             style={{
               flex:
                 lang === "c++"
-                  ? isVisualizerCollapsed
-                    ? "1 1 0%"
-                    : `${splitOffset} 1 0%`
+                  ? isSmallScreen
+                    ? mobilePaneMode === "code"
+                      ? "1 1 0%"
+                      : `${splitOffset} 1 0%`
+                    : isVisualizerCollapsed
+                      ? "1 1 0%"
+                      : `${splitOffset} 1 0%`
                   : "1 1 0%",
             }}
-            className="flex flex-col glass rounded-sm overflow-hidden shadow-lg border border-border min-h-0 min-w-0 max-h-screen transition-all duration-300"
+            className={cn(
+              "flex flex-col glass !rounded-sm overflow-hidden shadow-lg border border-border min-h-0 min-w-0 h-full max-h-full transition-all duration-300",
+              isSmallScreen && lang === "c++" && mobilePaneMode === "visualizer" && "hidden",
+            )}
           >
-            <div className="flex items-center justify-between px-2 lg:px-3 py-1 lg:py-1.5 bg-surface-2 border-b border-border shrink-0">
-              <div className="flex items-center gap-1 bg-surface rounded-full p-0.5 border border-border shadow-sm max-w-[40%] lg:max-w-1/2 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none">
-                {langArray.map((item, index) => (
-                  <button
-                    key={index}
-                    onClick={() => setLang(item)}
-                    title={`Select ${item} language`}
-                    aria-label={`Select ${item} language`}
-                    className={cn(
-                      `px-3 py-1 text-xs font-mono font-medium transition-all duration-200 cursor-pointer ${
-                        lang === item
-                          ? "nav-pill-active shadow-sm"
-                          : "text-muted hover:text-text hover:bg-surface-2 rounded-full"
-                      }`,
-                    )}
-                  >
-                    {item.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="relative flex items-center justify-center">
-                  {!hasViewedConventions && (
-                    <span className="absolute inset-0 rounded-full border-2 border-amber-500 animate-ping opacity-75 pointer-events-none"></span>
-                  )}
-                  <button
-                    onClick={handleShowInfo}
-                    aria-label="Visualizer Naming Conventions"
-                    className={cn(
-                      `p-1 rounded-full transition-colors relative z-10 ${
-                        !hasViewedConventions
-                          ? "text-amber-500 bg-amber-500/10 hover:bg-amber-500/20"
-                          : "text-accent hover:bg-surface-3"
-                      }`,
-                    )}
-                    title="Visualizer Naming Conventions"
-                  >
-                    <Info size={14} />
-                  </button>
-                </div>
-                {(isEditor || isAlgorithms) && (
-                  <button
-                    onClick={handleShareCode}
-                    className={cn(
-                      "flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider transition-colors",
-                      shareCopied
-                        ? "bg-emerald-500/10 text-emerald-500"
-                        : "bg-surface-3 text-muted hover:text-text",
-                    )}
-                    title={isAlgorithms ? "Share your custom algorithm mod" : "Copy Shareable Link"}
-                  >
-                    {shareCopied ? <Check size={12} /> : <Share2 size={12} />}
-                    {shareCopied ? "Copied" : "Share"}
-                  </button>
-                )}
-                <span className="text-[10px] font-semibold text-muted uppercase tracking-wider ml-1">
-                  Editor
-                </span>
-                <button
-                  onClick={() => setIsEditorCollapsed(true)}
-                  aria-label="Collapse Editor"
-                  className="p-1 hover:bg-surface-3 rounded text-muted transition-colors ml-1"
-                  title="Collapse Editor"
-                >
-                  <ChevronLeft size={14} className="hidden lg:block" />
-                  <ChevronUp size={14} className="lg:hidden" />
-                </button>
-              </div>
-            </div>
+            <CodeWindowHeader
+              langArray={langArray}
+              lang={lang}
+              setLang={setLang}
+              hasViewedConventions={hasViewedConventions}
+              handleShowInfo={handleShowInfo}
+              isEditor={isEditor}
+              isAlgorithms={isAlgorithms}
+              handleShareCode={handleShareCode}
+              shareCopied={shareCopied}
+              onCollapseEditor={() => setIsEditorCollapsed(true)}
+            />
 
             <div className="flex-1 w-full relative min-h-0 min-w-0">
               <CodeEditor
@@ -386,8 +405,21 @@ const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
                           <button
                             key={s.id}
                             onClick={() => {
-                              switchSnippet(s.id);
                               setIsDropdownOpen(false);
+                              if (s.id === activeSnippetId) return;
+                              if (hasUnsavedChanges) {
+                                const currentTitle =
+                                  snippets.find((item) => item.id === activeSnippetId)?.title ||
+                                  "Current Snippet";
+                                setSnippetModal({
+                                  kind: "unsaved-switch",
+                                  currentTitle,
+                                  targetId: s.id,
+                                  targetTitle: s.title,
+                                });
+                              } else {
+                                switchSnippet(s.id);
+                              }
                             }}
                             className="w-full text-left px-3 py-2 text-sm hover:bg-surface-2 text-text transition-colors flex items-center justify-between group"
                           >
@@ -408,7 +440,17 @@ const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
 
                   <div className="flex items-center gap-1 border-l border-border/50 pl-2 ml-1">
                     <button
-                      onClick={createSnippet}
+                      onClick={() => {
+                        setIsDropdownOpen(false);
+                        if (hasUnsavedChanges) {
+                          const currentTitle =
+                            snippets.find((item) => item.id === activeSnippetId)?.title ||
+                            "Current Snippet";
+                          setSnippetModal({ kind: "unsaved-new", currentTitle });
+                        } else {
+                          createSnippet();
+                        }
+                      }}
                       aria-label="New Snippet"
                       className="p-1.5 hover:bg-surface-3 rounded-md text-muted hover:text-text transition-colors"
                       title="New Snippet"
@@ -435,8 +477,14 @@ const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
                     {snippets.length > 1 && (
                       <button
                         onClick={() => {
-                          deleteSnippet(activeSnippetId!);
                           setIsDropdownOpen(false);
+                          if (!activeSnippetId) return;
+                          const current = snippets.find((item) => item.id === activeSnippetId);
+                          setSnippetModal({
+                            kind: "delete",
+                            snippetId: activeSnippetId,
+                            snippetTitle: current?.title || "Current Snippet",
+                          });
                         }}
                         aria-label="Delete Current Snippet"
                         className="p-1.5 hover:bg-red-500/10 hover:text-red-500 rounded-md text-muted transition-colors"
@@ -483,25 +531,28 @@ const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
           </div>
         )}
         {/* ─── Expandable/Resizable Divider ──────────────────────────────────── */}
-        {lang === "c++" && !isEditorCollapsed && !isVisualizerCollapsed && (
-          <div
-            onMouseDown={() => {
-              setIsDragging(true);
-              setGhostOffset(splitOffset);
-            }}
-            className="flex items-center justify-center p-px lg:p-0 lg:w-3 shrink-0 cursor-row-resize lg:cursor-col-resize group z-10"
-          >
+        {lang === "c++" &&
+          !isEditorCollapsed &&
+          !isVisualizerCollapsed &&
+          (!isSmallScreen || mobilePaneMode === "split") && (
             <div
-              className={cn(`
+              onMouseDown={() => {
+                setIsDragging(true);
+                setGhostOffset(splitOffset);
+              }}
+              className="flex items-center justify-center p-px lg:p-0 lg:w-3 shrink-0 cursor-row-resize lg:cursor-col-resize group z-10"
+            >
+              <div
+                className={cn(`
             w-12 h-1 lg:w-1 lg:h-12 rounded-full transition-colors duration-200
             ${isDragging ? "bg-accent" : "bg-border group-hover:bg-accent-2"}
           `)}
-            />
-          </div>
-        )}
+              />
+            </div>
+          )}
 
         {/* ─── Right Pane: Visual Ground ─────────────────────────────────────── */}
-        {isVisualizerCollapsed ? (
+        {!isSmallScreen && isVisualizerCollapsed ? (
           <div
             className="flex flex-row lg:flex-col items-center justify-center py-3 lg:py-4 px-4 lg:px-2 glass rounded-lg border border-border shrink-0 cursor-pointer hover:bg-surface-2 transition-colors z-10"
             onClick={() => setIsVisualizerCollapsed(false)}
@@ -523,7 +574,13 @@ const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
             style={
               lang === "c++"
                 ? {
-                    flex: isEditorCollapsed ? "1 1 0%" : `${100 - splitOffset} 1 0%`,
+                    flex: isSmallScreen
+                      ? mobilePaneMode === "visualizer"
+                        ? "1 1 0%"
+                        : `${100 - splitOffset} 1 0%`
+                      : isEditorCollapsed
+                        ? "1 1 0%"
+                        : `${100 - splitOffset} 1 0%`,
                     position: "relative",
                   }
                 : {
@@ -534,14 +591,15 @@ const CodeWindow = ({ codeObject }: { codeObject: Record<string, string> }) => {
                   }
             }
             className={cn(
-              `flex flex-col overflow-hidden glass rounded-sm shadow-lg border border-border transition-all duration-300 ${
+              `flex flex-col overflow-hidden glass !rounded-sm shadow-lg border border-border transition-all duration-300 ${
                 lang === "c++"
-                  ? "min-h-0 min-w-0 max-h-screen"
+                  ? "min-h-0 min-w-0 h-full max-h-full"
                   : "w-[calc(100vw-1rem)] sm:w-[320px] max-w-1/2 bg-surface/90 backdrop-blur-md"
               }`,
+              isSmallScreen && lang === "c++" && mobilePaneMode === "code" && "hidden",
             )}
           >
-            <div className="px-2 lg:px-3 py-1 lg:py-1.5 bg-surface-2 border-b border-border flex items-center justify-between shrink-0">
+            <div className="h-9 px-2 lg:px-3 bg-surface-2 border-b border-border flex items-center justify-between shrink-0">
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setIsVisualizerCollapsed(true)}

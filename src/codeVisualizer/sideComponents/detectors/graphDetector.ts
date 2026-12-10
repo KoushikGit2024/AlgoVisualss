@@ -1,4 +1,11 @@
-import { type CanvasState, type VarMap, deepUnwrap, is2DArray, matchesPrefix } from "./coreUtils";
+import {
+  type CanvasState,
+  type VarMap,
+  deepUnwrap,
+  is2DArray,
+  matchesPrefix,
+  extractEventNodeIds,
+} from "./coreUtils";
 import { collectGraphPointers } from "./pointerCollector";
 
 export const GRAPH_PREFIXES = ["adj", "graph", "network", "edges", "vertices", "paths"];
@@ -28,7 +35,7 @@ export function tryDetectAdjacencyGraph(
   pointerContext: Record<string, string[]>,
 ): CanvasState | null {
   const isAdjList =
-    (name.includes("_adj") || name.includes("adj_") || name.includes("graph")) &&
+    (name === "adj" || name.includes("_adj") || name.includes("adj_") || name.includes("graph")) &&
     type.includes("vector") &&
     Array.isArray(data);
 
@@ -77,7 +84,7 @@ export function tryDetectAdjacencyGraph(
         const v1 = Number(nbr[1]);
         const v0Valid = Number.isInteger(v0) && v0 >= 0 && v0 < data.length;
         const v1Valid = Number.isInteger(v1) && v1 >= 0 && v1 < data.length;
-        
+
         if (v0Valid && !v1Valid) {
           j = v0;
           w = nbr[1];
@@ -98,8 +105,8 @@ export function tryDetectAdjacencyGraph(
           // Let's just default to nbr[0] as node, nbr[1] as weight, but if nbr[0] is much larger across edges it will be caught by the above v0Valid check!
           // We'll just do j = v0, w = nbr[1] as default. But wait, if user code is {w, v}, then j should be v1.
           // Let's check if there is any other way: if one of them is exactly 0, 1, 2, 3.. sequentially? No.
-          j = v1; // Assuming {weight, node} for CP Dijkstra compatibility since {node, weight} usually has weights > N which auto-resolves.
-          w = nbr[0];
+          j = v0; // Default to standard {node, weight} ordering when both indices are in range
+          w = nbr[1];
           // Let's actually check if v0 matches a sequential pattern elsewhere. For now this handles the user's {w, v} case and cases where weight > N automatically handle {v, w}.
         }
       } else if (typeof nbr === "object" && nbr !== null) {
@@ -177,6 +184,7 @@ export function tryDetectAdjacencyGraph(
     (k) => k && vars[k as string],
   ) as string[];
 
+  const { compareNodes } = extractEventNodeIds(currentEvent, pointers);
   return {
     id: name,
     type: "graph",
@@ -189,6 +197,7 @@ export function tryDetectAdjacencyGraph(
       readNodes,
       highLightEdges,
       readEdges,
+      compareNodes,
     },
   };
 }
@@ -196,6 +205,7 @@ export function tryDetectAdjacencyGraph(
 export function detectGenericGraph(
   keys: string[],
   vars: VarMap,
+  currentEvent: any,
   consumedKeys: Set<string>,
   pointerContext: Record<string, string[]>,
   visualizers: CanvasState[],
@@ -272,6 +282,7 @@ export function detectGenericGraph(
                 }))
             : [];
 
+          const { compareNodes } = extractEventNodeIds(currentEvent, pointers);
           visualizers.push({
             id: targetName,
             type: "graph",
@@ -280,6 +291,7 @@ export function detectGenericGraph(
               nodes,
               edges,
               pointers,
+              compareNodes,
               highLightNodes: Array.isArray(visited)
                 ? visited
                     .map((v: number, i: number) => (v === 1 ? String(i) : null))

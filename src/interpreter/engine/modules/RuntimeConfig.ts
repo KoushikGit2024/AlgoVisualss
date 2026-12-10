@@ -1,12 +1,14 @@
 import { EventEmitter } from "../../events/EventEmitter";
 import { CallStack } from "../../runtime/CallStack";
 import type { EventFilter, Breakpoint, CppValue } from "../../types";
+import { InputNeededSignal } from "../../utils/RuntimeSignals";
 
 export class RuntimeConfig {
   public maxSteps: number = 2000000;
   public maxSnapshots: number = 30000;
 
   public inputQueue: CppValue[] = [];
+  public interactiveInput: boolean = false;
   public breakpoints: Breakpoint[] = [];
 
   constructor(
@@ -18,8 +20,26 @@ export class RuntimeConfig {
     this.inputQueue = [...inputs];
   }
 
-  public provideInput(): CppValue | undefined {
-    return this.inputQueue.length > 0 ? this.inputQueue.shift()! : undefined;
+  public setInteractiveInput(enabled: boolean): void {
+    this.interactiveInput = enabled;
+  }
+
+  public provideInput(meta?: {
+    variable?: string;
+    varType?: string;
+    line?: number;
+  }): CppValue | undefined {
+    if (this.inputQueue.length > 0) {
+      return this.inputQueue.shift()!;
+    }
+    if (this.interactiveInput) {
+      throw new InputNeededSignal(
+        meta?.variable ?? "input",
+        meta?.varType ?? "auto",
+        meta?.line ?? 0,
+      );
+    }
+    return undefined;
   }
 
   public setBreakpoints(breakpoints: Breakpoint[]): void {

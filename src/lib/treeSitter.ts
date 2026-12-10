@@ -1,3 +1,7 @@
+/**
+ * @deprecated Legacy main-thread Tree-sitter runner retained for reference.
+ * Production execution runs off-thread in `src/lib/engine.worker.ts`.
+ */
 import { Parser, Language } from "web-tree-sitter";
 import { IRBuilder } from "../interpreter/ir/IRBuilder";
 import { ExecutionEngine } from "../interpreter/engine/ExecutionEngine";

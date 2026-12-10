@@ -22,12 +22,19 @@ export class ProgramLoader {
       globalVariables: Map<string, { type: CppType; value: CppValue }>;
       globalScopeManager: ScopeManager | null;
     },
+    private functionOverloads?: Map<string, IRFunctionDeclaration[]>,
   ) {}
 
   public loadProgram(program: IRProgram): void {
     this.functions.clear();
+    this.functionOverloads?.clear();
     for (const func of program.functions) {
       this.functions.set(func.name, func);
+      if (this.functionOverloads) {
+        const list = this.functionOverloads.get(func.name) ?? [];
+        list.push(func);
+        this.functionOverloads.set(func.name, list);
+      }
     }
 
     this.classBlueprints.clear();

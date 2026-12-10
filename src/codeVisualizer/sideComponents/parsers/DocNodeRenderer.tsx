@@ -48,10 +48,7 @@ export const renderNodes = (nodes: ContentBlock, isInsideCard = false) => {
       /* ── Paragraph ─────────────────────────────────────────────────── */
       case "p":
         return (
-          <p
-            key={index}
-            className="text-[13px] leading-relaxed text-muted mb-3 last:mb-0"
-          >
+          <p key={index} className="text-[13px] leading-relaxed text-muted mb-3 last:mb-0">
             {node.text}
           </p>
         );
@@ -208,11 +205,7 @@ export const renderNodes = (nodes: ContentBlock, isInsideCard = false) => {
           >
             <div className={cn(`${c.iconClass} shrink-0 mt-0.5`)}>{c.icon}</div>
             <div>
-              <span
-                className={cn(
-                  `${c.labelClass} font-mono text-[10px] tracking-widest mr-2`,
-                )}
-              >
+              <span className={cn(`${c.labelClass} font-mono text-[10px] tracking-widest mr-2`)}>
                 {c.label}
               </span>
               <span className="text-[12.5px] leading-relaxed">{node.text}</span>

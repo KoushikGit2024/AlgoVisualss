@@ -1,3 +1,4 @@
+import { isIterator } from "./IteratorFactory";
 import type { IRFunctionCall } from "../../ir/IRNode";
 import { ExpressionEvaluator } from "../../evaluator/ExpressionEvaluator";
 import { CallStack } from "../../runtime/CallStack";
@@ -54,42 +55,185 @@ export class NativeFunctionHandler {
     }
   }
 
+  public resolveIteratorRange(
+    callNode: IRFunctionCall,
+    ev: ExpressionEvaluator,
+  ): { arr: any[]; start: number; end: number; isStr: boolean; varName?: string } | null {
+    const arg0 = callNode.arguments[0];
+    const arg1 = callNode.arguments[1];
+    if (!arg0) return null;
+
+    // Extract container variable name if reachable from arg0
+    const extractVarName = (expr: any): string | undefined => {
+      if (!expr) return undefined;
+      if (expr.kind === "MethodCall" && expr.object?.kind === "Identifier") return expr.object.name;
+      if (expr.kind === "BinaryExpression")
+        return extractVarName(expr.left) ?? extractVarName(expr.right);
+      if (expr.kind === "Identifier") return expr.name;
+      return undefined;
+    };
+    const varName = extractVarName(arg0);
+
+    const v0 = ev.evaluate(arg0);
+    if (isIterator(v0)) {
+      const v1 = arg1 ? ev.evaluate(arg1) : null;
+      if (v0.__iterKind === "string" && typeof v0.__targetStr === "string") {
+        const arr = v0.__targetStr.split("");
+        const start = Math.max(0, Math.min(arr.length, v0.__iterIndex));
+        const end = isIterator(v1)
+          ? Math.max(start, Math.min(arr.length, v1.__iterIndex))
+          : arr.length;
+        return { arr, start, end, isStr: true, varName };
+      }
+      if (v0.__targetArr) {
+        const arr = v0.__targetArr;
+        const start = Math.max(0, Math.min(arr.length, v0.__iterIndex));
+        const end = isIterator(v1)
+          ? Math.max(start, Math.min(arr.length, v1.__iterIndex))
+          : arr.length;
+        return { arr, start, end, isStr: false, varName };
+      }
+    }
+
+    const obj = this.getContainerObject(callNode, ev, 0);
+    if (typeof obj === "string") {
+      const arr = obj.split("");
+      return { arr, start: 0, end: arr.length, isStr: true, varName };
+    }
+    const arr = Array.isArray(obj) ? obj : ((obj as any)?.data ?? null);
+    if (!arr) return null;
+    return { arr, start: 0, end: arr.length, isStr: false, varName };
+  }
+
+  private emitContainerMutation(line: number, varName: string | undefined, arr: any[]): void {
+    if (!varName) return;
+    let val: any = arr;
+    try {
+      val = this.callStack.peek().scopeManager.getVariable(varName).value;
+    } catch {}
+    this.eventEmitter.emit(line, EventType.ASSIGNMENT, {
+      variable: varName,
+      value: val,
+    });
+  }
+
   public resolveContainerArray(
     callNode: IRFunctionCall,
     currentEvaluator: ExpressionEvaluator,
     argIndex: number = 0,
   ): any[] | null {
+    const range = argIndex === 0 ? this.resolveIteratorRange(callNode, currentEvaluator) : null;
+    if (range) return range.arr;
     const obj = this.getContainerObject(callNode, currentEvaluator, argIndex);
     if (typeof obj === "string") return obj.split("");
     return Array.isArray(obj) ? obj : ((obj as any)?.data ?? null);
+  }
+
+  private resolveSubscriptTarget(
+    expr: any,
+    ev: ExpressionEvaluator,
+  ): {
+    container: any;
+    index: number;
+    label: string;
+    stringVarName?: string;
+  } {
+    const objExpr = expr.object;
+    // 2D subscript: grid[r][c]
+    if (objExpr?.kind === "SubscriptExpression") {
+      const outerObj = objExpr.object;
+      const outerVal = ev.evaluate(outerObj);
+      const r = Number(ev.evaluate(objExpr.index));
+      const c = Number(ev.evaluate(expr.index));
+      const outerArr = Array.isArray(outerVal) ? outerVal : (outerVal as any)?.data;
+      const rowVal = outerArr ? outerArr[r] : undefined;
+      const rowArr = Array.isArray(rowVal) ? rowVal : (rowVal as any)?.data;
+      const baseName = outerObj?.kind === "Identifier" ? outerObj.name : "matrix";
+      return {
+        container: rowArr ?? rowVal,
+        index: c,
+        label: `${baseName}[${r}][${c}]`,
+      };
+    }
+
+    const arrVal = ev.evaluate(objExpr);
+    const idx = Number(ev.evaluate(expr.index));
+    const baseName =
+      objExpr?.kind === "Identifier"
+        ? objExpr.name
+        : objExpr?.kind === "MemberExpression" && objExpr.object?.kind === "Identifier"
+          ? `${objExpr.object.name}.${objExpr.property}`
+          : "array";
+
+    if (typeof arrVal === "string") {
+      return {
+        container: arrVal,
+        index: idx,
+        label: `${baseName}[${idx}]`,
+        stringVarName: objExpr?.kind === "Identifier" ? objExpr.name : undefined,
+      };
+    }
+
+    const targetArr = Array.isArray(arrVal) ? arrVal : (arrVal as any)?.data;
+    return {
+      container: targetArr,
+      index: idx,
+      label: `${baseName}[${idx}]`,
+    };
   }
 
   public nativeSwap(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
     const [arg1, arg2] = callNode.arguments;
 
     if (arg1.kind === "SubscriptExpression" && arg2.kind === "SubscriptExpression") {
-      const arr1Obj = (arg1 as any).object;
-      const arr2Obj = (arg2 as any).object;
-      const arr1 = ev.evaluate(arr1Obj);
-      const idx1 = ev.evaluate((arg1 as any).index) as number;
-      const arr2 = ev.evaluate(arr2Obj);
-      const idx2 = ev.evaluate((arg2 as any).index) as number;
-      const t1 = Array.isArray(arr1) ? arr1 : (arr1 as any).data;
-      const t2 = Array.isArray(arr2) ? arr2 : (arr2 as any).data;
-      const tmp = t1[idx1];
-      t1[idx1] = t2[idx2];
-      t2[idx2] = tmp;
+      const s1 = this.resolveSubscriptTarget(arg1, ev);
+      const s2 = this.resolveSubscriptTarget(arg2, ev);
 
-      const name1 = arr1Obj.kind === "Identifier" ? arr1Obj.name : "array";
-      const name2 = arr2Obj.kind === "Identifier" ? arr2Obj.name : "array";
-      this.eventEmitter.emit(callNode.line, EventType.ASSIGNMENT, {
-        variable: `${name1}[${idx1}]`,
-        value: t1[idx1],
-      });
-      this.eventEmitter.emit(callNode.line, EventType.ASSIGNMENT, {
-        variable: `${name2}[${idx2}]`,
-        value: t2[idx2],
-      });
+      // Handle in-place character swap on C++ std::string (e.g., swap(s[l], s[r]))
+      if (typeof s1.container === "string" && typeof s2.container === "string") {
+        if (s1.stringVarName && s1.stringVarName === s2.stringVarName) {
+          const chars = s1.container.split("");
+          const tmp = chars[s1.index];
+          chars[s1.index] = chars[s2.index];
+          chars[s2.index] = tmp;
+          const updated = chars.join("");
+          try {
+            this.callStack.peek().scopeManager.assignVariable(s1.stringVarName, updated);
+          } catch {}
+        } else {
+          if (s1.stringVarName) {
+            const c1 = s1.container.split("");
+            c1[s1.index] = s2.container[s2.index] ?? "";
+            try {
+              this.callStack.peek().scopeManager.assignVariable(s1.stringVarName, c1.join(""));
+            } catch {}
+          }
+          if (s2.stringVarName) {
+            const c2 = s2.container.split("");
+            c2[s2.index] = s1.container[s1.index] ?? "";
+            try {
+              this.callStack.peek().scopeManager.assignVariable(s2.stringVarName, c2.join(""));
+            } catch {}
+          }
+        }
+        this.eventEmitter.emit(callNode.line, EventType.SWAP, {
+          variable: `${s1.label}, ${s2.label}`,
+          targets: [s1.label, s2.label],
+        });
+        return undefined;
+      }
+
+      if (s1.container && s2.container) {
+        const tmp = s1.container[s1.index];
+        s1.container[s1.index] = s2.container[s2.index];
+        s2.container[s2.index] = tmp;
+
+        this.eventEmitter.emit(callNode.line, EventType.SWAP, {
+          variable: `${s1.label}, ${s2.label}`,
+          targets: [s1.label, s2.label],
+          values: [s1.container[s1.index], s2.container[s2.index]],
+        });
+      }
     } else if (arg1.kind === "Identifier" && arg2.kind === "Identifier") {
       const v1 = ev.evaluate(arg1);
       const v2 = ev.evaluate(arg2);
@@ -107,24 +251,28 @@ export class NativeFunctionHandler {
         scope.defineVariable(name2, "auto", v1);
       }
 
-      this.eventEmitter.emit(callNode.line, EventType.ASSIGNMENT, { variable: name1, value: v2 });
-      this.eventEmitter.emit(callNode.line, EventType.ASSIGNMENT, { variable: name2, value: v1 });
+      this.eventEmitter.emit(callNode.line, EventType.SWAP, {
+        variable: `${name1}, ${name2}`,
+        targets: [name1, name2],
+        values: [v2, v1],
+      });
     } else if (arg1.kind === "MemberExpression" && arg2.kind === "MemberExpression") {
       const obj1 = ev.evaluate((arg1 as any).object) as any;
       const obj2 = ev.evaluate((arg2 as any).object) as any;
       const prop1 = (arg1 as any).property as string;
       const prop2 = (arg2 as any).property as string;
+      const objName1 = (arg1 as any).object?.kind === "Identifier" ? (arg1 as any).object.name : "";
+      const objName2 = (arg2 as any).object?.kind === "Identifier" ? (arg2 as any).object.name : "";
+      const label1 = objName1 ? `${objName1}.${prop1}` : prop1;
+      const label2 = objName2 ? `${objName2}.${prop2}` : prop2;
       if (obj1 && obj2) {
         const tmp = obj1[prop1];
         obj1[prop1] = obj2[prop2];
         obj2[prop2] = tmp;
-        this.eventEmitter.emit(callNode.line, EventType.ASSIGNMENT, {
-          variable: prop1,
-          value: obj1[prop1],
-        });
-        this.eventEmitter.emit(callNode.line, EventType.ASSIGNMENT, {
-          variable: prop2,
-          value: obj2[prop2],
+        this.eventEmitter.emit(callNode.line, EventType.SWAP, {
+          variable: `${label1}, ${label2}`,
+          targets: [label1, label2],
+          values: [obj1[prop1], obj2[prop2]],
         });
       }
     }
@@ -136,12 +284,22 @@ export class NativeFunctionHandler {
     callNode: IRFunctionCall,
     ev: ExpressionEvaluator,
   ): CppValue {
-    const isStr = typeof this.getContainerObject(callNode, ev) === "string";
-    const arr = this.resolveContainerArray(callNode, ev);
-    if (!arr) return undefined;
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return undefined;
+    const { arr: fullArr, start, end, isStr, varName } = range;
+    const arr = fullArr.slice(start, end);
     if (fn === "reverse") {
       arr.reverse();
-      if (isStr) this.updateStringInScope(callNode, ev, arr.join(""));
+      for (let i = 0; i < arr.length; i++) fullArr[start + i] = arr[i];
+      if (isStr) {
+        if (varName) {
+          try {
+            this.callStack.peek().scopeManager.assignVariable(varName, fullArr.join(""));
+          } catch {}
+        }
+        this.updateStringInScope(callNode, ev, fullArr.join(""));
+      }
+      this.emitContainerMutation(callNode.line, varName, fullArr);
       return undefined;
     }
     if (fn === "max_element") return Math.max(...arr);
@@ -154,15 +312,21 @@ export class NativeFunctionHandler {
   }
 
   public nativeSort(fn: string, callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const isStr = typeof this.getContainerObject(callNode, ev) === "string";
-    const arr = this.resolveContainerArray(callNode, ev);
-    if (!arr) return undefined;
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return undefined;
+    const { arr: fullArr, start, end, isStr, varName } = range;
+    const arr = fullArr.slice(start, end);
     if (callNode.arguments.length >= 3) {
       const cmp = ev.evaluate(callNode.arguments[2]);
       if (typeof cmp === "function") {
         arr.sort((a, b) => {
-          const r = (cmp as Function)(a, b);
-          return typeof r === "boolean" ? (r ? -1 : 1) : (r as number);
+          const ab = (cmp as Function)(a, b);
+          if (typeof ab === "boolean") {
+            if (ab) return -1;
+            const ba = (cmp as Function)(b, a);
+            return ba ? 1 : 0;
+          }
+          return ab as number;
         });
       } else {
         arr.sort((a, b) => a - b);
@@ -181,7 +345,16 @@ export class NativeFunctionHandler {
         return (a as any) - (b as any);
       });
     }
-    if (isStr) this.updateStringInScope(callNode, ev, arr.join(""));
+    for (let i = 0; i < arr.length; i++) fullArr[start + i] = arr[i];
+    if (isStr) {
+      if (varName) {
+        try {
+          this.callStack.peek().scopeManager.assignVariable(varName, fullArr.join(""));
+        } catch {}
+      }
+      this.updateStringInScope(callNode, ev, fullArr.join(""));
+    }
+    this.emitContainerMutation(callNode.line, varName, fullArr);
     this.eventEmitter.emit(callNode.line, EventType.FUNCTION_CALL, { function: fn, args: [] });
     this.eventEmitter.emit(callNode.line, EventType.FUNCTION_RETURN, {
       function: fn,
@@ -316,9 +489,9 @@ export class NativeFunctionHandler {
     if (!arr || typeof pred !== "function") return arr?.length ?? 0;
     const trueGroup = arr.filter((x: any) => (pred as Function)(x));
     const falseGroup = arr.filter((x: any) => !(pred as Function)(x));
-    trueGroup.push(...falseGroup);
-    arr.splice(0, arr.length, ...trueGroup);
-    return trueGroup.length;
+    const pivot = trueGroup.length;
+    arr.splice(0, arr.length, ...trueGroup, ...falseGroup);
+    return pivot;
   }
 
   public nativeUnique(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {

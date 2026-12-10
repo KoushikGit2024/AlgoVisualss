@@ -64,14 +64,17 @@ This is the most complex UI component in the application. It handles several dis
 ### A. Background Thread Management
 Because C++ algorithms (like deep recursion) can easily lock up a browser tab, `VisualGround` runs the `ExecutionEngine` inside a Web Worker. If the user spams the "Simulate" button, it forcefully terminates the old worker thread and spins up a new one to guarantee UI responsiveness.
 
-### B. The Playback Timeline
-It manages the `currentStep`, `isPlaying`, and `speed` states. A `setInterval` loop drives the playback forward, stepping through the `snapshots[]` array. The user can also manually scrub the timeline to jump to any point in time.
+### B. The Playback Timeline & Bucketed Event Milestones
+It manages `currentStep`, `isPlaying`, uniform `28px` (`h-7`) transport controls, conditional `cin` Input visibility (shown only when code reads stdin), and full-autonomy `speed` (`1–1000 ms` range slider + numeric `ms` input). Spatially bucketed vertical tick milestones (`utils/timelineMarkers.ts`) across **Output**, **Input**, **Call**, **Swap**, and **State** (`DECLARE`/`ASSIGNMENT`) prevent overlapping clutter while allowing exact per-category next-event jumping from the inline legend.
 
-### C. Live Memory Tracking
-It renders the right-hand panel consisting of:
-- **Call Stack:** Shows the active C++ function frames.
-- **Variables Watcher:** Shows every variable in the current local scope. It highlights variables in **Green** if they were just written to, and **Blue** if they were just read from, based on the current snapshot event.
-- **Terminal Output:** Reconstructs the `std::cout` stream chronologically up to the `currentStep`.
+### C. Live Memory Tracking & Breadcrumb Inspector
+It renders the right-hand panel (or full-height **Canvas | Vars | Stack | Console** tabs on `< 768px` phones):
+- **Call Stack:** Shows active C++ function frames; nested/recursive calls also unlock a first-class **Call Tree** (`RecursionTree`) window in the canvas & Taskbar.
+- **Variables Watcher & Breadcrumb Inspector (`VariableInspector.tsx`):** Lists variables newest-declared first (`useVariableParser.ts`) with 1-level shallow summaries (`TreeNode(10) · left→5, right→15`, `Developer { id: 101, … }`) without dumping entire subtrees. Clicking any object/node/container opens a docked **Breadcrumb Inspector** (`root › left › right`) for 1-level-at-a-time drill-down. Highlights active variables by event (`Write`, `Read`, `Compare`, `Swap`).
+- **Terminal Output, Copy Action & Interactive `cin`:** Reconstructs `std::cout` chronologically with a one-click **Copy** button in the Console Output header (desktop and mobile) and pops up a live terminal prompt whenever `std::cin` / `getline` / `scanf` needs input.
+
+### D. Multi-Stage URL Sharing (`src/lib/codeUrlCodec.ts`)
+Sharing code encodes via a shortest-wins pipeline (lossless C++ dictionary folding → native `deflate-raw` → unpadded Base64url) stored in the `#code=...` hash fragment to bypass HTTP `414` query-string limits, while remaining 100% backward compatible with legacy `?code=...` LZString links.
 
 ---
 
@@ -96,7 +99,7 @@ A prefix match is not enough. The engine deep-unwraps the JavaScript value and v
 - If `tree_nodes` is detected, it must be an array of objects containing `{id, value, left, right}`. (We also auto-normalize positional tuples like `[id, val, left, right]` into objects).
 
 ### Pointer Collection
-Pointer tracking is explicitly driven by the engine's `pointerContext` emitted inside each `RuntimeSnapshot`. Rather than purely guessing by value, the backend `IRWalker` tracks array indexing expressions (e.g., `arr[i]`) and injects `{ "i": ["arr"] }` into the snapshot context. The `detectVisualizer.ts` cross-references these context bindings to assign floating pointer badges with 100% accuracy, falling back to name/value heuristic matching only when strictly necessary.
+Pointer tracking is explicitly driven by the engine's `pointerContext` emitted inside each `RuntimeSnapshot`. Rather than purely guessing by value, the backend `IRWalker` tracks array indexing expressions (e.g., `arr[i]`) and injects `{ "i": ["arr"] }` into the snapshot context. The `detectVisualizer.ts` cross-references these context bindings to assign floating pointer badges for both numeric indices (`arr[i]`) and object-reference pointers (`Employee* emp` matched by `__original_ref_id` into `vector<Employee*>` or linked/tree nodes).
 
 ---
 
@@ -111,11 +114,15 @@ Animations are handled via `framer-motion` `<motion.div>` tags using `layout` pr
 
 ---
 
-## 7. OS-Style Window Manager (`DraggableWindow.tsx`)
+## 7. OS-Style Window Manager (`DraggableWindow.tsx`, `useWindowLayout.ts`)
 
-Because a user might have a Graph, a Queue, and a Visited Array all rendering at the same time, the canvas would quickly become cluttered.
+Because a user might have a Graph, a Queue, a Recursion Tree, and a Visited Array rendering at once, `VisualGround` mounts each detected structure (plus `RecursionTree`) inside a `DraggableWindow`:
+- **8-Way Custom Resize:** Pointer-event handles on all 4 corners and 4 edges (working smoothly even from snapped or maximized layouts) with safe minimum sizes and canvas-bounds clamping.
+- **Intentional Edge/Corner Snapping:** Dragging to halves or quadrants shows a live dashed preview ghost; minor horizontal slides near the top never trigger accidental full-screen maximize.
+- **Auto-Tiling, Scrollbar Polish & Taskbar:** Automatically tiles 1 → full, 2 → left/right, 3 → left + right stack, 4 → 2×2 grid, with a 1-click **Tile** button and 2× PNG-only export (`html-to-image`). The outer windows canvas & taskbar hide visible scrollbars (`.windows-no-scrollbar`) while keeping scrolling enabled and preserving scrollbars inside individual windows. Split-pane Editor and Visualizer headers lock to a matching `36px` (`h-9`) height with crisp radii.
+- **Compact Struct/Node Labels (`visualizerUtils.ts`):** `Tree.tsx` and `Queue.tsx` render compact pill labels with dynamic spacing and shallow hover tooltips instead of dumping nested object trees.
+- **Responsive Mobile Layout (`< 768px` / `< 1024px`):** Switches to full-screen single-active-window tabs via the Taskbar, a **Code | Split | Visualizer** top bar (preserving state via CSS `hidden`), and **Canvas | Vars | Stack | Console** full-height tabs.
 
-To solve this, `VisualGround` mounts each detected structure inside a `DraggableWindow`. 
-- **Z-Indexing:** Clicking a window brings it to the front.
-- **Minimization:** Windows can be minimized into a bottom taskbar to hide visual noise.
-- **Auto-Tiling:** When the visualizer first boots up, it detects how many structures exist and attempts to auto-tile them cleanly across the canvas to prevent them from spawning on top of each other.
+### Zoomable Canvas (`ZoomableSvg.tsx`) & Full-Content Variable Rendering
+- Interactive SVG canvases (`Graph`, `Tree`, `TrieTree`, `RecursionTree`) share `ZoomableSvg` with `20%–400%` multiplicative cursor-anchored zoom, automatic & 1-click Fit-to-View reset (including canvas double-click), dynamic pan bounds clamping, and an unobtrusive bottom-right micro-control bar.
+- Non-canvas variable tiles (`D1Array`, `D2Array`, `Map`, `DynamicPrimitive`, etc.) expand to their full natural width/height without nested scrollbars or clipping so `DraggableWindow` provides a single unified scrollbar.

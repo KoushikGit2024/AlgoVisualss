@@ -1,3 +1,4 @@
+import { safeGetItem, safeSetItem } from "../lib/safeStorage";
 import { useEffect, useState, useCallback } from "react";
 import { cn } from "../lib/utils";
 import { Check } from "lucide-react";
@@ -16,7 +17,7 @@ export const THEMES = [
     name: "Ocean",
     bg: "#0F172A",
     accent: "#38BDF8",
-    lightBg: "#E0F2FE",
+    lightBg: "#F0F7FF",
     lightAccent: "#0284C7",
   },
   {
@@ -56,7 +57,7 @@ export const THEMES = [
     name: "Tokyo Night",
     bg: "#1A1B26",
     accent: "#7AA2F7",
-    lightBg: "#D5D6DB",
+    lightBg: "#EEF0F6",
     lightAccent: "#2E7DE9",
   },
 ];
@@ -67,7 +68,7 @@ interface ThemeSelectorProps {
 
 export default function ThemeSelector({ className }: ThemeSelectorProps) {
   const [activePalette, setActivePalette] = useState<string>(
-    () => localStorage.getItem("themePalette") || "default",
+    () => safeGetItem("themePalette") || "default",
   );
   const [isDarkResolved, setIsDarkResolved] = useState<boolean>(() => {
     const current = document.documentElement.getAttribute("data-theme") || "";
@@ -76,7 +77,7 @@ export default function ThemeSelector({ className }: ThemeSelectorProps) {
 
   useEffect(() => {
     const handleThemeChange = () => {
-      setActivePalette(localStorage.getItem("themePalette") || "default");
+      setActivePalette(safeGetItem("themePalette") || "default");
       setIsDarkResolved(
         document.documentElement.getAttribute("data-theme")?.includes("dark") ?? false,
       );
@@ -87,7 +88,7 @@ export default function ThemeSelector({ className }: ThemeSelectorProps) {
   }, []);
 
   const switchTheme = useCallback((themeId: string) => {
-    const savedMode = localStorage.getItem("themeMode") || "dark";
+    const savedMode = safeGetItem("themeMode") || "dark";
     const mode =
       savedMode === "system"
         ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -97,7 +98,7 @@ export default function ThemeSelector({ className }: ThemeSelectorProps) {
     const finalTheme = themeId === "default" ? mode : `${themeId}-${mode}`;
 
     document.documentElement.setAttribute("data-theme", finalTheme);
-    localStorage.setItem("themePalette", themeId);
+    safeSetItem("themePalette", themeId);
 
     setActivePalette(themeId);
     window.dispatchEvent(new Event("theme-change"));

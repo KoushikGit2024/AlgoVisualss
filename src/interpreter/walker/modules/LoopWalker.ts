@@ -21,7 +21,7 @@ export function walkWhileStatement(stmt: IRWhileStatement, walker: IRWalker): vo
         `Runtime Exception at line ${stmt.line}: Infinite loop detected — while loop exceeded ${MAX_LOOP_ITERATIONS} iterations. Check your loop condition.`,
       );
     }
-    const conditionValue = walker.evaluator.evaluate(stmt.condition);
+    const conditionValue = walker.evaluator.evaluateCondition(stmt.condition);
     walker.eventEmitter.emit(stmt.line, EventType.CONDITION, { result: conditionValue });
     if (!conditionValue) break;
     walker.eventEmitter.emit(stmt.line, EventType.LOOP_ITERATION, { iteration: safetyCounter });
@@ -59,7 +59,7 @@ export function walkDoWhileStatement(stmt: IRDoWhileStatement, walker: IRWalker)
         throw e;
       }
     }
-    const conditionValue = walker.evaluator.evaluate(stmt.condition);
+    const conditionValue = walker.evaluator.evaluateCondition(stmt.condition);
     walker.eventEmitter.emit(stmt.line, EventType.CONDITION, { result: conditionValue });
     if (!conditionValue) break;
   } while (true);
@@ -85,7 +85,7 @@ export function walkForStatement(node: IRForStatement, walker: IRWalker): void {
         );
       }
       if (node.condition) {
-        const conditionResult = walker.evaluator.evaluate(node.condition);
+        const conditionResult = walker.evaluator.evaluateCondition(node.condition);
         walker.eventEmitter.emit(node.line, EventType.CONDITION, { result: conditionResult });
         if (!conditionResult) break;
       }
@@ -134,6 +134,42 @@ export function walkForRangeStatement(node: IRForRangeStatement, walker: IRWalke
     targetArray = Array.from(container);
   } else if (typeof container === "string") {
     targetArray = Array.from(container);
+  } else if (container && typeof container === "object" && (container as any).__type) {
+    try {
+      const beginIt = walker.evaluator.evaluate({
+        kind: "MethodCall",
+        line: node.line,
+        object: node.collection,
+        method: "begin",
+        arrow: false,
+        arguments: [],
+      } as any);
+      if (beginIt && typeof beginIt === "object") {
+        if (Array.isArray((beginIt as any).__targetArr)) {
+          targetArray = (beginIt as any).__targetArr;
+        } else if ((beginIt as any).__targetSet instanceof Set) {
+          targetArray = Array.from((beginIt as any).__targetSet);
+        } else if ((beginIt as any).__targetMap instanceof Map) {
+          targetArray = Array.from((beginIt as any).__targetMap.entries());
+        } else if (typeof (beginIt as any).__targetStr === "string") {
+          targetArray = Array.from((beginIt as any).__targetStr);
+        }
+      }
+    } catch {
+      // fallback: check for an internal array/container field
+      for (const k of Object.keys(container)) {
+        if (k.startsWith("__")) continue;
+        const fVal = (container as any)[k];
+        if (Array.isArray(fVal)) {
+          targetArray = fVal;
+          break;
+        }
+        if (fVal && typeof fVal === "object" && Array.isArray(fVal.data)) {
+          targetArray = fVal.data;
+          break;
+        }
+      }
+    }
   }
   if (!targetArray) {
     logStepToConsole(
@@ -160,8 +196,18 @@ export function walkForRangeStatement(node: IRForRangeStatement, walker: IRWalke
         parts.forEach((p, idx) => {
           if (p) walker.scopeManager.defineVariable(p, varType, val[idx], node.isConst);
         });
+      } else if (
+        val &&
+        typeof val === "object" &&
+        Array.isArray((val as any).data) &&
+        ((val as any).__isContainer || (val as any).__isTuple || (val as any).__tuple)
+      ) {
+        const arr = (val as any).data as any[];
+        parts.forEach((p, idx) => {
+          if (p) walker.scopeManager.defineVariable(p, varType, arr[idx], node.isConst);
+        });
       } else if (val && typeof val === "object") {
-        const keys = Object.keys(val);
+        const keys = Object.keys(val).filter((k) => !k.startsWith("__"));
         parts.forEach((p, idx) => {
           if (p)
             walker.scopeManager.defineVariable(p, varType, (val as any)[keys[idx]], node.isConst);

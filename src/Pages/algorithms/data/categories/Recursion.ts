@@ -3,93 +3,98 @@ const RECURSION_SECTION = {
   href: "/algorithms/recursion",
   iconId: "Recursion",
   hoverIconId: "Recursion",
-
   about: [
-    { tag: "h1", text: "Recursion" },
     {
-      tag: "p",
-      text: "Recursion solves a problem by reducing it to one or more smaller instances of the same problem, with explicit base cases that terminate the reduction. This section focuses specifically on BACKTRACKING — a recursive technique for exhaustively exploring a space of candidate solutions, building a partial solution incrementally, and abandoning ('backtracking from') any partial solution as soon as it's determined that it cannot possibly be completed into a valid one.",
+      tag: "h1",
+      text: "Recursion & Backtracking",
     },
     {
       tag: "p",
-      text: "The defining shape of every backtracking algorithm is the same: make a choice, recurse into the consequence of that choice, then UNDO the choice before trying the next alternative. That undo step — restoring shared state back to exactly what it was before the choice was made — is what allows a single shared data structure (a partial permutation, a partially filled board, a running combination) to be reused across the entire exploration, instead of needing a fresh copy at every recursive call.",
+      text: "Imagine exploring a maze with a spool of yarn: at every fork you pick one corridor, unroll the yarn as you walk, and if you hit a dead end, you rewind back to the last fork and try the next corridor. That 'choose → explore → unchoose' rhythm is Backtracking—recursion's systematic way of searching huge combinatorial spaces without getting lost.",
     },
-    { tag: "h2", text: "The universal backtracking template" },
-    {
-      tag: "code",
-      language: "text",
-      text: `function backtrack(partialSolution, remainingChoices):
-    if partialSolution is complete:
-        record(partialSolution)
-        return
-
-    for choice in remainingChoices:
-        if choice is valid given partialSolution:
-            apply choice to partialSolution      // make the choice
-            backtrack(partialSolution, updatedRemainingChoices)
-            undo choice from partialSolution      // backtrack: restore prior state`,
-    },
-    { tag: "h2", text: "Pruning: the difference between brute force and backtracking" },
     {
       tag: "p",
-      text: "Pure brute force would generate every possible candidate FIRST and check validity afterward. Backtracking's actual power comes from PRUNING — checking validity DURING construction and abandoning a branch the moment it becomes provably invalid, rather than continuing to build out a doomed partial solution. This is why N-Queens and Sudoku Solver, despite having factorial/exponential worst-case bounds, run dramatically faster in practice than their raw complexity suggests: most branches are pruned away long before reaching full depth.",
+      text: "Every backtracking problem shares the exact same skeleton: a base case that records a valid solution, a loop over available choices, a constraint check (pruning) that kills invalid branches early, and a cleanup step that undoes the choice before trying the next one. Master Subsets, Permutations, and Combination Sum first, and classic constraint puzzles like N-Queens and Sudoku click right into place.",
+    },
+    {
+      tag: "h2",
+      text: "Recursion roadmap (Beginner → Advanced)",
     },
     {
       tag: "table",
-      headers: ["Problem", "What's Being Chosen", "Pruning Check"],
+      headers: ["Algorithm / Pattern", "Difficulty", "Core Idea", "Time", "Space"],
       rows: [
         [
           "[Subsets](/algorithms/recursion/subsets)",
-          "Include or exclude each element",
-          "None needed — every combination is valid",
+          "Medium",
+          "Branch on include/exclude at each index to generate all 2^n subsets",
+          "O(2ⁿ)",
+          "O(n)",
         ],
         [
           "[Permutations](/algorithms/recursion/permutations)",
-          "Which unused element goes next",
-          "Element must not already be used in this permutation",
-        ],
-        [
-          "[N-Queens](/algorithms/recursion/n-queens)",
-          "Which column to place a queen in, per row",
-          "No conflict with any previously placed queen (column, diagonal)",
-        ],
-        [
-          "[Sudoku Solver](/algorithms/recursion/sudoku)",
-          "Which digit 1-9 to place in the next empty cell",
-          "Digit must not violate row/column/box constraints",
+          "Medium",
+          "Build every ordering by choosing each unused element in turn and backtracking",
+          "O(n · n!)",
+          "O(n)",
         ],
         [
           "[Combination Sum](/algorithms/recursion/combination-sum)",
-          "Include a candidate value (possibly repeated)",
-          "Running sum must not exceed the target",
+          "Medium",
+          "Explore candidates summing to target while pruning branches that overshoot",
+          "O(2^target)",
+          "O(target)",
+        ],
+        [
+          "[N-Queens](/algorithms/recursion/n-queens)",
+          "Hard",
+          "Place queens row-by-row, pruning conflicts on columns and both diagonals",
+          "O(n!)",
+          "O(n)",
+        ],
+        [
+          "[Sudoku Solver](/algorithms/recursion/sudoku)",
+          "Hard",
+          "Fill empty cells with valid digits 1–9 and backtrack whenever a constraint breaks",
+          "O(9^m)",
+          "O(m)",
         ],
       ],
     },
     {
       tag: "note",
       variant: "tip",
-      text: "Backtracking time complexities in this section are almost always expressed as the size of the full search tree (2ⁿ, n!, 9^m) — but the ACTUAL runtime is typically far smaller in practice because of pruning, which the asymptotic worst-case bound doesn't capture.",
+      text: "The speed difference between a slow and fast backtracking solution is almost always pruning: reject impossible choices BEFORE recursing rather than waiting until the leaf.",
     },
   ],
-
   items: [
-    /* ════════════════════════════════════════════════════════════════════
-       1. SUBSETS
-    ════════════════════════════════════════════════════════════════════ */
     {
       name: "Subsets",
       href: "/algorithms/recursion/subsets",
       type: "Medium",
-
       related: [
-        { name: "N-Queens", href: "/algorithms/recursion/n-queens" },
-        { name: "Sudoku Solver", href: "/algorithms/recursion/sudoku" },
-        { name: "Permutations", href: "/algorithms/recursion/permutations" },
-        { name: "Combination Sum", href: "/algorithms/recursion/combination-sum" },
+        {
+          name: "Permutations",
+          href: "/algorithms/recursion/permutations",
+        },
+        {
+          name: "Combination Sum",
+          href: "/algorithms/recursion/combination-sum",
+        },
+        {
+          name: "0/1 Knapsack",
+          href: "/algorithms/dynamic_programming/knapsack",
+        },
+        {
+          name: "Counting Bits",
+          href: "/algorithms/bit_manipulation/counting-bits",
+        },
       ],
-
       about: [
-        { tag: "h1", text: "Subsets (Power Set)" },
+        {
+          tag: "h1",
+          text: "Subsets (Power Set)",
+        },
         {
           tag: "p",
           text: "Given a set of n distinct elements, generate every possible subset, including the empty set and the full set itself — known as the power set. A set of n elements has exactly 2ⁿ subsets, since each element independently either is or isn't included, giving 2 choices per element and 2ⁿ total combinations.",
@@ -98,7 +103,10 @@ const RECURSION_SECTION = {
           tag: "p",
           text: "It's the simplest possible backtracking problem, with no pruning needed at all — EVERY combination of include/exclude choices produces a valid subset, so the entire search tree is explored in full, with no branches ever being abandoned early. This makes it the ideal first example for understanding the bare backtracking template before adding pruning logic for harder problems.",
         },
-        { tag: "h2", text: "When to reach for it" },
+        {
+          tag: "h2",
+          text: "When to reach for it",
+        },
         {
           tag: "ul",
           items: [
@@ -114,11 +122,13 @@ const RECURSION_SECTION = {
           text: "Subsets is unique among the problems in this section: it requires NO pruning logic whatsoever, since there's no invalid subset — this makes it the cleanest possible illustration of the raw backtracking template's shape.",
         },
       ],
-
       timeComplexityCalculation: {
         notation: "O(2ⁿ)",
         best: [
-          { tag: "h2", text: "Best Case — O(2ⁿ)" },
+          {
+            tag: "h2",
+            text: "Best Case — O(2ⁿ)",
+          },
           {
             tag: "p",
             text: "Since every possible include/exclude combination is a valid subset, the recursion always explores the full binary decision tree regardless of the input elements' values — there's no pruning opportunity, so best case equals worst case exactly.",
@@ -132,7 +142,10 @@ const RECURSION_SECTION = {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case — O(2ⁿ)" },
+          {
+            tag: "h2",
+            text: "Average Case — O(2ⁿ)",
+          },
           {
             tag: "p",
             text: "Every input of size n produces exactly the same recursion tree shape (a complete binary tree of depth n), regardless of the actual element values — there's no value-dependent branching since there's no pruning condition at all.",
@@ -145,7 +158,10 @@ const RECURSION_SECTION = {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case — O(2ⁿ)" },
+          {
+            tag: "h2",
+            text: "Worst Case — O(2ⁿ)",
+          },
           {
             tag: "p",
             text: "No input changes the size of the search tree — it's always exactly 2ⁿ leaves for n elements, since the problem itself (not any specific input value) determines the tree's shape.",
@@ -159,11 +175,13 @@ const RECURSION_SECTION = {
           },
         ],
       },
-
       spaceComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Best Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "The recursion depth is always exactly n (one recursive call per element's include/exclude decision), and the working 'current subset' array never exceeds n elements.",
@@ -174,7 +192,10 @@ const RECURSION_SECTION = {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "Auxiliary space (excluding the unavoidable O(2ⁿ · n) needed to STORE the full output) is fixed by recursion depth alone, which is always exactly n regardless of input values.",
@@ -188,7 +209,10 @@ const RECURSION_SECTION = {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "No input increases the auxiliary space beyond the fixed recursion depth of n — this is a hallmark of backtracking algorithms where the auxiliary footprint (separate from output) scales with PATH length, not total search tree size.",
@@ -199,28 +223,20 @@ const RECURSION_SECTION = {
           },
         ],
       },
-
       pseudoCodeandStepexplanation: [
-        { tag: "h1", text: "Pseudocode & Step-by-Step Explanation" },
+        {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
         {
           tag: "code",
           language: "text",
-          text: `function subsets(nums):
-    result ← empty list
-    current ← empty list
-
-    function backtrack(start):
-        result.append(copy of current)        // every partial state is itself a valid subset
-
-        for i from start to length(nums) − 1:
-            current.append(nums[i])             // choose: include nums[i]
-            backtrack(i + 1)                     // explore
-            current.removeLast()                 // un-choose: backtrack
-
-    backtrack(0)
-    return result`,
+          text: "function subsets(nums):\n    result ← empty list\n    current ← empty list\n\n    function backtrack(start):\n        result.append(copy of current)        // every partial state is itself a valid subset\n\n        for i from start to length(nums) − 1:\n            current.append(nums[i])             // choose: include nums[i]\n            backtrack(i + 1)                     // explore\n            current.removeLast()                 // un-choose: backtrack\n\n    backtrack(0)\n    return result",
         },
-        { tag: "h2", text: "Step-by-step reasoning" },
+        {
+          tag: "h2",
+          text: "Step-by-step reasoning",
+        },
         {
           tag: "ol",
           items: [
@@ -230,1917 +246,61 @@ const RECURSION_SECTION = {
             "The 'start' parameter (rather than always starting from index 0) is the key device that ensures each subset is generated exactly once, never as a different ordering of the same elements.",
           ],
         },
-        { tag: "h2", text: "Why it's correct" },
+        {
+          tag: "h2",
+          text: "Why it's correct",
+        },
         {
           tag: "p",
           text: "Every subset corresponds to exactly one path through the recursion tree, determined entirely by which elements were 'included' along that path — and since the algorithm explores every combination of include-or-skip choices (constrained only by the strictly-increasing 'start' index, which doesn't restrict WHICH subsets are reachable, only ensures each is reached exactly once), every one of the 2ⁿ possible subsets is generated exactly once. The append-before-recursing-then-remove-after pattern correctly restores 'current' to its prior state before trying the next sibling choice, ensuring no element from an abandoned branch incorrectly persists into a later, unrelated branch.",
         },
       ],
       codes: {
-        "c++": `#include <iostream>
-#include <vector>
-using namespace std;
-
-vector<vector<int>> res;
-
-void generateSubsets(vector<int>& nums, vector<int>& curr, int i) {
-    if (i == nums.size()) {
-        res.push_back(curr);
-        return;
-    }
-
-    // Don't take nums[i]
-    generateSubsets(nums, curr, i + 1);
-
-    // Take nums[i]
-    curr.push_back(nums[i]);
-    generateSubsets(nums, curr, i + 1);
-    curr.pop_back();
-}
-
-int main() {
-    vector<int> nums = {1, 2, 3};
-    vector<int> curr;
-    generateSubsets(nums, curr, 0);
-
-    cout << "Subsets:" << endl;
-    for (auto subset : res) {
-        cout << "{ ";
-        for (int value : subset) cout << value << " ";
-        cout << "}" << endl;
-    }
-    return 0;
-}`,
-        python: `res = []
-
-def generate_subsets(nums, curr, i):
-    if i == len(nums):
-        res.append(list(curr))
-        return
-
-    # Don't take nums[i]
-    generate_subsets(nums, curr, i + 1)
-
-    # Take nums[i]
-    curr.append(nums[i])
-    generate_subsets(nums, curr, i + 1)
-    curr.pop()
-
-if __name__ == "__main__":
-    nums = [1, 2, 3]
-    generate_subsets(nums, [], 0)
-    print("Subsets:")
-    for subset in res:
-        print(f"{{ {' '.join(map(str, subset))} }}")`,
-        java: `import java.util.ArrayList;
-import java.util.List;
-
-public class Main {
-    static List<List<Integer>> res = new ArrayList<>();
-
-    public static void generateSubsets(int[] nums, List<Integer> curr, int i) {
-        if (i == nums.length) {
-            res.add(new ArrayList<>(curr));
-            return;
-        }
-
-        // Don't take nums[i]
-        generateSubsets(nums, curr, i + 1);
-
-        // Take nums[i]
-        curr.add(nums[i]);
-        generateSubsets(nums, curr, i + 1);
-        curr.remove(curr.size() - 1);
-    }
-
-    public static void main(String[] args) {
-        int[] nums = {1, 2, 3};
-        generateSubsets(nums, new ArrayList<>(), 0);
-
-        System.out.println("Subsets:");
-        for (List<Integer> subset : res) {
-            System.out.print("{ ");
-            for (int val : subset) System.out.print(val + " ");
-            System.out.println("}");
-        }
-    }
-}`,
-        js: `const res = [];
-
-function generateSubsets(nums, curr, i) {
-    if (i === nums.length) {
-        res.push([...curr]);
-        return;
-    }
-
-    // Don't take nums[i]
-    generateSubsets(nums, curr, i + 1);
-
-    // Take nums[i]
-    curr.push(nums[i]);
-    generateSubsets(nums, curr, i + 1);
-    curr.pop();
-}
-
-const nums = [1, 2, 3];
-generateSubsets(nums, [], 0);
-
-console.log("Subsets:");
-res.forEach(subset => {
-    console.log("{ " + subset.join(" ") + (subset.length ? " " : "") + "}");
-});`,
-        c: `#include <stdio.h>
-#include <stdlib.h>
-
-void generateSubsets(int* nums, int numsSize, int* curr, int currSize, int i) {
-    if (i == numsSize) {
-        printf("{ ");
-        for (int j = 0; j < currSize; j++) {
-            printf("%d ", curr[j]);
-        }
-        printf("}\\n");
-        return;
-    }
-
-    // Don't take nums[i]
-    generateSubsets(nums, numsSize, curr, currSize, i + 1);
-
-    // Take nums[i]
-    curr[currSize] = nums[i];
-    generateSubsets(nums, numsSize, curr, currSize + 1, i + 1);
-}
-
-int main() {
-    int nums[] = {1, 2, 3};
-    int curr[3];
-    printf("Subsets:\\n");
-    generateSubsets(nums, 3, curr, 0, 0);
-    return 0;
-}`,
-        "c#": `using System;
-using System.Collections.Generic;
-
-class Program {
-    static List<List<int>> res = new List<List<int>>();
-
-    static void GenerateSubsets(int[] nums, List<int> curr, int i) {
-        if (i == nums.Length) {
-            res.Add(new List<int>(curr));
-            return;
-        }
-
-        // Don't take nums[i]
-        GenerateSubsets(nums, curr, i + 1);
-
-        // Take nums[i]
-        curr.Add(nums[i]);
-        GenerateSubsets(nums, curr, i + 1);
-        curr.RemoveAt(curr.Count - 1);
-    }
-
-    static void Main() {
-        int[] nums = {1, 2, 3};
-        GenerateSubsets(nums, new List<int>(), 0);
-
-        Console.WriteLine("Subsets:");
-        foreach (var subset in res) {
-            Console.WriteLine($"{{ {string.Join(" ", subset)} {(subset.Count > 0 ? "" : "")}}}");
-        }
-    }
-}`,
-        swift: `var res = [[Int]]()
-
-func generateSubsets(_ nums: [Int], _ curr: inout [Int], _ i: Int) {
-    if i == nums.count {
-        res.append(curr)
-        return
-    }
-
-    // Don't take nums[i]
-    generateSubsets(nums, &curr, i + 1)
-
-    // Take nums[i]
-    curr.append(nums[i])
-    generateSubsets(nums, &curr, i + 1)
-    curr.removeLast()
-}
-
-let nums = [1, 2, 3]
-var curr = [Int]()
-generateSubsets(nums, &curr, 0)
-
-print("Subsets:")
-for subset in res {
-    let str = subset.map { String($0) }.joined(separator: " ")
-    print("{ \\(str)\\(_: subset.isEmpty ? "" : " ")}")
-}`,
-        kotlin: `val res = mutableListOf<List<Int>>()
-
-fun generateSubsets(nums: IntArray, curr: MutableList<Int>, i: Int) {
-    if (i == nums.size) {
-        res.add(curr.toList())
-        return
-    }
-
-    // Don't take nums[i]
-    generateSubsets(nums, curr, i + 1)
-
-    // Take nums[i]
-    curr.add(nums[i])
-    generateSubsets(nums, curr, i + 1)
-    curr.removeAt(curr.size - 1)
-}
-
-fun main() {
-    val nums = intArrayOf(1, 2, 3)
-    generateSubsets(nums, mutableListOf(), 0)
-
-    println("Subsets:")
-    for (subset in res) {
-        print("{ ")
-        for (value in subset) print("$value ")
-        println("}")
-    }
-}`,
-        scala: `import scala.collection.mutable.ListBuffer
-
-object Main extends App {
-    val res = ListBuffer[List[Int]]()
-
-    def generateSubsets(nums: Array[Int], curr: ListBuffer[Int], i: Int): Unit = {
-        if (i == nums.length) {
-            res += curr.toList
-            return
-        }
-
-        // Don't take nums[i]
-        generateSubsets(nums, curr, i + 1)
-
-        // Take nums[i]
-        curr += nums(i)
-        generateSubsets(nums, curr, i + 1)
-        curr.remove(curr.length - 1)
-    }
-
-    val nums = Array(1, 2, 3)
-    generateSubsets(nums, ListBuffer[Int](), 0)
-
-    println("Subsets:")
-    for (subset <- res) {
-        println(s"{ \${subset.mkString(" ")} \${if(subset.nonEmpty) " " else ""}}")
-    }
-}`,
-        go: `package main
-
-import "fmt"
-
-var res [][]int
-
-func generateSubsets(nums []int, curr []int, i int) {
-    if i == len(nums) {
-        temp := make([]int, len(curr))
-        copy(temp, curr)
-        res = append(res, temp)
-        return
-    }
-
-    // Don't take nums[i]
-    generateSubsets(nums, curr, i+1)
-
-    // Take nums[i]
-    curr = append(curr, nums[i])
-    generateSubsets(nums, curr, i+1)
-    curr = curr[:len(curr)-1] // Pop
-}
-
-func main() {
-    nums := []int{1, 2, 3}
-    generateSubsets(nums, []int{}, 0)
-
-    fmt.Println("Subsets:")
-    for _, subset := range res {
-        fmt.Printf("{ ")
-        for _, val := range subset {
-            fmt.Printf("%d ", val)
-        }
-        fmt.Printf("}\\n")
-    }
-}`,
-        rust: `fn generate_subsets(nums: &Vec<i32>, curr: &mut Vec<i32>, i: usize, res: &mut Vec<Vec<i32>>) {
-    if i == nums.len() {
-        res.push(curr.clone());
-        return;
-    }
-
-    // Don't take nums[i]
-    generate_subsets(nums, curr, i + 1, res);
-
-    // Take nums[i]
-    curr.push(nums[i]);
-    generate_subsets(nums, curr, i + 1, res);
-    curr.pop();
-}
-
-fn main() {
-    let nums = vec![1, 2, 3];
-    let mut curr = Vec::new();
-    let mut res = Vec::new();
-    
-    generate_subsets(&nums, &mut curr, 0, &mut res);
-
-    println!("Subsets:");
-    for subset in res {
-        print!("{{ ");
-        for val in subset {
-            print!("{} ", val);
-        }
-        println!("}}");
-    }
-}`,
+        "c++":
+          '#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<vector<int>> res;\n\nvoid generateSubsets(vector<int>& nums, vector<int>& curr, int i) {\n    if (i == nums.size()) {\n        res.push_back(curr);\n        return;\n    }\n\n    // Don\'t take nums[i]\n    generateSubsets(nums, curr, i + 1);\n\n    // Take nums[i]\n    curr.push_back(nums[i]);\n    generateSubsets(nums, curr, i + 1);\n    curr.pop_back();\n}\n\nint main() {\n    vector<int> nums = {1, 2, 3};\n    vector<int> curr;\n    generateSubsets(nums, curr, 0);\n\n    cout << "Subsets:" << endl;\n    for (auto subset : res) {\n        cout << "{ ";\n        for (int value : subset) cout << value << " ";\n        cout << "}" << endl;\n    }\n    return 0;\n}',
+        python:
+          'res = []\n\ndef generate_subsets(nums, curr, i):\n    if i == len(nums):\n        res.append(list(curr))\n        return\n\n    # Don\'t take nums[i]\n    generate_subsets(nums, curr, i + 1)\n\n    # Take nums[i]\n    curr.append(nums[i])\n    generate_subsets(nums, curr, i + 1)\n    curr.pop()\n\nif __name__ == "__main__":\n    nums = [1, 2, 3]\n    generate_subsets(nums, [], 0)\n    print("Subsets:")\n    for subset in res:\n        print(f"{{ {\' \'.join(map(str, subset))} }}")',
+        java: 'import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static List<List<Integer>> res = new ArrayList<>();\n\n    public static void generateSubsets(int[] nums, List<Integer> curr, int i) {\n        if (i == nums.length) {\n            res.add(new ArrayList<>(curr));\n            return;\n        }\n\n        // Don\'t take nums[i]\n        generateSubsets(nums, curr, i + 1);\n\n        // Take nums[i]\n        curr.add(nums[i]);\n        generateSubsets(nums, curr, i + 1);\n        curr.remove(curr.size() - 1);\n    }\n\n    public static void main(String[] args) {\n        int[] nums = {1, 2, 3};\n        generateSubsets(nums, new ArrayList<>(), 0);\n\n        System.out.println("Subsets:");\n        for (List<Integer> subset : res) {\n            System.out.print("{ ");\n            for (int val : subset) System.out.print(val + " ");\n            System.out.println("}");\n        }\n    }\n}',
+        js: 'const res = [];\n\nfunction generateSubsets(nums, curr, i) {\n    if (i === nums.length) {\n        res.push([...curr]);\n        return;\n    }\n\n    // Don\'t take nums[i]\n    generateSubsets(nums, curr, i + 1);\n\n    // Take nums[i]\n    curr.push(nums[i]);\n    generateSubsets(nums, curr, i + 1);\n    curr.pop();\n}\n\nconst nums = [1, 2, 3];\ngenerateSubsets(nums, [], 0);\n\nconsole.log("Subsets:");\nres.forEach(subset => {\n    console.log("{ " + subset.join(" ") + (subset.length ? " " : "") + "}");\n});',
+        c: '#include <stdio.h>\n#include <stdlib.h>\n\nvoid generateSubsets(int* nums, int numsSize, int* curr, int currSize, int i) {\n    if (i == numsSize) {\n        printf("{ ");\n        for (int j = 0; j < currSize; j++) {\n            printf("%d ", curr[j]);\n        }\n        printf("}\\n");\n        return;\n    }\n\n    // Don\'t take nums[i]\n    generateSubsets(nums, numsSize, curr, currSize, i + 1);\n\n    // Take nums[i]\n    curr[currSize] = nums[i];\n    generateSubsets(nums, numsSize, curr, currSize + 1, i + 1);\n}\n\nint main() {\n    int nums[] = {1, 2, 3};\n    int curr[3];\n    printf("Subsets:\\n");\n    generateSubsets(nums, 3, curr, 0, 0);\n    return 0;\n}',
+        "c#": 'using System;\nusing System.Collections.Generic;\n\nclass Program {\n    static List<List<int>> res = new List<List<int>>();\n\n    static void GenerateSubsets(int[] nums, List<int> curr, int i) {\n        if (i == nums.Length) {\n            res.Add(new List<int>(curr));\n            return;\n        }\n\n        // Don\'t take nums[i]\n        GenerateSubsets(nums, curr, i + 1);\n\n        // Take nums[i]\n        curr.Add(nums[i]);\n        GenerateSubsets(nums, curr, i + 1);\n        curr.RemoveAt(curr.Count - 1);\n    }\n\n    static void Main() {\n        int[] nums = {1, 2, 3};\n        GenerateSubsets(nums, new List<int>(), 0);\n\n        Console.WriteLine("Subsets:");\n        foreach (var subset in res) {\n            Console.WriteLine($"{{ {string.Join(" ", subset)} {(subset.Count > 0 ? "" : "")}}}");\n        }\n    }\n}',
+        swift:
+          'var res = [[Int]]()\n\nfunc generateSubsets(_ nums: [Int], _ curr: inout [Int], _ i: Int) {\n    if i == nums.count {\n        res.append(curr)\n        return\n    }\n\n    // Don\'t take nums[i]\n    generateSubsets(nums, &curr, i + 1)\n\n    // Take nums[i]\n    curr.append(nums[i])\n    generateSubsets(nums, &curr, i + 1)\n    curr.removeLast()\n}\n\nlet nums = [1, 2, 3]\nvar curr = [Int]()\ngenerateSubsets(nums, &curr, 0)\n\nprint("Subsets:")\nfor subset in res {\n    let str = subset.map { String($0) }.joined(separator: " ")\n    print("{ \\(str)\\(_: subset.isEmpty ? "" : " ")}")\n}',
+        kotlin:
+          'val res = mutableListOf<List<Int>>()\n\nfun generateSubsets(nums: IntArray, curr: MutableList<Int>, i: Int) {\n    if (i == nums.size) {\n        res.add(curr.toList())\n        return\n    }\n\n    // Don\'t take nums[i]\n    generateSubsets(nums, curr, i + 1)\n\n    // Take nums[i]\n    curr.add(nums[i])\n    generateSubsets(nums, curr, i + 1)\n    curr.removeAt(curr.size - 1)\n}\n\nfun main() {\n    val nums = intArrayOf(1, 2, 3)\n    generateSubsets(nums, mutableListOf(), 0)\n\n    println("Subsets:")\n    for (subset in res) {\n        print("{ ")\n        for (value in subset) print("$value ")\n        println("}")\n    }\n}',
+        scala:
+          'import scala.collection.mutable.ListBuffer\n\nobject Main extends App {\n    val res = ListBuffer[List[Int]]()\n\n    def generateSubsets(nums: Array[Int], curr: ListBuffer[Int], i: Int): Unit = {\n        if (i == nums.length) {\n            res += curr.toList\n            return\n        }\n\n        // Don\'t take nums[i]\n        generateSubsets(nums, curr, i + 1)\n\n        // Take nums[i]\n        curr += nums(i)\n        generateSubsets(nums, curr, i + 1)\n        curr.remove(curr.length - 1)\n    }\n\n    val nums = Array(1, 2, 3)\n    generateSubsets(nums, ListBuffer[Int](), 0)\n\n    println("Subsets:")\n    for (subset <- res) {\n        println(s"{ ${subset.mkString(" ")} ${if(subset.nonEmpty) " " else ""}}")\n    }\n}',
+        go: 'package main\n\nimport "fmt"\n\nvar res [][]int\n\nfunc generateSubsets(nums []int, curr []int, i int) {\n    if i == len(nums) {\n        temp := make([]int, len(curr))\n        copy(temp, curr)\n        res = append(res, temp)\n        return\n    }\n\n    // Don\'t take nums[i]\n    generateSubsets(nums, curr, i+1)\n\n    // Take nums[i]\n    curr = append(curr, nums[i])\n    generateSubsets(nums, curr, i+1)\n    curr = curr[:len(curr)-1] // Pop\n}\n\nfunc main() {\n    nums := []int{1, 2, 3}\n    generateSubsets(nums, []int{}, 0)\n\n    fmt.Println("Subsets:")\n    for _, subset := range res {\n        fmt.Printf("{ ")\n        for _, val := range subset {\n            fmt.Printf("%d ", val)\n        }\n        fmt.Printf("}\\n")\n    }\n}',
+        rust: 'fn generate_subsets(nums: &Vec<i32>, curr: &mut Vec<i32>, i: usize, res: &mut Vec<Vec<i32>>) {\n    if i == nums.len() {\n        res.push(curr.clone());\n        return;\n    }\n\n    // Don\'t take nums[i]\n    generate_subsets(nums, curr, i + 1, res);\n\n    // Take nums[i]\n    curr.push(nums[i]);\n    generate_subsets(nums, curr, i + 1, res);\n    curr.pop();\n}\n\nfn main() {\n    let nums = vec![1, 2, 3];\n    let mut curr = Vec::new();\n    let mut res = Vec::new();\n    \n    generate_subsets(&nums, &mut curr, 0, &mut res);\n\n    println!("Subsets:");\n    for subset in res {\n        print!("{{ ");\n        for val in subset {\n            print!("{} ", val);\n        }\n        println!("}}");\n    }\n}',
       },
     },
-
-    /* ════════════════════════════════════════════════════════════════════
-       2. N-QUEENS
-    ════════════════════════════════════════════════════════════════════ */
-    {
-      name: "N-Queens",
-      href: "/algorithms/recursion/n-queens",
-      type: "Hard",
-
-      related: [
-        { name: "Subsets", href: "/algorithms/recursion/subsets" },
-        { name: "Sudoku Solver", href: "/algorithms/recursion/sudoku" },
-        { name: "Permutations", href: "/algorithms/recursion/permutations" },
-        { name: "Combination Sum", href: "/algorithms/recursion/combination-sum" },
-      ],
-
-      about: [
-        { tag: "h1", text: "N-Queens" },
-        {
-          tag: "p",
-          text: "Place n queens on an n×n chessboard such that no two queens attack each other — meaning no two share a row, column, or diagonal. This is the quintessential constraint-satisfaction backtracking problem: place queens one row at a time, and the moment a placement conflicts with any previously placed queen, abandon that branch immediately rather than continuing to build out a doomed board.",
-        },
-        {
-          tag: "p",
-          text: "The key efficiency insight is placing exactly ONE queen per row, in row order — this automatically guarantees no two queens ever share a row, reducing the search from 'choose n cells out of n² total' down to 'choose 1 column per row', which is what brings the raw search space down from a much larger binomial coefficient to a more tractable n!-bounded exploration with column and diagonal pruning on top.",
-        },
-        { tag: "h2", text: "When to reach for it" },
-        {
-          tag: "ul",
-          items: [
-            "The literal N-Queens problem (counting solutions, or finding/printing all of them) — a classic benchmark for backtracking algorithm implementations and constraint-satisfaction solvers",
-            "Any 'place n non-conflicting items on a grid with row/column/diagonal exclusion rules' problem — the one-choice-per-row template generalises directly",
-            "As a teaching example for constraint propagation: tracking which columns and diagonals are 'under attack' incrementally (rather than re-scanning the whole board on every placement) is a standard real-world optimisation technique demonstrated here",
-            "A canonical benchmark problem for comparing backtracking implementations, constraint solvers, and even genetic/local-search algorithm performance",
-          ],
-        },
-        {
-          tag: "note",
-          variant: "tip",
-          text: "Diagonal conflicts can be checked in O(1) using two simple invariants: cells on the same 'positive' diagonal share the value (row − col), and cells on the same 'negative' diagonal share the value (row + col) — tracking sets of used (row−col) and (row+col) values avoids any need to re-scan the board for diagonal conflicts.",
-        },
-      ],
-
-      timeComplexityCalculation: {
-        notation: "O(n!)",
-        best: [
-          { tag: "h2", text: "Best Case — O(n!)" },
-          {
-            tag: "p",
-            text: "Even with effective column/diagonal pruning, the algorithm must still explore enough of the search tree to confirm correctness — the n! bound represents the search tree's structural upper bound (each row has at most n column choices, and the first row's choice eliminates options for later rows, roughly bounding the tree by a factorial-like shape), which holds regardless of how favourable the specific n happens to be.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "Row 1: up to n column choices; Row 2: up to n−1 remaining viable columns (after row 1's column is excluded); and so on — bounding total work by roughly n!",
-              "Pruning (column and diagonal conflict checks) significantly reduces the ACTUAL explored nodes in practice, but the asymptotic worst-case classification remains O(n!)",
-            ],
-          },
-        ],
-        average: [
-          { tag: "h2", text: "Average Case — O(n!)" },
-          {
-            tag: "p",
-            text: "The standard classification for N-Queens' backtracking search is O(n!), reflecting the structural shape of the full search tree before pruning is accounted for — actual measured runtime is typically dramatically smaller due to early pruning of invalid branches, but this isn't captured by the simplified asymptotic notation conventionally used for this problem.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "Each row's column choice is checked in O(1) against tracked column/diagonal conflict sets",
-              "The overall n! bound comes from the search tree's structure (n choices for row 1, at most n−1 for row 2, etc.), not from per-node cost, which stays O(1) thanks to the incremental conflict tracking",
-            ],
-          },
-        ],
-        worst: [
-          { tag: "h2", text: "Worst Case — O(n!)" },
-          {
-            tag: "p",
-            text: "No specific value of n increases the asymptotic classification beyond this bound — it's the standard, widely-cited worst-case complexity for backtracking-based N-Queens, representing the size of the search tree being explored, with effective pruning reducing the CONSTANT factor dramatically but not the asymptotic class.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "O(n!) is the conventional bound; note that the TRUE number of valid solutions grows much more slowly than n! (related to a sequence with no simple closed form), but the SEARCH effort (including pruned dead-ends) is what this bound describes",
-            ],
-          },
-        ],
-      },
-
-      spaceComplexityCalculation: {
-        notation: "O(n)",
-        best: [
-          { tag: "h2", text: "Best Case Space — O(n)" },
-          {
-            tag: "p",
-            text: "The recursion depth is always exactly n (one recursive call per row), and the tracking structures for used columns and diagonals are each bounded by n entries.",
-          },
-          {
-            tag: "ul",
-            items: ["Recursion stack: O(n)", "Column-used set, two diagonal-used sets: O(n) each"],
-          },
-        ],
-        average: [
-          { tag: "h2", text: "Average Case Space — O(n)" },
-          {
-            tag: "p",
-            text: "Auxiliary space is fixed by board size n alone, regardless of how many solutions exist or how much pruning occurs during the search.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "O(n) for recursion depth + conflict-tracking sets, regardless of the number of valid solutions found",
-            ],
-          },
-        ],
-        worst: [
-          { tag: "h2", text: "Worst Case Space — O(n)" },
-          {
-            tag: "p",
-            text: "No board size or solution count increases the auxiliary space beyond the fixed per-row tracking structures — this is independent of how many total solutions exist or how deep the search tree's pruned branches extend before being abandoned.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "O(n) auxiliary space, identical across all cases, excluding the space needed to STORE all found solutions if the problem requires returning every solution rather than just a count",
-            ],
-          },
-        ],
-      },
-
-      pseudoCodeandStepexplanation: [
-        { tag: "h1", text: "Pseudocode & Step-by-Step Explanation" },
-        {
-          tag: "code",
-          language: "text",
-          text: `function solveNQueens(n):
-    solutions ← empty list
-    colUsed ← empty set
-    diag1Used ← empty set            // row − col
-    diag2Used ← empty set            // row + col
-    placement ← array of size n      // placement[row] = column
-
-    function backtrack(row):
-        if row == n:
-            solutions.append(copy of placement)
-            return
-
-        for col from 0 to n − 1:
-            if col in colUsed or (row − col) in diag1Used or (row + col) in diag2Used:
-                continue                              // pruned: conflict
-
-            placement[row] ← col
-            colUsed.add(col); diag1Used.add(row − col); diag2Used.add(row + col)
-
-            backtrack(row + 1)
-
-            colUsed.remove(col); diag1Used.remove(row − col); diag2Used.remove(row + col)  // undo
-
-    backtrack(0)
-    return solutions`,
-        },
-        { tag: "h2", text: "Step-by-step reasoning" },
-        {
-          tag: "ol",
-          items: [
-            "Process the board one row at a time, placing exactly one queen per row — this structurally guarantees no two queens ever share a row.",
-            "For each row, try every column from 0 to n−1 as the candidate placement for this row's queen.",
-            "Before committing to a column, check the three conflict-tracking sets: is this column already used by an earlier queen, or does this position share a diagonal (either direction) with an earlier queen? If any check fails, skip (prune) this column entirely.",
-            "If the placement is valid, commit it: record the column, mark the column and both diagonals as used, then recurse to the next row.",
-            "After the recursive call returns (having explored every possibility stemming from this placement), undo the commitment — unmark the column and diagonals — before trying the next column candidate for this row.",
-            "When row reaches n, every row has a valid, non-conflicting queen placement — record this complete configuration as one valid solution.",
-          ],
-        },
-        { tag: "h2", text: "Why it's correct" },
-        {
-          tag: "p",
-          text: "Placing exactly one queen per row, by construction, eliminates row conflicts entirely without needing to check for them. The column-conflict check directly enforces the column constraint. The two diagonal-tracking sets correctly enforce diagonal constraints because cells on the same 'positive-slope' diagonal share an identical (row − col) value, and cells on the same 'negative-slope' diagonal share an identical (row + col) value — these are standard, easily-verified algebraic facts about grid coordinates, so checking membership in these two sets is exactly equivalent to checking for any diagonal conflict with EVERY previously placed queen, in O(1) rather than re-scanning all prior placements. The undo step correctly restores all three tracking sets to their exact prior state before trying the next column, ensuring that an abandoned (pruned or fully-explored) branch's placements never incorrectly persist into a sibling branch's exploration.",
-        },
-      ],
-      codes: {
-        "c++": `#include <iostream>
-#include <vector>
-using namespace std;
-
-vector<vector<vector<int>>> res;
-
-bool isSafe(vector<vector<int>>& board, int row, int col) {
-    for (int r = 0; r < row; r++)
-        if (board[r][col] == 1) return false;
-
-    for (int r = row - 1, c = col - 1; r >= 0 && c >= 0; r--, c--)
-        if (board[r][c] == 1) return false;
-
-    for (int r = row - 1, c = col + 1; r >= 0 && c < board.size(); r--, c++)
-        if (board[r][c] == 1) return false;
-
-    return true;
-}
-
-void solve(vector<vector<int>>& board, int row) {
-    if (row == board.size()) {
-        res.push_back(board);
-        return;
-    }
-
-    for (int col = 0; col < board.size(); col++) {
-        if (!isSafe(board, row, col)) continue;
-        board[row][col] = 1;
-        solve(board, row + 1);
-        board[row][col] = 0;
-    }
-}
-
-int main() {
-    int n = 4;
-    vector<vector<int>> board(n, vector<int>(n, 0));
-    solve(board, 0);
-
-    for (auto solution : res) {
-        for (auto row : solution) {
-            for (int cell : row) cout << cell << " ";
-            cout << endl;
-        }
-        cout << endl;
-    }
-    return 0;
-}`,
-        python: `res = []
-
-def is_safe(board, row, col, n):
-    for r in range(row):
-        if board[r][col] == 1: return False
-    
-    r, c = row - 1, col - 1
-    while r >= 0 and c >= 0:
-        if board[r][c] == 1: return False
-        r -= 1; c -= 1
-    
-    r, c = row - 1, col + 1
-    while r >= 0 and c < n:
-        if board[r][c] == 1: return False
-        r -= 1; c += 1
-    
-    return True
-
-def solve(board, row, n):
-    if row == n:
-        res.append([list(r) for r in board])
-        return
-
-    for col in range(n):
-        if not is_safe(board, row, col, n): continue
-        board[row][col] = 1
-        solve(board, row + 1, n)
-        board[row][col] = 0
-
-if __name__ == "__main__":
-    n = 4
-    board = [[0]*n for _ in range(n)]
-    solve(board, 0, n)
-    
-    for solution in res:
-        for row in solution:
-            print(" ".join(map(str, row)))
-        print()`,
-        java: `import java.util.ArrayList;
-import java.util.List;
-
-public class Main {
-    static List<int[][]> res = new ArrayList<>();
-
-    static boolean isSafe(int[][] board, int row, int col) {
-        for (int r = 0; r < row; r++)
-            if (board[r][col] == 1) return false;
-
-        for (int r = row - 1, c = col - 1; r >= 0 && c >= 0; r--, c--)
-            if (board[r][c] == 1) return false;
-
-        for (int r = row - 1, c = col + 1; r >= 0 && c < board.length; r--, c++)
-            if (board[r][c] == 1) return false;
-
-        return true;
-    }
-
-    static void solve(int[][] board, int row) {
-        if (row == board.length) {
-            int[][] copy = new int[board.length][board.length];
-            for (int i = 0; i < board.length; i++)
-                System.arraycopy(board[i], 0, copy[i], 0, board.length);
-            res.add(copy);
-            return;
-        }
-
-        for (int col = 0; col < board.length; col++) {
-            if (!isSafe(board, row, col)) continue;
-            board[row][col] = 1;
-            solve(board, row + 1);
-            board[row][col] = 0;
-        }
-    }
-
-    public static void main(String[] args) {
-        int n = 4;
-        int[][] board = new int[n][n];
-        solve(board, 0);
-
-        for (int[][] solution : res) {
-            for (int[] row : solution) {
-                for (int cell : row) System.out.print(cell + " ");
-                System.out.println();
-            }
-            System.out.println();
-        }
-    }
-}`,
-        js: `const res = [];
-
-function isSafe(board, row, col) {
-    for (let r = 0; r < row; r++) {
-        if (board[r][col] === 1) return false;
-    }
-    for (let r = row - 1, c = col - 1; r >= 0 && c >= 0; r--, c--) {
-        if (board[r][c] === 1) return false;
-    }
-    for (let r = row - 1, c = col + 1; r >= 0 && c < board.length; r--, c++) {
-        if (board[r][c] === 1) return false;
-    }
-    return true;
-}
-
-function solve(board, row) {
-    if (row === board.length) {
-        res.push(board.map(r => [...r]));
-        return;
-    }
-
-    for (let col = 0; col < board.length; col++) {
-        if (!isSafe(board, row, col)) continue;
-        board[row][col] = 1;
-        solve(board, row + 1);
-        board[row][col] = 0;
-    }
-}
-
-const n = 4;
-const board = Array.from({length: n}, () => Array(n).fill(0));
-solve(board, 0);
-
-for (const solution of res) {
-    for (const r of solution) {
-        console.log(r.join(" "));
-    }
-    console.log("");
-}`,
-        c: `#include <stdio.h>
-
-void printBoard(int board[4][4], int n) {
-    for (int r = 0; r < n; r++) {
-        for (int c = 0; c < n; c++) {
-            printf("%d ", board[r][c]);
-        }
-        printf("\\n");
-    }
-    printf("\\n");
-}
-
-int isSafe(int board[4][4], int row, int col, int n) {
-    for (int r = 0; r < row; r++)
-        if (board[r][col] == 1) return 0;
-
-    for (int r = row - 1, c = col - 1; r >= 0 && c >= 0; r--, c--)
-        if (board[r][c] == 1) return 0;
-
-    for (int r = row - 1, c = col + 1; r >= 0 && c < n; r--, c++)
-        if (board[r][c] == 1) return 0;
-
-    return 1;
-}
-
-void solve(int board[4][4], int row, int n) {
-    if (row == n) {
-        printBoard(board, n);
-        return;
-    }
-
-    for (int col = 0; col < n; col++) {
-        if (!isSafe(board, row, col, n)) continue;
-        board[row][col] = 1;
-        solve(board, row + 1, n);
-        board[row][col] = 0;
-    }
-}
-
-int main() {
-    int n = 4;
-    int board[4][4] = {0};
-    solve(board, 0, n);
-    return 0;
-}`,
-        "c#": `using System;
-using System.Collections.Generic;
-
-class Program {
-    static List<int[][]> res = new List<int[][]>();
-
-    static bool IsSafe(int[][] board, int row, int col) {
-        for (int r = 0; r < row; r++)
-            if (board[r][col] == 1) return false;
-
-        for (int r = row - 1, c = col - 1; r >= 0 && c >= 0; r--, c--)
-            if (board[r][c] == 1) return false;
-
-        for (int r = row - 1, c = col + 1; r >= 0 && c < board.Length; r--, c++)
-            if (board[r][c] == 1) return false;
-
-        return true;
-    }
-
-    static void Solve(int[][] board, int row) {
-        if (row == board.Length) {
-            int[][] copy = new int[board.Length][];
-            for (int i = 0; i < board.Length; i++) {
-                copy[i] = new int[board.Length];
-                Array.Copy(board[i], copy[i], board.Length);
-            }
-            res.Add(copy);
-            return;
-        }
-
-        for (int col = 0; col < board.Length; col++) {
-            if (!IsSafe(board, row, col)) continue;
-            board[row][col] = 1;
-            Solve(board, row + 1);
-            board[row][col] = 0;
-        }
-    }
-
-    static void Main() {
-        int n = 4;
-        int[][] board = new int[n][];
-        for (int i = 0; i < n; i++) board[i] = new int[n];
-        Solve(board, 0);
-
-        foreach (var solution in res) {
-            foreach (var row in solution) {
-                Console.WriteLine(string.Join(" ", row));
-            }
-            Console.WriteLine();
-        }
-    }
-}`,
-        swift: `var res = [[[Int]]]()
-
-func isSafe(_ board: [[Int]], _ row: Int, _ col: Int) -> Bool {
-    let n = board.count
-    for r in 0..<row {
-        if board[r][col] == 1 { return false }
-    }
-    
-    var r = row - 1, c = col - 1
-    while r >= 0 && c >= 0 {
-        if board[r][c] == 1 { return false }
-        r -= 1; c -= 1
-    }
-    
-    r = row - 1; c = col + 1
-    while r >= 0 && c < n {
-        if board[r][c] == 1 { return false }
-        r -= 1; c += 1
-    }
-    return true
-}
-
-func solve(_ board: inout [[Int]], _ row: Int) {
-    let n = board.count
-    if row == n {
-        res.append(board)
-        return
-    }
-
-    for col in 0..<n {
-        if !isSafe(board, row, col) { continue }
-        board[row][col] = 1
-        solve(&board, row + 1)
-        board[row][col] = 0
-    }
-}
-
-let n = 4
-var board = Array(repeating: Array(repeating: 0, count: n), count: n)
-solve(&board, 0)
-
-for solution in res {
-    for row in solution {
-        print(row.map { String($0) }.joined(separator: " "))
-    }
-    print()
-}`,
-        kotlin: `val res = mutableListOf<Array<IntArray>>()
-
-fun isSafe(board: Array<IntArray>, row: Int, col: Int): Boolean {
-    val n = board.size
-    for (r in 0 until row) {
-        if (board[r][col] == 1) return false
-    }
-    
-    var r = row - 1
-    var c = col - 1
-    while (r >= 0 && c >= 0) {
-        if (board[r][c] == 1) return false
-        r--; c--
-    }
-    
-    r = row - 1
-    c = col + 1
-    while (r >= 0 && c < n) {
-        if (board[r][c] == 1) return false
-        r--; c++
-    }
-    return true
-}
-
-fun solve(board: Array<IntArray>, row: Int) {
-    val n = board.size
-    if (row == n) {
-        res.add(Array(n) { i -> board[i].clone() })
-        return
-    }
-
-    for (col in 0 until n) {
-        if (!isSafe(board, row, col)) continue
-        board[row][col] = 1
-        solve(board, row + 1)
-        board[row][col] = 0
-    }
-}
-
-fun main() {
-    val n = 4
-    val board = Array(n) { IntArray(n) }
-    solve(board, 0)
-
-    for (solution in res) {
-        for (row in solution) {
-            println(row.joinToString(" "))
-        }
-        println()
-    }
-}`,
-        scala: `import scala.collection.mutable.ListBuffer
-
-object Main extends App {
-    val res = ListBuffer[Array[Array[Int]]]()
-
-    def isSafe(board: Array[Array[Int]], row: Int, col: Int): Boolean = {
-        val n = board.length
-        for (r <- 0 until row) if (board(r)(col) == 1) return false
-        
-        var r = row - 1; var c = col - 1
-        while (r >= 0 && c >= 0) {
-            if (board(r)(c) == 1) return false
-            r -= 1; c -= 1
-        }
-        
-        r = row - 1; c = col + 1
-        while (r >= 0 && c < n) {
-            if (board(r)(c) == 1) return false
-            r -= 1; c += 1
-        }
-        true
-    }
-
-    def solve(board: Array[Array[Int]], row: Int): Unit = {
-        val n = board.length
-        if (row == n) {
-            res += board.map(_.clone)
-            return
-        }
-
-        for (col <- 0 until n) {
-            if (isSafe(board, row, col)) {
-                board(row)(col) = 1
-                solve(board, row + 1)
-                board(row)(col) = 0
-            }
-        }
-    }
-
-    val n = 4
-    val board = Array.fill(n, n)(0)
-    solve(board, 0)
-
-    for (solution <- res) {
-        for (row <- solution) {
-            println(row.mkString(" "))
-        }
-        println()
-    }
-}`,
-        go: `package main
-
-import "fmt"
-
-var res [][][]int
-
-func isSafe(board [][]int, row, col, n int) bool {
-    for r := 0; r < row; r++ {
-        if board[r][col] == 1 {
-            return false
-        }
-    }
-    for r, c := row-1, col-1; r >= 0 && c >= 0; r, c = r-1, c-1 {
-        if board[r][c] == 1 {
-            return false
-        }
-    }
-    for r, c := row-1, col+1; r >= 0 && c < n; r, c = r-1, c+1 {
-        if board[r][c] == 1 {
-            return false
-        }
-    }
-    return true
-}
-
-func solve(board [][]int, row, n int) {
-    if row == n {
-        copyBoard := make([][]int, n)
-        for i := 0; i < n; i++ {
-            copyBoard[i] = make([]int, n)
-            copy(copyBoard[i], board[i])
-        }
-        res = append(res, copyBoard)
-        return
-    }
-
-    for col := 0; col < n; col++ {
-        if !isSafe(board, row, col, n) {
-            continue
-        }
-        board[row][col] = 1
-        solve(board, row+1, n)
-        board[row][col] = 0
-    }
-}
-
-func main() {
-    n := 4
-    board := make([][]int, n)
-    for i := range board {
-        board[i] = make([]int, n)
-    }
-    solve(board, 0, n)
-
-    for _, solution := range res {
-        for _, row := range solution {
-            for _, cell := range row {
-                fmt.Printf("%d ", cell)
-            }
-            fmt.Println()
-        }
-        fmt.Println()
-    }
-}`,
-        rust: `fn is_safe(board: &Vec<Vec<i32>>, row: usize, col: usize, n: usize) -> bool {
-    for r in 0..row {
-        if board[r][col] == 1 { return false; }
-    }
-    
-    let mut r = row as isize - 1;
-    let mut c = col as isize - 1;
-    while r >= 0 && c >= 0 {
-        if board[r as usize][c as usize] == 1 { return false; }
-        r -= 1; c -= 1;
-    }
-    
-    let mut r = row as isize - 1;
-    let mut c = col as isize + 1;
-    while r >= 0 && c < n as isize {
-        if board[r as usize][c as usize] == 1 { return false; }
-        r -= 1; c += 1;
-    }
-    true
-}
-
-fn solve(board: &mut Vec<Vec<i32>>, row: usize, n: usize, res: &mut Vec<Vec<Vec<i32>>>) {
-    if row == n {
-        res.push(board.clone());
-        return;
-    }
-
-    for col in 0..n {
-        if !is_safe(board, row, col, n) { continue; }
-        board[row][col] = 1;
-        solve(board, row + 1, n, res);
-        board[row][col] = 0;
-    }
-}
-
-fn main() {
-    let n = 4;
-    let mut board = vec![vec![0; n]; n];
-    let mut res = Vec::new();
-    solve(&mut board, 0, n, &mut res);
-
-    for solution in res {
-        for row in solution {
-            for cell in row {
-                print!("{} ", cell);
-            }
-            println!();
-        }
-        println!();
-    }
-}`,
-      },
-    },
-
-    /* ════════════════════════════════════════════════════════════════════
-       3. SUDOKU SOLVER
-    ════════════════════════════════════════════════════════════════════ */
-    {
-      name: "Sudoku Solver",
-      href: "/algorithms/recursion/sudoku",
-      type: "Hard",
-
-      related: [
-        { name: "Subsets", href: "/algorithms/recursion/subsets" },
-        { name: "N-Queens", href: "/algorithms/recursion/n-queens" },
-        { name: "Permutations", href: "/algorithms/recursion/permutations" },
-        { name: "Combination Sum", href: "/algorithms/recursion/combination-sum" },
-      ],
-
-      about: [
-        { tag: "h1", text: "Sudoku Solver" },
-        {
-          tag: "p",
-          text: "Given a partially filled 9×9 Sudoku grid, fill in the remaining empty cells with digits 1-9 such that every row, every column, and every 3×3 sub-box contains each digit exactly once. It's solved with the exact same backtracking shape as N-Queens — try a value, recurse, undo if it leads to a dead end — but with THREE simultaneous constraints (row, column, box) instead of N-Queens' three (row, column, diagonal), and a variable number of empty cells (m) instead of a fixed n choices.",
-        },
-        {
-          tag: "p",
-          text: "The most direct implementation scans for the next empty cell, tries each digit 1-9 that doesn't violate any of the three constraints, recurses, and backtracks on failure. A significant real-world optimisation (constraint propagation / minimum-remaining-values heuristic) instead always picks the EMPTY CELL WITH THE FEWEST valid candidate digits next, which dramatically reduces the practical branching factor compared to always scanning cells in a fixed left-to-right, top-to-bottom order.",
-        },
-        { tag: "h2", text: "When to reach for it" },
-        {
-          tag: "ul",
-          items: [
-            "The literal Sudoku-solving problem, and any structurally similar constraint-satisfaction puzzle with row/column/region-style 'each value exactly once' rules",
-            "General constraint satisfaction problems (CSPs) — Sudoku is a clean, well-known instance of the broader CSP framework that also includes graph coloring, scheduling with resource constraints, and logic puzzles",
-            "As a demonstration of backtracking applied to a problem with MULTIPLE simultaneous constraints checked together (row AND column AND box), compared to N-Queens' simpler row/column/diagonal set",
-            "Teaching constraint propagation and heuristic ordering (minimum-remaining-values) as practical optimisations layered on top of the basic backtracking template",
-          ],
-        },
-        {
-          tag: "note",
-          variant: "tip",
-          text: "Using bitmasks (one integer per row, column, and box, with bit i representing 'digit i+1 is already used') instead of explicit constraint-checking loops can reduce each O(1)-amortised validity check to genuinely O(1) bitwise operations, a meaningful practical speedup for Sudoku solvers despite not changing the asymptotic worst-case bound.",
-        },
-      ],
-
-      timeComplexityCalculation: {
-        notation: "O(9^m)",
-        best: [
-          { tag: "h2", text: "Best Case — O(9^m)" },
-          {
-            tag: "p",
-            text: "The bound 9^m (where m is the number of empty cells) represents the structural size of the search tree if every cell genuinely had all 9 digits as viable candidates — pruning from row/column/box constraints reduces the ACTUAL number of candidates checked per cell in practice, but the conventional worst-case classification doesn't capture this reduction.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "Up to 9 candidate digits per empty cell, with m empty cells total: structurally bounded by 9^m",
-              "In practice, the constraint checks (especially with a well-chosen puzzle that has a unique solution) prune the vast majority of this tree almost immediately, making real-world solve times far faster than the raw bound suggests",
-            ],
-          },
-        ],
-        average: [
-          { tag: "h2", text: "Average Case — O(9^m)" },
-          {
-            tag: "p",
-            text: "This is the conventionally cited bound for the algorithm's worst-case search tree shape, though real Sudoku puzzles (which are specifically constructed to have unique or near-unique solutions) are typically solved with vastly less effort than this bound implies, due to aggressive constraint-driven pruning at nearly every cell.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "Each cell's candidate check (row + column + box membership) costs O(1) with bitmask tracking, or O(9) with naive linear scanning of each constraint group",
-              "The overall 9^m bound comes from the search tree's structural shape, not from per-node cost",
-            ],
-          },
-        ],
-        worst: [
-          { tag: "h2", text: "Worst Case — O(9^m)" },
-          {
-            tag: "p",
-            text: "No specific puzzle configuration increases the asymptotic classification beyond this bound — it represents the absolute structural ceiling of the search tree for m empty cells, with effective constraint pruning dramatically reducing the constant factor in virtually all practical cases without changing the asymptotic class.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "O(9^m) is the standard worst-case bound; a maximally adversarial (or maximally under-constrained) board with very few initially filled cells approaches this bound most closely, since fewer initial constraints mean less early pruning opportunity",
-            ],
-          },
-        ],
-      },
-
-      spaceComplexityCalculation: {
-        notation: "O(m)",
-        best: [
-          { tag: "h2", text: "Best Case Space — O(m)" },
-          {
-            tag: "p",
-            text: "The recursion depth is bounded by the number of empty cells m (one recursive call per cell being filled), and the constraint-tracking structures (whether bitmasks or sets) are bounded by the fixed board size (9 rows, 9 columns, 9 boxes), independent of m.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "Recursion stack: O(m)",
-              "Constraint tracking (bitmasks/sets for 9 rows, 9 columns, 9 boxes): O(1), since the board size is fixed at 9×9 regardless of m",
-            ],
-          },
-        ],
-        average: [
-          { tag: "h2", text: "Average Case Space — O(m)" },
-          {
-            tag: "p",
-            text: "Auxiliary space is fixed by the number of empty cells alone, since the board itself is a fixed-size 9×9 grid and the constraint-tracking overhead doesn't scale with m at all.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "O(m) recursion depth, regardless of how many candidate digits are tried per cell or how much pruning occurs",
-            ],
-          },
-        ],
-        worst: [
-          { tag: "h2", text: "Worst Case Space — O(m)" },
-          {
-            tag: "p",
-            text: "No puzzle configuration increases auxiliary space beyond the recursion depth bound of m — this holds regardless of how deep the pruned-and-abandoned branches of the search tree extend before backtracking.",
-          },
-          {
-            tag: "ul",
-            items: [
-              "O(m) auxiliary space, identical across all cases — the fixed 9×9 board size keeps the constraint-tracking overhead constant regardless of puzzle difficulty",
-            ],
-          },
-        ],
-      },
-
-      pseudoCodeandStepexplanation: [
-        { tag: "h1", text: "Pseudocode & Step-by-Step Explanation" },
-        {
-          tag: "code",
-          language: "text",
-          text: `function solveSudoku(board):
-    emptyCell ← findNextEmptyCell(board)
-    if emptyCell is null:
-        return true                          // no empty cells left — solved
-
-    (row, col) ← emptyCell
-
-    for digit from 1 to 9:
-        if isValid(board, row, col, digit):
-            board[row][col] ← digit          // make the choice
-
-            if solveSudoku(board):
-                return true                  // propagate success upward
-
-            board[row][col] ← EMPTY           // undo: this digit didn't lead to a solution
-
-    return false                              // no digit worked — trigger backtrack in caller
-
-function isValid(board, row, col, digit):
-    for i from 0 to 8:
-        if board[row][i] == digit: return false       // row conflict
-        if board[i][col] == digit: return false       // column conflict
-
-    boxRow ← (row / 3) * 3; boxCol ← (col / 3) * 3
-    for r from boxRow to boxRow + 2:
-        for c from boxCol to boxCol + 2:
-            if board[r][c] == digit: return false      // box conflict
-
-    return true`,
-        },
-        { tag: "h2", text: "Step-by-step reasoning" },
-        {
-          tag: "ol",
-          items: [
-            "Find the next empty cell. If there are none left, the board is completely and validly filled — return success immediately, propagating it back up through every pending recursive call.",
-            "For the found empty cell, try each digit 1 through 9 as a candidate.",
-            "Before committing a candidate, check all three constraints simultaneously: does this digit already appear in the same row, the same column, or the same 3×3 box? If any check fails, skip this digit.",
-            "If valid, place the digit and recurse to solve the rest of the board with this cell now filled.",
-            "If the recursive call returns success, propagate that success immediately back up — no further digits need to be tried for this cell, and no further backtracking is needed at this level.",
-            "If the recursive call returns failure (this digit led to an unsolvable dead end somewhere deeper), undo the placement (reset the cell to empty) and try the next candidate digit.",
-            "If every digit 1-9 has been tried for this cell and all failed, return failure — this signals the CALLER (the cell that was filled one step earlier) that ITS choice was wrong, triggering backtracking one level further up.",
-          ],
-        },
-        { tag: "h2", text: "Why it's correct" },
-        {
-          tag: "p",
-          text: "The isValid check directly and completely enforces all three Sudoku constraints for the candidate cell against every already-filled cell in its row, column, and box — so any digit that passes this check is guaranteed not to immediately violate the puzzle's rules. The recursive structure ensures that a digit is only considered 'successful' if EVERY remaining empty cell can also be validly filled given this choice (since success only propagates upward when the deepest recursive call — corresponding to the last empty cell — itself succeeds), correctly capturing the requirement that a valid Sudoku solution must satisfy ALL constraints simultaneously across the ENTIRE board, not just locally. The undo-on-failure step correctly ensures that a dead-end branch's placement doesn't incorrectly persist and affect the validity checks of subsequent candidate digits tried for the same cell, or for cells explored after backtracking to an earlier level.",
-        },
-      ],
-      codes: {
-        "c++": `#include <iostream>
-#include <vector>
-using namespace std;
-
-int rowMask[9] = {0};
-int colMask[9] = {0};
-int boxMask[9] = {0};
-
-vector<int> emptyRows;
-vector<int> emptyCols;
-
-bool solve(vector<vector<int>>& board, int idx) {
-    if (idx == emptyRows.size()) return true;
-
-    int r = emptyRows[idx];
-    int c = emptyCols[idx];
-    int box = (r / 3) * 3 + (c / 3);
-
-    for (int num = 1; num <= 9; num++) {
-        int mask = 1 << num;
-        if (!(rowMask[r] & mask) && !(colMask[c] & mask) && !(boxMask[box] & mask)) {
-            board[r][c] = num;
-            rowMask[r] |= mask;
-            colMask[c] |= mask;
-            boxMask[box] |= mask;
-
-            if (solve(board, idx + 1)) return true;
-
-            board[r][c] = 0;
-            rowMask[r] &= ~mask;
-            colMask[c] &= ~mask;
-            boxMask[box] &= ~mask;
-        }
-    }
-    return false;
-}
-
-int main() {
-    vector<vector<int>> board = {
-        {5,3,0,0,7,0,0,0,0}, {6,0,0,1,9,5,0,0,0}, {0,9,8,0,0,0,0,6,0},
-        {8,0,0,0,6,0,0,0,3}, {4,0,0,8,0,3,0,0,1}, {7,0,0,0,2,0,0,0,6},
-        {0,6,0,0,0,0,2,8,0}, {0,0,0,4,1,9,0,0,5}, {0,0,0,0,8,0,0,7,9}
-    };
-
-    for (int r = 0; r < 9; r++) {
-        for (int c = 0; c < 9; c++) {
-            if (board[r][c] != 0) {
-                int num = board[r][c];
-                int box = (r / 3) * 3 + (c / 3);
-                int mask = 1 << num;
-                rowMask[r] |= mask;
-                colMask[c] |= mask;
-                boxMask[box] |= mask;
-            } else {
-                emptyRows.push_back(r);
-                emptyCols.push_back(c);
-            }
-        }
-    }
-
-    solve(board, 0);
-
-    for (auto row : board) {
-        for (int cell : row) cout << cell << " ";
-        cout << endl;
-    }
-    return 0;
-}`,
-        python: `row_mask = [0]*9
-col_mask = [0]*9
-box_mask = [0]*9
-empty_cells = []
-
-def solve(board, idx):
-    if idx == len(empty_cells): return True
-    
-    r, c = empty_cells[idx]
-    box = (r // 3) * 3 + (c // 3)
-    
-    for num in range(1, 10):
-        mask = 1 << num
-        if not (row_mask[r] & mask) and not (col_mask[c] & mask) and not (box_mask[box] & mask):
-            board[r][c] = num
-            row_mask[r] |= mask
-            col_mask[c] |= mask
-            box_mask[box] |= mask
-            
-            if solve(board, idx + 1): return True
-            
-            board[r][c] = 0
-            row_mask[r] &= ~mask
-            col_mask[c] &= ~mask
-            box_mask[box] &= ~mask
-    return False
-
-if __name__ == "__main__":
-    board = [
-        [5,3,0,0,7,0,0,0,0], [6,0,0,1,9,5,0,0,0], [0,9,8,0,0,0,0,6,0],
-        [8,0,0,0,6,0,0,0,3], [4,0,0,8,0,3,0,0,1], [7,0,0,0,2,0,0,0,6],
-        [0,6,0,0,0,0,2,8,0], [0,0,0,4,1,9,0,0,5], [0,0,0,0,8,0,0,7,9]
-    ]
-    
-    for r in range(9):
-        for c in range(9):
-            if board[r][c] != 0:
-                num = board[r][c]
-                box = (r // 3) * 3 + (c // 3)
-                mask = 1 << num
-                row_mask[r] |= mask
-                col_mask[c] |= mask
-                box_mask[box] |= mask
-            else:
-                empty_cells.append((r, c))
-                
-    solve(board, 0)
-    for row in board:
-        print(" ".join(map(str, row)))`,
-        java: `import java.util.ArrayList;
-import java.util.List;
-
-public class Main {
-    static int[] rowMask = new int[9];
-    static int[] colMask = new int[9];
-    static int[] boxMask = new int[9];
-    static List<Integer> emptyRows = new ArrayList<>();
-    static List<Integer> emptyCols = new ArrayList<>();
-
-    static boolean solve(int[][] board, int idx) {
-        if (idx == emptyRows.size()) return true;
-
-        int r = emptyRows.get(idx);
-        int c = emptyCols.get(idx);
-        int box = (r / 3) * 3 + (c / 3);
-
-        for (int num = 1; num <= 9; num++) {
-            int mask = 1 << num;
-            if ((rowMask[r] & mask) == 0 && (colMask[c] & mask) == 0 && (boxMask[box] & mask) == 0) {
-                board[r][c] = num;
-                rowMask[r] |= mask;
-                colMask[c] |= mask;
-                boxMask[box] |= mask;
-
-                if (solve(board, idx + 1)) return true;
-
-                board[r][c] = 0;
-                rowMask[r] &= ~mask;
-                colMask[c] &= ~mask;
-                boxMask[box] &= ~mask;
-            }
-        }
-        return false;
-    }
-
-    public static void main(String[] args) {
-        int[][] board = {
-            {5,3,0,0,7,0,0,0,0}, {6,0,0,1,9,5,0,0,0}, {0,9,8,0,0,0,0,6,0},
-            {8,0,0,0,6,0,0,0,3}, {4,0,0,8,0,3,0,0,1}, {7,0,0,0,2,0,0,0,6},
-            {0,6,0,0,0,0,2,8,0}, {0,0,0,4,1,9,0,0,5}, {0,0,0,0,8,0,0,7,9}
-        };
-
-        for (int r = 0; r < 9; r++) {
-            for (int c = 0; c < 9; c++) {
-                if (board[r][c] != 0) {
-                    int mask = 1 << board[r][c];
-                    rowMask[r] |= mask;
-                    colMask[c] |= mask;
-                    boxMask[(r / 3) * 3 + (c / 3)] |= mask;
-                } else {
-                    emptyRows.add(r);
-                    emptyCols.add(c);
-                }
-            }
-        }
-
-        solve(board, 0);
-
-        for (int[] row : board) {
-            for (int cell : row) System.out.print(cell + " ");
-            System.out.println();
-        }
-    }
-}`,
-        js: `const rowMask = new Int32Array(9);
-const colMask = new Int32Array(9);
-const boxMask = new Int32Array(9);
-const emptyCells = [];
-
-function solve(board, idx) {
-    if (idx === emptyCells.length) return true;
-
-    const [r, c] = emptyCells[idx];
-    const box = Math.floor(r / 3) * 3 + Math.floor(c / 3);
-
-    for (let num = 1; num <= 9; num++) {
-        const mask = 1 << num;
-        if (!(rowMask[r] & mask) && !(colMask[c] & mask) && !(boxMask[box] & mask)) {
-            board[r][c] = num;
-            rowMask[r] |= mask;
-            colMask[c] |= mask;
-            boxMask[box] |= mask;
-
-            if (solve(board, idx + 1)) return true;
-
-            board[r][c] = 0;
-            rowMask[r] &= ~mask;
-            colMask[c] &= ~mask;
-            boxMask[box] &= ~mask;
-        }
-    }
-    return false;
-}
-
-const board = [
-    [5,3,0,0,7,0,0,0,0], [6,0,0,1,9,5,0,0,0], [0,9,8,0,0,0,0,6,0],
-    [8,0,0,0,6,0,0,0,3], [4,0,0,8,0,3,0,0,1], [7,0,0,0,2,0,0,0,6],
-    [0,6,0,0,0,0,2,8,0], [0,0,0,4,1,9,0,0,5], [0,0,0,0,8,0,0,7,9]
-];
-
-for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
-        if (board[r][c] !== 0) {
-            const mask = 1 << board[r][c];
-            rowMask[r] |= mask;
-            colMask[c] |= mask;
-            boxMask[Math.floor(r / 3) * 3 + Math.floor(c / 3)] |= mask;
-        } else {
-            emptyCells.push([r, c]);
-        }
-    }
-}
-
-solve(board, 0);
-board.forEach(row => console.log(row.join(" ")));`,
-        c: `#include <stdio.h>
-
-int rowMask[9] = {0};
-int colMask[9] = {0};
-int boxMask[9] = {0};
-
-int emptyRows[81];
-int emptyCols[81];
-int emptyCount = 0;
-
-int solve(int board[9][9], int idx) {
-    if (idx == emptyCount) return 1;
-
-    int r = emptyRows[idx];
-    int c = emptyCols[idx];
-    int box = (r / 3) * 3 + (c / 3);
-
-    for (int num = 1; num <= 9; num++) {
-        int mask = 1 << num;
-        if (!(rowMask[r] & mask) && !(colMask[c] & mask) && !(boxMask[box] & mask)) {
-            board[r][c] = num;
-            rowMask[r] |= mask;
-            colMask[c] |= mask;
-            boxMask[box] |= mask;
-
-            if (solve(board, idx + 1)) return 1;
-
-            board[r][c] = 0;
-            rowMask[r] &= ~mask;
-            colMask[c] &= ~mask;
-            boxMask[box] &= ~mask;
-        }
-    }
-    return 0;
-}
-
-int main() {
-    int board[9][9] = {
-        {5,3,0,0,7,0,0,0,0}, {6,0,0,1,9,5,0,0,0}, {0,9,8,0,0,0,0,6,0},
-        {8,0,0,0,6,0,0,0,3}, {4,0,0,8,0,3,0,0,1}, {7,0,0,0,2,0,0,0,6},
-        {0,6,0,0,0,0,2,8,0}, {0,0,0,4,1,9,0,0,5}, {0,0,0,0,8,0,0,7,9}
-    };
-
-    for (int r = 0; r < 9; r++) {
-        for (int c = 0; c < 9; c++) {
-            if (board[r][c] != 0) {
-                int mask = 1 << board[r][c];
-                rowMask[r] |= mask;
-                colMask[c] |= mask;
-                boxMask[(r / 3) * 3 + (c / 3)] |= mask;
-            } else {
-                emptyRows[emptyCount] = r;
-                emptyCols[emptyCount] = c;
-                emptyCount++;
-            }
-        }
-    }
-
-    solve(board, 0);
-
-    for (int r = 0; r < 9; r++) {
-        for (int c = 0; c < 9; c++) {
-            printf("%d ", board[r][c]);
-        }
-        printf("\\n");
-    }
-    return 0;
-}`,
-        "c#": `using System;
-using System.Collections.Generic;
-
-class Program {
-    static int[] rowMask = new int[9];
-    static int[] colMask = new int[9];
-    static int[] boxMask = new int[9];
-    static List<int> emptyRows = new List<int>();
-    static List<int> emptyCols = new List<int>();
-
-    static bool Solve(int[][] board, int idx) {
-        if (idx == emptyRows.Count) return true;
-
-        int r = emptyRows[idx];
-        int c = emptyCols[idx];
-        int box = (r / 3) * 3 + (c / 3);
-
-        for (int num = 1; num <= 9; num++) {
-            int mask = 1 << num;
-            if ((rowMask[r] & mask) == 0 && (colMask[c] & mask) == 0 && (boxMask[box] & mask) == 0) {
-                board[r][c] = num;
-                rowMask[r] |= mask;
-                colMask[c] |= mask;
-                boxMask[box] |= mask;
-
-                if (Solve(board, idx + 1)) return true;
-
-                board[r][c] = 0;
-                rowMask[r] &= ~mask;
-                colMask[c] &= ~mask;
-                boxMask[box] &= ~mask;
-            }
-        }
-        return false;
-    }
-
-    static void Main() {
-        int[][] board = new int[][] {
-            new int[] {5,3,0,0,7,0,0,0,0}, new int[] {6,0,0,1,9,5,0,0,0}, new int[] {0,9,8,0,0,0,0,6,0},
-            new int[] {8,0,0,0,6,0,0,0,3}, new int[] {4,0,0,8,0,3,0,0,1}, new int[] {7,0,0,0,2,0,0,0,6},
-            new int[] {0,6,0,0,0,0,2,8,0}, new int[] {0,0,0,4,1,9,0,0,5}, new int[] {0,0,0,0,8,0,0,7,9}
-        };
-
-        for (int r = 0; r < 9; r++) {
-            for (int c = 0; c < 9; c++) {
-                if (board[r][c] != 0) {
-                    int mask = 1 << board[r][c];
-                    rowMask[r] |= mask;
-                    colMask[c] |= mask;
-                    boxMask[(r / 3) * 3 + (c / 3)] |= mask;
-                } else {
-                    emptyRows.Add(r);
-                    emptyCols.Add(c);
-                }
-            }
-        }
-
-        Solve(board, 0);
-
-        foreach (var row in board) {
-            Console.WriteLine(string.Join(" ", row));
-        }
-    }
-}`,
-        swift: `var rowMask = Array(repeating: 0, count: 9)
-var colMask = Array(repeating: 0, count: 9)
-var boxMask = Array(repeating: 0, count: 9)
-var emptyCells = [(Int, Int)]()
-
-func solve(_ board: inout [[Int]], _ idx: Int) -> Bool {
-    if idx == emptyCells.count { return true }
-
-    let r = emptyCells[idx].0
-    let c = emptyCells[idx].1
-    let box = (r / 3) * 3 + (c / 3)
-
-    for num in 1...9 {
-        let mask = 1 << num
-        if (rowMask[r] & mask) == 0 && (colMask[c] & mask) == 0 && (boxMask[box] & mask) == 0 {
-            board[r][c] = num
-            rowMask[r] |= mask
-            colMask[c] |= mask
-            boxMask[box] |= mask
-
-            if solve(&board, idx + 1) { return true }
-
-            board[r][c] = 0
-            rowMask[r] &= ~mask
-            colMask[c] &= ~mask
-            boxMask[box] &= ~mask
-        }
-    }
-    return false
-}
-
-var board = [
-    [5,3,0,0,7,0,0,0,0], [6,0,0,1,9,5,0,0,0], [0,9,8,0,0,0,0,6,0],
-    [8,0,0,0,6,0,0,0,3], [4,0,0,8,0,3,0,0,1], [7,0,0,0,2,0,0,0,6],
-    [0,6,0,0,0,0,2,8,0], [0,0,0,4,1,9,0,0,5], [0,0,0,0,8,0,0,7,9]
-]
-
-for r in 0..<9 {
-    for c in 0..<9 {
-        if board[r][c] != 0 {
-            let mask = 1 << board[r][c]
-            rowMask[r] |= mask
-            colMask[c] |= mask
-            boxMask[(r / 3) * 3 + (c / 3)] |= mask
-        } else {
-            emptyCells.append((r, c))
-        }
-    }
-}
-
-_ = solve(&board, 0)
-for row in board {
-    print(row.map { String($0) }.joined(separator: " "))
-}`,
-        kotlin: `val rowMask = IntArray(9)
-val colMask = IntArray(9)
-val boxMask = IntArray(9)
-val emptyRows = mutableListOf<Int>()
-val emptyCols = mutableListOf<Int>()
-
-fun solve(board: Array<IntArray>, idx: Int): Boolean {
-    if (idx == emptyRows.size) return true
-
-    val r = emptyRows[idx]
-    val c = emptyCols[idx]
-    val box = (r / 3) * 3 + (c / 3)
-
-    for (num in 1..9) {
-        val mask = 1 shl num
-        if ((rowMask[r] and mask) == 0 && (colMask[c] and mask) == 0 && (boxMask[box] and mask) == 0) {
-            board[r][c] = num
-            rowMask[r] = rowMask[r] or mask
-            colMask[c] = colMask[c] or mask
-            boxMask[box] = boxMask[box] or mask
-
-            if (solve(board, idx + 1)) return true
-
-            board[r][c] = 0
-            rowMask[r] = rowMask[r] and mask.inv()
-            colMask[c] = colMask[c] and mask.inv()
-            boxMask[box] = boxMask[box] and mask.inv()
-        }
-    }
-    return false
-}
-
-fun main() {
-    val board = arrayOf(
-        intArrayOf(5,3,0,0,7,0,0,0,0), intArrayOf(6,0,0,1,9,5,0,0,0), intArrayOf(0,9,8,0,0,0,0,6,0),
-        intArrayOf(8,0,0,0,6,0,0,0,3), intArrayOf(4,0,0,8,0,3,0,0,1), intArrayOf(7,0,0,0,2,0,0,0,6),
-        intArrayOf(0,6,0,0,0,0,2,8,0), intArrayOf(0,0,0,4,1,9,0,0,5), intArrayOf(0,0,0,0,8,0,0,7,9)
-    )
-
-    for (r in 0..8) {
-        for (c in 0..8) {
-            if (board[r][c] != 0) {
-                val mask = 1 shl board[r][c]
-                rowMask[r] = rowMask[r] or mask
-                colMask[c] = colMask[c] or mask
-                boxMask[(r / 3) * 3 + (c / 3)] = boxMask[(r / 3) * 3 + (c / 3)] or mask
-            } else {
-                emptyRows.add(r)
-                emptyCols.add(c)
-            }
-        }
-    }
-
-    solve(board, 0)
-    for (row in board) {
-        println(row.joinToString(" "))
-    }
-}`,
-        scala: `object Main extends App {
-    val rowMask = Array.fill(9)(0)
-    val colMask = Array.fill(9)(0)
-    val boxMask = Array.fill(9)(0)
-    val emptyCells = scala.collection.mutable.ArrayBuffer[(Int, Int)]()
-
-    def solve(board: Array[Array[Int]], idx: Int): Boolean = {
-        if (idx == emptyCells.length) return true
-
-        val (r, c) = emptyCells(idx)
-        val box = (r / 3) * 3 + (c / 3)
-
-        for (num <- 1 to 9) {
-            val mask = 1 << num
-            if ((rowMask(r) & mask) == 0 && (colMask(c) & mask) == 0 && (boxMask(box) & mask) == 0) {
-                board(r)(c) = num
-                rowMask(r) |= mask
-                colMask(c) |= mask
-                boxMask(box) |= mask
-
-                if (solve(board, idx + 1)) return true
-
-                board(r)(c) = 0
-                rowMask(r) &= ~mask
-                colMask(c) &= ~mask
-                boxMask(box) &= ~mask
-            }
-        }
-        false
-    }
-
-    val board = Array(
-        Array(5,3,0,0,7,0,0,0,0), Array(6,0,0,1,9,5,0,0,0), Array(0,9,8,0,0,0,0,6,0),
-        Array(8,0,0,0,6,0,0,0,3), Array(4,0,0,8,0,3,0,0,1), Array(7,0,0,0,2,0,0,0,6),
-        Array(0,6,0,0,0,0,2,8,0), Array(0,0,0,4,1,9,0,0,5), Array(0,0,0,0,8,0,0,7,9)
-    )
-
-    for (r <- 0 until 9; c <- 0 until 9) {
-        if (board(r)(c) != 0) {
-            val mask = 1 << board(r)(c)
-            rowMask(r) |= mask
-            colMask(c) |= mask
-            boxMask((r / 3) * 3 + (c / 3)) |= mask
-        } else {
-            emptyCells.append((r, c))
-        }
-    }
-
-    solve(board, 0)
-    board.foreach(r => println(r.mkString(" ")))
-}`,
-        go: `package main
-
-import "fmt"
-
-var rowMask, colMask, boxMask [9]int
-var emptyCells [][2]int
-
-func solve(board [][]int, idx int) bool {
-    if idx == len(emptyCells) {
-        return true
-    }
-
-    r, c := emptyCells[idx][0], emptyCells[idx][1]
-    box := (r/3)*3 + (c / 3)
-
-    for num := 1; num <= 9; num++ {
-        mask := 1 << num
-        if rowMask[r]&mask == 0 && colMask[c]&mask == 0 && boxMask[box]&mask == 0 {
-            board[r][c] = num
-            rowMask[r] |= mask
-            colMask[c] |= mask
-            boxMask[box] |= mask
-
-            if solve(board, idx+1) {
-                return true
-            }
-
-            board[r][c] = 0
-            rowMask[r] &= ^mask
-            colMask[c] &= ^mask
-            boxMask[box] &= ^mask
-        }
-    }
-    return false
-}
-
-func main() {
-    board := [][]int{
-        {5, 3, 0, 0, 7, 0, 0, 0, 0}, {6, 0, 0, 1, 9, 5, 0, 0, 0}, {0, 9, 8, 0, 0, 0, 0, 6, 0},
-        {8, 0, 0, 0, 6, 0, 0, 0, 3}, {4, 0, 0, 8, 0, 3, 0, 0, 1}, {7, 0, 0, 0, 2, 0, 0, 0, 6},
-        {0, 6, 0, 0, 0, 0, 2, 8, 0}, {0, 0, 0, 4, 1, 9, 0, 0, 5}, {0, 0, 0, 0, 8, 0, 0, 7, 9},
-    }
-
-    for r := 0; r < 9; r++ {
-        for c := 0; c < 9; c++ {
-            if board[r][c] != 0 {
-                mask := 1 << board[r][c]
-                rowMask[r] |= mask
-                colMask[c] |= mask
-                boxMask[(r/3)*3+(c/3)] |= mask
-            } else {
-                emptyCells = append(emptyCells, [2]int{r, c})
-            }
-        }
-    }
-
-    solve(board, 0)
-    for _, row := range board {
-        for _, val := range row {
-            fmt.Printf("%d ", val)
-        }
-        fmt.Println()
-    }
-}`,
-        rust: `fn solve(
-    board: &mut Vec<Vec<i32>>,
-    idx: usize,
-    empty_cells: &Vec<(usize, usize)>,
-    row_mask: &mut [i32; 9],
-    col_mask: &mut [i32; 9],
-    box_mask: &mut [i32; 9]
-) -> bool {
-    if idx == empty_cells.len() { return true; }
-
-    let (r, c) = empty_cells[idx];
-    let bx = (r / 3) * 3 + (c / 3);
-
-    for num in 1..=9 {
-        let mask = 1 << num;
-        if (row_mask[r] & mask) == 0 && (col_mask[c] & mask) == 0 && (box_mask[bx] & mask) == 0 {
-            board[r][c] = num;
-            row_mask[r] |= mask;
-            col_mask[c] |= mask;
-            box_mask[bx] |= mask;
-
-            if solve(board, idx + 1, empty_cells, row_mask, col_mask, box_mask) {
-                return true;
-            }
-
-            board[r][c] = 0;
-            row_mask[r] &= !mask;
-            col_mask[c] &= !mask;
-            box_mask[bx] &= !mask;
-        }
-    }
-    false
-}
-
-fn main() {
-    let mut board = vec![
-        vec![5,3,0,0,7,0,0,0,0], vec![6,0,0,1,9,5,0,0,0], vec![0,9,8,0,0,0,0,6,0],
-        vec![8,0,0,0,6,0,0,0,3], vec![4,0,0,8,0,3,0,0,1], vec![7,0,0,0,2,0,0,0,6],
-        vec![0,6,0,0,0,0,2,8,0], vec![0,0,0,4,1,9,0,0,5], vec![0,0,0,0,8,0,0,7,9]
-    ];
-
-    let mut row_mask = [0; 9];
-    let mut col_mask = [0; 9];
-    let mut box_mask = [0; 9];
-    let mut empty_cells = Vec::new();
-
-    for r in 0..9 {
-        for c in 0..9 {
-            if board[r][c] != 0 {
-                let mask = 1 << board[r][c];
-                row_mask[r] |= mask;
-                col_mask[c] |= mask;
-                box_mask[(r / 3) * 3 + (c / 3)] |= mask;
-            } else {
-                empty_cells.push((r, c));
-            }
-        }
-    }
-
-    solve(&mut board, 0, &empty_cells, &mut row_mask, &mut col_mask, &mut box_mask);
-
-    for row in board {
-        for cell in row {
-            print!("{} ", cell);
-        }
-        println!();
-    }
-}`,
-      },
-    },
-
-    /* ════════════════════════════════════════════════════════════════════
-       4. PERMUTATIONS
-    ════════════════════════════════════════════════════════════════════ */
     {
       name: "Permutations",
       href: "/algorithms/recursion/permutations",
       type: "Medium",
-
       related: [
-        { name: "Subsets", href: "/algorithms/recursion/subsets" },
-        { name: "N-Queens", href: "/algorithms/recursion/n-queens" },
-        { name: "Sudoku Solver", href: "/algorithms/recursion/sudoku" },
-        { name: "Combination Sum", href: "/algorithms/recursion/combination-sum" },
+        {
+          name: "Subsets",
+          href: "/algorithms/recursion/subsets",
+        },
+        {
+          name: "Combination Sum",
+          href: "/algorithms/recursion/combination-sum",
+        },
+        {
+          name: "N-Queens",
+          href: "/algorithms/recursion/n-queens",
+        },
+        {
+          name: "Travelling Salesperson",
+          href: "/algorithms/dynamic_programming/tsp",
+        },
       ],
-
       about: [
-        { tag: "h1", text: "Permutations" },
+        {
+          tag: "h1",
+          text: "Permutations",
+        },
         {
           tag: "p",
           text: "Given a collection of n distinct elements, generate every possible ordering (permutation) of them. There are exactly n! distinct permutations of n distinct elements (n choices for the first position, n−1 remaining choices for the second, and so on down to 1 choice for the last position), and backtracking generates each one by building an ordering incrementally, choosing one new 'next element' at a time from whatever hasn't been used yet.",
@@ -2149,7 +309,10 @@ fn main() {
           tag: "p",
           text: "Unlike Subsets (where the 'start index' trick prevents revisiting elements out of order), Permutations genuinely needs every element to be triable at every position, just excluding elements ALREADY USED in the current partial ordering — this is typically tracked with an explicit 'used' boolean array or set, checked and updated at every recursive step.",
         },
-        { tag: "h2", text: "When to reach for it" },
+        {
+          tag: "h2",
+          text: "When to reach for it",
+        },
         {
           tag: "ul",
           items: [
@@ -2165,11 +328,13 @@ fn main() {
           text: "If the input contains DUPLICATE elements and the problem asks for UNIQUE permutations only, an extra pruning rule is needed: when iterating candidates at a given recursive level, skip a duplicate value if its identical predecessor in the candidate list was NOT used in this branch — otherwise the same permutation gets generated multiple times redundantly.",
         },
       ],
-
       timeComplexityCalculation: {
         notation: "O(n · n!)",
         best: [
-          { tag: "h2", text: "Best Case — O(n · n!)" },
+          {
+            tag: "h2",
+            text: "Best Case — O(n · n!)",
+          },
           {
             tag: "p",
             text: "Every permutation of n distinct elements must be generated, and there are exactly n! of them regardless of the specific element values — there's no pruning opportunity (unlike N-Queens or Sudoku), since every ordering of distinct elements is a valid permutation.",
@@ -2183,7 +348,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case — O(n · n!)" },
+          {
+            tag: "h2",
+            text: "Average Case — O(n · n!)",
+          },
           {
             tag: "p",
             text: "The recursion tree's shape and size is fixed entirely by n (it has exactly n! leaves, by the standard factorial-counting argument for permutations), regardless of the actual element values, since there's no pruning condition that could vary by input.",
@@ -2196,7 +364,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case — O(n · n!)" },
+          {
+            tag: "h2",
+            text: "Worst Case — O(n · n!)",
+          },
           {
             tag: "p",
             text: "No input changes the size of the search tree — it's always exactly n! leaves for n distinct elements, since (unlike N-Queens or Sudoku) there's no constraint that could prune any branch early; every partial ordering of distinct, not-yet-used elements is always extendable to a valid full permutation.",
@@ -2210,11 +381,13 @@ fn main() {
           },
         ],
       },
-
       spaceComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Best Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "The recursion depth is always exactly n (one recursive call per position being filled in the permutation), and the 'used' tracking array/set and the working permutation array are each bounded by n elements.",
@@ -2229,7 +402,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "Auxiliary space (separate from the unavoidable O(n · n!) needed to STORE the full output) is fixed by n alone, since recursion depth and tracking-structure size don't depend on which specific permutation is currently being explored.",
@@ -2242,7 +418,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "No input increases the auxiliary space beyond the fixed n-deep recursion and n-sized tracking structures — this holds regardless of how many total permutations are eventually generated.",
@@ -2255,37 +434,20 @@ fn main() {
           },
         ],
       },
-
       pseudoCodeandStepexplanation: [
-        { tag: "h1", text: "Pseudocode & Step-by-Step Explanation" },
+        {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
         {
           tag: "code",
           language: "text",
-          text: `function permute(nums):
-    result ← empty list
-    current ← empty list
-    used ← array of length(nums), all false
-
-    function backtrack():
-        if length(current) == length(nums):
-            result.append(copy of current)
-            return
-
-        for i from 0 to length(nums) − 1:
-            if used[i]: continue                // skip already-used elements
-
-            used[i] ← true
-            current.append(nums[i])              // choose
-
-            backtrack()
-
-            current.removeLast()                 // un-choose
-            used[i] ← false
-
-    backtrack()
-    return result`,
+          text: "function permute(nums):\n    result ← empty list\n    current ← empty list\n    used ← array of length(nums), all false\n\n    function backtrack():\n        if length(current) == length(nums):\n            result.append(copy of current)\n            return\n\n        for i from 0 to length(nums) − 1:\n            if used[i]: continue                // skip already-used elements\n\n            used[i] ← true\n            current.append(nums[i])              // choose\n\n            backtrack()\n\n            current.removeLast()                 // un-choose\n            used[i] ← false\n\n    backtrack()\n    return result",
         },
-        { tag: "h2", text: "Step-by-step reasoning" },
+        {
+          tag: "h2",
+          text: "Step-by-step reasoning",
+        },
         {
           tag: "ol",
           items: [
@@ -2296,348 +458,61 @@ fn main() {
             "Because every element is tried at every position (subject only to the 'not currently used' restriction, not any fixed starting index like Subsets uses), every possible ORDERING is reachable, not just every combination.",
           ],
         },
-        { tag: "h2", text: "Why it's correct" },
+        {
+          tag: "h2",
+          text: "Why it's correct",
+        },
         {
           tag: "p",
           text: "Every permutation corresponds to exactly one root-to-leaf path through the recursion tree, where the path's sequence of choices directly determines the resulting ordering. Since at every recursive level the algorithm tries EVERY currently-unused element (not restricted by any starting index or ordering constraint, unlike Subsets), every possible sequencing of the n elements is reachable as some path through the tree — and the 'used' array correctly ensures no element appears twice within a single permutation, since an element marked used is excluded from consideration until it's explicitly un-marked during backtracking. The choose-recurse-undo pattern correctly restores the used array and current list to their exact prior state before exploring each sibling branch, guaranteeing no cross-contamination between independent permutation candidates.",
         },
       ],
       codes: {
-        "c++": `#include <iostream>
-#include <vector>
-#include <algorithm>
-using namespace std;
-
-vector<vector<int>> res;
-
-void generatePermutations(vector<int>& nums, int curr) {
-    if (curr == nums.size()) {
-        res.push_back(nums);
-        return;
-    }
-    for (int i = curr; i < nums.size(); i++) {
-        swap(nums[curr], nums[i]);
-        generatePermutations(nums, curr + 1);
-        swap(nums[curr], nums[i]);
-    }
-}
-
-int main() {
-    vector<int> nums = {1, 2, 3};
-    generatePermutations(nums, 0);
-
-    cout << "Permutations:" << endl;
-    for (auto permutation : res) {
-        cout << "{ ";
-        for (int value : permutation) cout << value << " ";
-        cout << "}" << endl;
-    }
-    return 0;
-}`,
-        python: `res = []
-
-def generate_permutations(nums, curr):
-    if curr == len(nums):
-        res.append(list(nums))
-        return
-    for i in range(curr, len(nums)):
-        nums[curr], nums[i] = nums[i], nums[curr]
-        generate_permutations(nums, curr + 1)
-        nums[curr], nums[i] = nums[i], nums[curr]
-
-if __name__ == "__main__":
-    nums = [1, 2, 3]
-    generate_permutations(nums, 0)
-    print("Permutations:")
-    for perm in res:
-        print(f"{{ {' '.join(map(str, perm))} }}")`,
-        java: `import java.util.ArrayList;
-import java.util.List;
-
-public class Main {
-    static List<List<Integer>> res = new ArrayList<>();
-
-    static void swap(int[] nums, int i, int j) {
-        int temp = nums[i];
-        nums[i] = nums[j];
-        nums[j] = temp;
-    }
-
-    static void generatePermutations(int[] nums, int curr) {
-        if (curr == nums.length) {
-            List<Integer> perm = new ArrayList<>();
-            for (int n : nums) perm.add(n);
-            res.add(perm);
-            return;
-        }
-        for (int i = curr; i < nums.length; i++) {
-            swap(nums, curr, i);
-            generatePermutations(nums, curr + 1);
-            swap(nums, curr, i);
-        }
-    }
-
-    public static void main(String[] args) {
-        int[] nums = {1, 2, 3};
-        generatePermutations(nums, 0);
-
-        System.out.println("Permutations:");
-        for (List<Integer> perm : res) {
-            System.out.print("{ ");
-            for (int val : perm) System.out.print(val + " ");
-            System.out.println("}");
-        }
-    }
-}`,
-        js: `const res = [];
-
-function swap(nums, i, j) {
-    const temp = nums[i];
-    nums[i] = nums[j];
-    nums[j] = temp;
-}
-
-function generatePermutations(nums, curr) {
-    if (curr === nums.length) {
-        res.push([...nums]);
-        return;
-    }
-    for (let i = curr; i < nums.length; i++) {
-        swap(nums, curr, i);
-        generatePermutations(nums, curr + 1);
-        swap(nums, curr, i);
-    }
-}
-
-const nums = [1, 2, 3];
-generatePermutations(nums, 0);
-
-console.log("Permutations:");
-res.forEach(perm => {
-    console.log("{ " + perm.join(" ") + " }");
-});`,
-        c: `#include <stdio.h>
-
-void swap(int* a, int* b) {
-    int t = *a;
-    *a = *b;
-    *b = t;
-}
-
-void generatePermutations(int* nums, int size, int curr) {
-    if (curr == size) {
-        printf("{ ");
-        for (int i = 0; i < size; i++) {
-            printf("%d ", nums[i]);
-        }
-        printf("}\\n");
-        return;
-    }
-    for (int i = curr; i < size; i++) {
-        swap(&nums[curr], &nums[i]);
-        generatePermutations(nums, size, curr + 1);
-        swap(&nums[curr], &nums[i]);
-    }
-}
-
-int main() {
-    int nums[] = {1, 2, 3};
-    printf("Permutations:\\n");
-    generatePermutations(nums, 3, 0);
-    return 0;
-}`,
-        "c#": `using System;
-using System.Collections.Generic;
-
-class Program {
-    static List<List<int>> res = new List<List<int>>();
-
-    static void Swap(int[] nums, int i, int j) {
-        int temp = nums[i];
-        nums[i] = nums[j];
-        nums[j] = temp;
-    }
-
-    static void GeneratePermutations(int[] nums, int curr) {
-        if (curr == nums.Length) {
-            res.Add(new List<int>(nums));
-            return;
-        }
-        for (int i = curr; i < nums.Length; i++) {
-            Swap(nums, curr, i);
-            GeneratePermutations(nums, curr + 1);
-            Swap(nums, curr, i);
-        }
-    }
-
-    static void Main() {
-        int[] nums = {1, 2, 3};
-        GeneratePermutations(nums, 0);
-
-        Console.WriteLine("Permutations:");
-        foreach (var perm in res) {
-            Console.WriteLine($"{{ {string.Join(" ", perm)} }}");
-        }
-    }
-}`,
-        swift: `var res = [[Int]]()
-
-func generatePermutations(_ nums: inout [Int], _ curr: Int) {
-    if curr == nums.count {
-        res.append(nums)
-        return
-    }
-    for i in curr..<nums.count {
-        nums.swapAt(curr, i)
-        generatePermutations(&nums, curr + 1)
-        nums.swapAt(curr, i)
-    }
-}
-
-var nums = [1, 2, 3]
-generatePermutations(&nums, 0)
-
-print("Permutations:")
-for perm in res {
-    print("{ \\(perm.map { String($0) }.joined(separator: " ")) }")
-}`,
-        kotlin: `val res = mutableListOf<List<Int>>()
-
-fun generatePermutations(nums: IntArray, curr: Int) {
-    if (curr == nums.size) {
-        res.add(nums.toList())
-        return
-    }
-    for (i in curr until nums.size) {
-        val temp = nums[curr]
-        nums[curr] = nums[i]
-        nums[i] = temp
-        
-        generatePermutations(nums, curr + 1)
-        
-        nums[i] = nums[curr]
-        nums[curr] = temp
-    }
-}
-
-fun main() {
-    val nums = intArrayOf(1, 2, 3)
-    generatePermutations(nums, 0)
-
-    println("Permutations:")
-    for (perm in res) {
-        println("{ \${perm.joinToString(" ")} }")
-    }
-}`,
-        scala: `import scala.collection.mutable.ListBuffer
-
-object Main extends App {
-    val res = ListBuffer[List[Int]]()
-
-    def generatePermutations(nums: Array[Int], curr: Int): Unit = {
-        if (curr == nums.length) {
-            res += nums.toList
-            return
-        }
-        for (i <- curr until nums.length) {
-            val temp = nums(curr)
-            nums(curr) = nums(i)
-            nums(i) = temp
-            
-            generatePermutations(nums, curr + 1)
-            
-            nums(i) = nums(curr)
-            nums(curr) = temp
-        }
-    }
-
-    val nums = Array(1, 2, 3)
-    generatePermutations(nums, 0)
-
-    println("Permutations:")
-    for (perm <- res) {
-        println(s"{ \${perm.mkString(" ")} }")
-    }
-}`,
-        go: `package main
-
-import "fmt"
-
-var res [][]int
-
-func generatePermutations(nums []int, curr int) {
-    if curr == len(nums) {
-        temp := make([]int, len(nums))
-        copy(temp, nums)
-        res = append(res, temp)
-        return
-    }
-    for i := curr; i < len(nums); i++ {
-        nums[curr], nums[i] = nums[i], nums[curr]
-        generatePermutations(nums, curr+1)
-        nums[curr], nums[i] = nums[i], nums[curr]
-    }
-}
-
-func main() {
-    nums := []int{1, 2, 3}
-    generatePermutations(nums, 0)
-
-    fmt.Println("Permutations:")
-    for _, perm := range res {
-        fmt.Printf("{ ")
-        for _, val := range perm {
-            fmt.Printf("%d ", val)
-        }
-        fmt.Printf("}\\n")
-    }
-}`,
-        rust: `fn generate_permutations(nums: &mut Vec<i32>, curr: usize, res: &mut Vec<Vec<i32>>) {
-    if curr == nums.len() {
-        res.push(nums.clone());
-        return;
-    }
-    for i in curr..nums.len() {
-        nums.swap(curr, i);
-        generate_permutations(nums, curr + 1, res);
-        nums.swap(curr, i);
-    }
-}
-
-fn main() {
-    let mut nums = vec![1, 2, 3];
-    let mut res = Vec::new();
-    generate_permutations(&mut nums, 0, &mut res);
-
-    println!("Permutations:");
-    for perm in res {
-        print!("{{ ");
-        for val in perm {
-            print!("{} ", val);
-        }
-        println!("}}");
-    }
-}`,
+        "c++":
+          '#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nvector<vector<int>> res;\n\nvoid generatePermutations(vector<int>& nums, int curr) {\n    if (curr == nums.size()) {\n        res.push_back(nums);\n        return;\n    }\n    for (int i = curr; i < nums.size(); i++) {\n        swap(nums[curr], nums[i]);\n        generatePermutations(nums, curr + 1);\n        swap(nums[curr], nums[i]);\n    }\n}\n\nint main() {\n    vector<int> nums = {1, 2, 3};\n    generatePermutations(nums, 0);\n\n    cout << "Permutations:" << endl;\n    for (auto permutation : res) {\n        cout << "{ ";\n        for (int value : permutation) cout << value << " ";\n        cout << "}" << endl;\n    }\n    return 0;\n}',
+        python:
+          'res = []\n\ndef generate_permutations(nums, curr):\n    if curr == len(nums):\n        res.append(list(nums))\n        return\n    for i in range(curr, len(nums)):\n        nums[curr], nums[i] = nums[i], nums[curr]\n        generate_permutations(nums, curr + 1)\n        nums[curr], nums[i] = nums[i], nums[curr]\n\nif __name__ == "__main__":\n    nums = [1, 2, 3]\n    generate_permutations(nums, 0)\n    print("Permutations:")\n    for perm in res:\n        print(f"{{ {\' \'.join(map(str, perm))} }}")',
+        java: 'import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static List<List<Integer>> res = new ArrayList<>();\n\n    static void swap(int[] nums, int i, int j) {\n        int temp = nums[i];\n        nums[i] = nums[j];\n        nums[j] = temp;\n    }\n\n    static void generatePermutations(int[] nums, int curr) {\n        if (curr == nums.length) {\n            List<Integer> perm = new ArrayList<>();\n            for (int n : nums) perm.add(n);\n            res.add(perm);\n            return;\n        }\n        for (int i = curr; i < nums.length; i++) {\n            swap(nums, curr, i);\n            generatePermutations(nums, curr + 1);\n            swap(nums, curr, i);\n        }\n    }\n\n    public static void main(String[] args) {\n        int[] nums = {1, 2, 3};\n        generatePermutations(nums, 0);\n\n        System.out.println("Permutations:");\n        for (List<Integer> perm : res) {\n            System.out.print("{ ");\n            for (int val : perm) System.out.print(val + " ");\n            System.out.println("}");\n        }\n    }\n}',
+        js: 'const res = [];\n\nfunction swap(nums, i, j) {\n    const temp = nums[i];\n    nums[i] = nums[j];\n    nums[j] = temp;\n}\n\nfunction generatePermutations(nums, curr) {\n    if (curr === nums.length) {\n        res.push([...nums]);\n        return;\n    }\n    for (let i = curr; i < nums.length; i++) {\n        swap(nums, curr, i);\n        generatePermutations(nums, curr + 1);\n        swap(nums, curr, i);\n    }\n}\n\nconst nums = [1, 2, 3];\ngeneratePermutations(nums, 0);\n\nconsole.log("Permutations:");\nres.forEach(perm => {\n    console.log("{ " + perm.join(" ") + " }");\n});',
+        c: '#include <stdio.h>\n\nvoid swap(int* a, int* b) {\n    int t = *a;\n    *a = *b;\n    *b = t;\n}\n\nvoid generatePermutations(int* nums, int size, int curr) {\n    if (curr == size) {\n        printf("{ ");\n        for (int i = 0; i < size; i++) {\n            printf("%d ", nums[i]);\n        }\n        printf("}\\n");\n        return;\n    }\n    for (int i = curr; i < size; i++) {\n        swap(&nums[curr], &nums[i]);\n        generatePermutations(nums, size, curr + 1);\n        swap(&nums[curr], &nums[i]);\n    }\n}\n\nint main() {\n    int nums[] = {1, 2, 3};\n    printf("Permutations:\\n");\n    generatePermutations(nums, 3, 0);\n    return 0;\n}',
+        "c#": 'using System;\nusing System.Collections.Generic;\n\nclass Program {\n    static List<List<int>> res = new List<List<int>>();\n\n    static void Swap(int[] nums, int i, int j) {\n        int temp = nums[i];\n        nums[i] = nums[j];\n        nums[j] = temp;\n    }\n\n    static void GeneratePermutations(int[] nums, int curr) {\n        if (curr == nums.Length) {\n            res.Add(new List<int>(nums));\n            return;\n        }\n        for (int i = curr; i < nums.Length; i++) {\n            Swap(nums, curr, i);\n            GeneratePermutations(nums, curr + 1);\n            Swap(nums, curr, i);\n        }\n    }\n\n    static void Main() {\n        int[] nums = {1, 2, 3};\n        GeneratePermutations(nums, 0);\n\n        Console.WriteLine("Permutations:");\n        foreach (var perm in res) {\n            Console.WriteLine($"{{ {string.Join(" ", perm)} }}");\n        }\n    }\n}',
+        swift:
+          'var res = [[Int]]()\n\nfunc generatePermutations(_ nums: inout [Int], _ curr: Int) {\n    if curr == nums.count {\n        res.append(nums)\n        return\n    }\n    for i in curr..<nums.count {\n        nums.swapAt(curr, i)\n        generatePermutations(&nums, curr + 1)\n        nums.swapAt(curr, i)\n    }\n}\n\nvar nums = [1, 2, 3]\ngeneratePermutations(&nums, 0)\n\nprint("Permutations:")\nfor perm in res {\n    print("{ \\(perm.map { String($0) }.joined(separator: " ")) }")\n}',
+        kotlin:
+          'val res = mutableListOf<List<Int>>()\n\nfun generatePermutations(nums: IntArray, curr: Int) {\n    if (curr == nums.size) {\n        res.add(nums.toList())\n        return\n    }\n    for (i in curr until nums.size) {\n        val temp = nums[curr]\n        nums[curr] = nums[i]\n        nums[i] = temp\n        \n        generatePermutations(nums, curr + 1)\n        \n        nums[i] = nums[curr]\n        nums[curr] = temp\n    }\n}\n\nfun main() {\n    val nums = intArrayOf(1, 2, 3)\n    generatePermutations(nums, 0)\n\n    println("Permutations:")\n    for (perm in res) {\n        println("{ ${perm.joinToString(" ")} }")\n    }\n}',
+        scala:
+          'import scala.collection.mutable.ListBuffer\n\nobject Main extends App {\n    val res = ListBuffer[List[Int]]()\n\n    def generatePermutations(nums: Array[Int], curr: Int): Unit = {\n        if (curr == nums.length) {\n            res += nums.toList\n            return\n        }\n        for (i <- curr until nums.length) {\n            val temp = nums(curr)\n            nums(curr) = nums(i)\n            nums(i) = temp\n            \n            generatePermutations(nums, curr + 1)\n            \n            nums(i) = nums(curr)\n            nums(curr) = temp\n        }\n    }\n\n    val nums = Array(1, 2, 3)\n    generatePermutations(nums, 0)\n\n    println("Permutations:")\n    for (perm <- res) {\n        println(s"{ ${perm.mkString(" ")} }")\n    }\n}',
+        go: 'package main\n\nimport "fmt"\n\nvar res [][]int\n\nfunc generatePermutations(nums []int, curr int) {\n    if curr == len(nums) {\n        temp := make([]int, len(nums))\n        copy(temp, nums)\n        res = append(res, temp)\n        return\n    }\n    for i := curr; i < len(nums); i++ {\n        nums[curr], nums[i] = nums[i], nums[curr]\n        generatePermutations(nums, curr+1)\n        nums[curr], nums[i] = nums[i], nums[curr]\n    }\n}\n\nfunc main() {\n    nums := []int{1, 2, 3}\n    generatePermutations(nums, 0)\n\n    fmt.Println("Permutations:")\n    for _, perm := range res {\n        fmt.Printf("{ ")\n        for _, val := range perm {\n            fmt.Printf("%d ", val)\n        }\n        fmt.Printf("}\\n")\n    }\n}',
+        rust: 'fn generate_permutations(nums: &mut Vec<i32>, curr: usize, res: &mut Vec<Vec<i32>>) {\n    if curr == nums.len() {\n        res.push(nums.clone());\n        return;\n    }\n    for i in curr..nums.len() {\n        nums.swap(curr, i);\n        generate_permutations(nums, curr + 1, res);\n        nums.swap(curr, i);\n    }\n}\n\nfn main() {\n    let mut nums = vec![1, 2, 3];\n    let mut res = Vec::new();\n    generate_permutations(&mut nums, 0, &mut res);\n\n    println!("Permutations:");\n    for perm in res {\n        print!("{{ ");\n        for val in perm {\n            print!("{} ", val);\n        }\n        println!("}}");\n    }\n}',
       },
     },
-
-    /* ════════════════════════════════════════════════════════════════════
-       5. COMBINATION SUM
-    ════════════════════════════════════════════════════════════════════ */
     {
       name: "Combination Sum",
       href: "/algorithms/recursion/combination-sum",
       type: "Medium",
-
       related: [
-        { name: "Subsets", href: "/algorithms/recursion/subsets" },
-        { name: "N-Queens", href: "/algorithms/recursion/n-queens" },
-        { name: "Sudoku Solver", href: "/algorithms/recursion/sudoku" },
-        { name: "Permutations", href: "/algorithms/recursion/permutations" },
+        {
+          name: "Subsets",
+          href: "/algorithms/recursion/subsets",
+        },
+        {
+          name: "Coin Change",
+          href: "/algorithms/dynamic_programming/coin-change",
+        },
+        {
+          name: "Permutations",
+          href: "/algorithms/recursion/permutations",
+        },
+        {
+          name: "0/1 Knapsack",
+          href: "/algorithms/dynamic_programming/knapsack",
+        },
       ],
-
       about: [
-        { tag: "h1", text: "Combination Sum" },
+        {
+          tag: "h1",
+          text: "Combination Sum",
+        },
         {
           tag: "p",
           text: "Given a set of distinct candidate numbers and a target value, find every unique combination of candidates that sums exactly to the target — where the SAME candidate number may be reused an unlimited number of times within a single combination (this 'unlimited reuse' is what distinguishes it from a standard Subsets-style problem). For example, with candidates [2, 3, 6, 7] and target 7, valid combinations include [7] and [2, 2, 3].",
@@ -2646,7 +521,10 @@ fn main() {
           tag: "p",
           text: "This is Subsets' include/exclude template with two key modifications: a PRUNING condition (abandon a branch the moment the running sum exceeds the target, since adding more positive candidates can only increase it further) and ALLOWING REPEAT USE of the same candidate (achieved by recursing with the SAME starting index when a candidate is chosen, rather than advancing past it, since reuse is permitted).",
         },
-        { tag: "h2", text: "When to reach for it" },
+        {
+          tag: "h2",
+          text: "When to reach for it",
+        },
         {
           tag: "ul",
           items: [
@@ -2662,11 +540,13 @@ fn main() {
           text: "Sorting the candidates first allows an even stronger pruning rule: once a candidate exceeds the REMAINING target (target minus running sum), every later candidate (being even larger, since the list is sorted) can be skipped immediately too, without even checking them individually.",
         },
       ],
-
       timeComplexityCalculation: {
         notation: "O(2^target)",
         best: [
-          { tag: "h2", text: "Best Case — O(2^target)" },
+          {
+            tag: "h2",
+            text: "Best Case — O(2^target)",
+          },
           {
             tag: "p",
             text: "The pruning condition (abandon once running sum exceeds target) can terminate many branches early, but the conventionally cited worst-case bound represents the search tree's structural ceiling without accounting for how much pruning actually occurs for a favourable candidate set.",
@@ -2680,7 +560,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case — O(2^target)" },
+          {
+            tag: "h2",
+            text: "Average Case — O(2^target)",
+          },
           {
             tag: "p",
             text: "This is the standard conventionally-cited bound for this class of bounded-sum combinatorial search, reflecting the structural worst-case shape of the search tree, though pruning meaningfully reduces typical real-world runtime below this bound for most candidate sets.",
@@ -2694,7 +577,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case — O(2^target)" },
+          {
+            tag: "h2",
+            text: "Worst Case — O(2^target)",
+          },
           {
             tag: "p",
             text: "No specific candidate set or target value increases the asymptotic classification beyond this conventional bound — it represents the structural ceiling of the bounded-sum search tree, with the running-sum pruning condition reducing the constant factor substantially in most practical cases without changing the worst-case asymptotic class.",
@@ -2707,11 +593,13 @@ fn main() {
           },
         ],
       },
-
       spaceComplexityCalculation: {
         notation: "O(target)",
         best: [
-          { tag: "h2", text: "Best Case Space — O(target / minCandidate)" },
+          {
+            tag: "h2",
+            text: "Best Case Space — O(target / minCandidate)",
+          },
           {
             tag: "p",
             text: "The recursion depth is bounded by how many times the SMALLEST candidate value could be added before reaching the target (since that's the maximum possible combination length), and the working combination array is bounded by the same length.",
@@ -2725,7 +613,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case Space — O(target)" },
+          {
+            tag: "h2",
+            text: "Average Case Space — O(target)",
+          },
           {
             tag: "p",
             text: "Auxiliary space (separate from the output storage needed to collect all valid combinations) is fixed by the maximum possible recursion depth, which depends on the target value and the smallest available candidate, not on the specific combination being explored at any moment.",
@@ -2738,7 +629,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case Space — O(target)" },
+          {
+            tag: "h2",
+            text: "Worst Case Space — O(target)",
+          },
           {
             tag: "p",
             text: "No candidate set or target value increases the auxiliary space beyond the bound imposed by the longest possible valid combination — this holds regardless of how many total valid combinations are found.",
@@ -2751,32 +645,20 @@ fn main() {
           },
         ],
       },
-
       pseudoCodeandStepexplanation: [
-        { tag: "h1", text: "Pseudocode & Step-by-Step Explanation" },
+        {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
         {
           tag: "code",
           language: "text",
-          text: `function combinationSum(candidates, target):
-    result ← empty list
-    current ← empty list
-
-    function backtrack(start, remaining):
-        if remaining == 0:
-            result.append(copy of current)
-            return
-        if remaining < 0:
-            return                              // pruned: overshot the target
-
-        for i from start to length(candidates) − 1:
-            current.append(candidates[i])         // choose
-            backtrack(i, remaining − candidates[i])  // same index i: allows reuse of this candidate
-            current.removeLast()                  // un-choose
-
-    backtrack(0, target)
-    return result`,
+          text: "function combinationSum(candidates, target):\n    result ← empty list\n    current ← empty list\n\n    function backtrack(start, remaining):\n        if remaining == 0:\n            result.append(copy of current)\n            return\n        if remaining < 0:\n            return                              // pruned: overshot the target\n\n        for i from start to length(candidates) − 1:\n            current.append(candidates[i])         // choose\n            backtrack(i, remaining − candidates[i])  // same index i: allows reuse of this candidate\n            current.removeLast()                  // un-choose\n\n    backtrack(0, target)\n    return result",
         },
-        { tag: "h2", text: "Step-by-step reasoning" },
+        {
+          tag: "h2",
+          text: "Step-by-step reasoning",
+        },
         {
           tag: "ol",
           items: [
@@ -2788,357 +670,454 @@ fn main() {
             "After the recursive call returns, undo the choice (remove the just-appended candidate) before trying the next candidate.",
           ],
         },
-        { tag: "h2", text: "Why it's correct" },
+        {
+          tag: "h2",
+          text: "Why it's correct",
+        },
         {
           tag: "p",
           text: "Using the non-decreasing 'start' index (never going backward to a smaller index, while still allowing the SAME index to repeat) guarantees every combination is generated in exactly one canonical non-decreasing order, preventing the same set of values from being counted multiple times as different permutations of themselves. The remaining < 0 pruning check is provably safe because every candidate value is positive (given as a problem constraint) — once remaining goes negative, no further additions of positive candidates could ever bring it back to exactly 0, so abandoning that branch immediately loses no valid solutions. The remaining == 0 base case directly and correctly captures the problem's requirement: the current partial combination sums exactly to the target, which is precisely what's being recorded as a result.",
         },
       ],
       codes: {
-        "c++": `#include <iostream>
-#include <vector>
-using namespace std;
-
-vector<vector<int>> res;
-
-void combinationSum(vector<int>& nums, vector<int>& curr, int i, int sum) {
-    if (sum == 0) {
-        res.push_back(curr);
-        return;
-    }
-    if (i == nums.size() || sum < 0) return;
-
-    // Take current number
-    curr.push_back(nums[i]);
-    combinationSum(nums, curr, i, sum - nums[i]);
-    curr.pop_back();
-
-    // Skip current number
-    combinationSum(nums, curr, i + 1, sum);
-}
-
-int main() {
-    vector<int> nums = {2, 3, 6, 7};
-    int sum = 7;
-    vector<int> curr;
-    combinationSum(nums, curr, 0, sum);
-
-    cout << "Combinations:" << endl;
-    for (auto combination : res) {
-        cout << "{ ";
-        for (int value : combination) cout << value << " ";
-        cout << "}" << endl;
-    }
-    return 0;
-}`,
-        python: `res = []
-
-def combination_sum(nums, curr, i, target):
-    if target == 0:
-        res.append(list(curr))
-        return
-    if i == len(nums) or target < 0:
-        return
-
-    # Take current number
-    curr.append(nums[i])
-    combination_sum(nums, curr, i, target - nums[i])
-    curr.pop()
-
-    # Skip current number
-    combination_sum(nums, curr, i + 1, target)
-
-if __name__ == "__main__":
-    nums = [2, 3, 6, 7]
-    target = 7
-    combination_sum(nums, [], 0, target)
-
-    print("Combinations:")
-    for combo in res:
-        print(f"{{ {' '.join(map(str, combo))} }}")`,
-        java: `import java.util.ArrayList;
-import java.util.List;
-
-public class Main {
-    static List<List<Integer>> res = new ArrayList<>();
-
-    static void combinationSum(int[] nums, List<Integer> curr, int i, int sum) {
-        if (sum == 0) {
-            res.add(new ArrayList<>(curr));
-            return;
-        }
-        if (i == nums.length || sum < 0) return;
-
-        // Take current number
-        curr.add(nums[i]);
-        combinationSum(nums, curr, i, sum - nums[i]);
-        curr.remove(curr.size() - 1);
-
-        // Skip current number
-        combinationSum(nums, curr, i + 1, sum);
-    }
-
-    public static void main(String[] args) {
-        int[] nums = {2, 3, 6, 7};
-        int sum = 7;
-        combinationSum(nums, new ArrayList<>(), 0, sum);
-
-        System.out.println("Combinations:");
-        for (List<Integer> combination : res) {
-            System.out.print("{ ");
-            for (int val : combination) System.out.print(val + " ");
-            System.out.println("}");
-        }
-    }
-}`,
-        js: `const res = [];
-
-function combinationSum(nums, curr, i, sum) {
-    if (sum === 0) {
-        res.push([...curr]);
-        return;
-    }
-    if (i === nums.length || sum < 0) return;
-
-    // Take current number
-    curr.push(nums[i]);
-    combinationSum(nums, curr, i, sum - nums[i]);
-    curr.pop();
-
-    // Skip current number
-    combinationSum(nums, curr, i + 1, sum);
-}
-
-const nums = [2, 3, 6, 7];
-const sum = 7;
-combinationSum(nums, [], 0, sum);
-
-console.log("Combinations:");
-res.forEach(combination => {
-    console.log("{ " + combination.join(" ") + " }");
-});`,
-        c: `#include <stdio.h>
-
-void combinationSum(int* nums, int numsSize, int* curr, int currSize, int i, int sum) {
-    if (sum == 0) {
-        printf("{ ");
-        for (int j = 0; j < currSize; j++) {
-            printf("%d ", curr[j]);
-        }
-        printf("}\\n");
-        return;
-    }
-    if (i == numsSize || sum < 0) return;
-
-    // Take current number
-    curr[currSize] = nums[i];
-    combinationSum(nums, numsSize, curr, currSize + 1, i, sum - nums[i]);
-
-    // Skip current number
-    combinationSum(nums, numsSize, curr, currSize, i + 1, sum);
-}
-
-int main() {
-    int nums[] = {2, 3, 6, 7};
-    int sum = 7;
-    int curr[100]; // Assuming max combination length < 100
-    printf("Combinations:\\n");
-    combinationSum(nums, 4, curr, 0, 0, sum);
-    return 0;
-}`,
-        "c#": `using System;
-using System.Collections.Generic;
-
-class Program {
-    static List<List<int>> res = new List<List<int>>();
-
-    static void CombinationSum(int[] nums, List<int> curr, int i, int sum) {
-        if (sum == 0) {
-            res.Add(new List<int>(curr));
-            return;
-        }
-        if (i == nums.Length || sum < 0) return;
-
-        // Take current number
-        curr.Add(nums[i]);
-        CombinationSum(nums, curr, i, sum - nums[i]);
-        curr.RemoveAt(curr.Count - 1);
-
-        // Skip current number
-        CombinationSum(nums, curr, i + 1, sum);
-    }
-
-    static void Main() {
-        int[] nums = {2, 3, 6, 7};
-        int sum = 7;
-        CombinationSum(nums, new List<int>(), 0, sum);
-
-        Console.WriteLine("Combinations:");
-        foreach (var combination in res) {
-            Console.WriteLine($"{{ {string.Join(" ", combination)} }}");
-        }
-    }
-}`,
-        swift: `var res = [[Int]]()
-
-func combinationSum(_ nums: [Int], _ curr: inout [Int], _ i: Int, _ sum: Int) {
-    if sum == 0 {
-        res.append(curr)
-        return
-    }
-    if i == nums.count || sum < 0 { return }
-
-    // Take current number
-    curr.append(nums[i])
-    combinationSum(nums, &curr, i, sum - nums[i])
-    curr.removeLast()
-
-    // Skip current number
-    combinationSum(nums, &curr, i + 1, sum)
-}
-
-let nums = [2, 3, 6, 7]
-let sum = 7
-var curr = [Int]()
-combinationSum(nums, &curr, 0, sum)
-
-print("Combinations:")
-for combination in res {
-    print("{ \\(combination.map { String($0) }.joined(separator: " ")) }")
-}`,
-        kotlin: `val res = mutableListOf<List<Int>>()
-
-fun combinationSum(nums: IntArray, curr: MutableList<Int>, i: Int, sum: Int) {
-    if (sum == 0) {
-        res.add(curr.toList())
-        return
-    }
-    if (i == nums.size || sum < 0) return
-
-    // Take current number
-    curr.add(nums[i])
-    combinationSum(nums, curr, i, sum - nums[i])
-    curr.removeAt(curr.size - 1)
-
-    // Skip current number
-    combinationSum(nums, curr, i + 1, sum)
-}
-
-fun main() {
-    val nums = intArrayOf(2, 3, 6, 7)
-    val sum = 7
-    combinationSum(nums, mutableListOf(), 0, sum)
-
-    println("Combinations:")
-    for (combination in res) {
-        println("{ \${combination.joinToString(" ")} }")
-    }
-}`,
-        scala: `import scala.collection.mutable.ListBuffer
-
-object Main extends App {
-    val res = ListBuffer[List[Int]]()
-
-    def combinationSum(nums: Array[Int], curr: ListBuffer[Int], i: Int, sum: Int): Unit = {
-        if (sum == 0) {
-            res += curr.toList
-            return
-        }
-        if (i == nums.length || sum < 0) return
-
-        // Take current number
-        curr += nums(i)
-        combinationSum(nums, curr, i, sum - nums(i))
-        curr.remove(curr.length - 1)
-
-        // Skip current number
-        combinationSum(nums, curr, i + 1, sum)
-    }
-
-    val nums = Array(2, 3, 6, 7)
-    val sum = 7
-    combinationSum(nums, ListBuffer[Int](), 0, sum)
-
-    println("Combinations:")
-    for (combination <- res) {
-        println(s"{ \${combination.mkString(" ")} }")
-    }
-}`,
-        go: `package main
-
-import "fmt"
-
-var res [][]int
-
-func combinationSum(nums []int, curr []int, i int, sum int) {
-    if sum == 0 {
-        temp := make([]int, len(curr))
-        copy(temp, curr)
-        res = append(res, temp)
-        return
-    }
-    if i == len(nums) || sum < 0 {
-        return
-    }
-
-    // Take current number
-    curr = append(curr, nums[i])
-    combinationSum(nums, curr, i, sum-nums[i])
-    curr = curr[:len(curr)-1]
-
-    // Skip current number
-    combinationSum(nums, curr, i+1, sum)
-}
-
-func main() {
-    nums := []int{2, 3, 6, 7}
-    sum := 7
-    combinationSum(nums, []int{}, 0, sum)
-
-    fmt.Println("Combinations:")
-    for _, combination := range res {
-        fmt.Printf("{ ")
-        for _, val := range combination {
-            fmt.Printf("%d ", val)
-        }
-        fmt.Printf("}\\n")
-    }
-}`,
-        rust: `fn combination_sum(nums: &Vec<i32>, curr: &mut Vec<i32>, i: usize, sum: i32, res: &mut Vec<Vec<i32>>) {
-    if sum == 0 {
-        res.push(curr.clone());
-        return;
-    }
-    if i == nums.len() || sum < 0 {
-        return;
-    }
-
-    // Take current number
-    curr.push(nums[i]);
-    combination_sum(nums, curr, i, sum - nums[i], res);
-    curr.pop();
-
-    // Skip current number
-    combination_sum(nums, curr, i + 1, sum, res);
-}
-
-fn main() {
-    let nums = vec![2, 3, 6, 7];
-    let sum = 7;
-    let mut curr = Vec::new();
-    let mut res = Vec::new();
-
-    combination_sum(&nums, &mut curr, 0, sum, &mut res);
-
-    println!("Combinations:");
-    for combination in res {
-        print!("{{ ");
-        for val in combination {
-            print!("{} ", val);
-        }
-        println!("}}");
-    }
-}`,
+        "c++":
+          '#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<vector<int>> res;\n\nvoid combinationSum(vector<int>& nums, vector<int>& curr, int i, int sum) {\n    if (sum == 0) {\n        res.push_back(curr);\n        return;\n    }\n    if (i == nums.size() || sum < 0) return;\n\n    // Take current number\n    curr.push_back(nums[i]);\n    combinationSum(nums, curr, i, sum - nums[i]);\n    curr.pop_back();\n\n    // Skip current number\n    combinationSum(nums, curr, i + 1, sum);\n}\n\nint main() {\n    vector<int> nums = {2, 3, 6, 7};\n    int sum = 7;\n    vector<int> curr;\n    combinationSum(nums, curr, 0, sum);\n\n    cout << "Combinations:" << endl;\n    for (auto combination : res) {\n        cout << "{ ";\n        for (int value : combination) cout << value << " ";\n        cout << "}" << endl;\n    }\n    return 0;\n}',
+        python:
+          'res = []\n\ndef combination_sum(nums, curr, i, target):\n    if target == 0:\n        res.append(list(curr))\n        return\n    if i == len(nums) or target < 0:\n        return\n\n    # Take current number\n    curr.append(nums[i])\n    combination_sum(nums, curr, i, target - nums[i])\n    curr.pop()\n\n    # Skip current number\n    combination_sum(nums, curr, i + 1, target)\n\nif __name__ == "__main__":\n    nums = [2, 3, 6, 7]\n    target = 7\n    combination_sum(nums, [], 0, target)\n\n    print("Combinations:")\n    for combo in res:\n        print(f"{{ {\' \'.join(map(str, combo))} }}")',
+        java: 'import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static List<List<Integer>> res = new ArrayList<>();\n\n    static void combinationSum(int[] nums, List<Integer> curr, int i, int sum) {\n        if (sum == 0) {\n            res.add(new ArrayList<>(curr));\n            return;\n        }\n        if (i == nums.length || sum < 0) return;\n\n        // Take current number\n        curr.add(nums[i]);\n        combinationSum(nums, curr, i, sum - nums[i]);\n        curr.remove(curr.size() - 1);\n\n        // Skip current number\n        combinationSum(nums, curr, i + 1, sum);\n    }\n\n    public static void main(String[] args) {\n        int[] nums = {2, 3, 6, 7};\n        int sum = 7;\n        combinationSum(nums, new ArrayList<>(), 0, sum);\n\n        System.out.println("Combinations:");\n        for (List<Integer> combination : res) {\n            System.out.print("{ ");\n            for (int val : combination) System.out.print(val + " ");\n            System.out.println("}");\n        }\n    }\n}',
+        js: 'const res = [];\n\nfunction combinationSum(nums, curr, i, sum) {\n    if (sum === 0) {\n        res.push([...curr]);\n        return;\n    }\n    if (i === nums.length || sum < 0) return;\n\n    // Take current number\n    curr.push(nums[i]);\n    combinationSum(nums, curr, i, sum - nums[i]);\n    curr.pop();\n\n    // Skip current number\n    combinationSum(nums, curr, i + 1, sum);\n}\n\nconst nums = [2, 3, 6, 7];\nconst sum = 7;\ncombinationSum(nums, [], 0, sum);\n\nconsole.log("Combinations:");\nres.forEach(combination => {\n    console.log("{ " + combination.join(" ") + " }");\n});',
+        c: '#include <stdio.h>\n\nvoid combinationSum(int* nums, int numsSize, int* curr, int currSize, int i, int sum) {\n    if (sum == 0) {\n        printf("{ ");\n        for (int j = 0; j < currSize; j++) {\n            printf("%d ", curr[j]);\n        }\n        printf("}\\n");\n        return;\n    }\n    if (i == numsSize || sum < 0) return;\n\n    // Take current number\n    curr[currSize] = nums[i];\n    combinationSum(nums, numsSize, curr, currSize + 1, i, sum - nums[i]);\n\n    // Skip current number\n    combinationSum(nums, numsSize, curr, currSize, i + 1, sum);\n}\n\nint main() {\n    int nums[] = {2, 3, 6, 7};\n    int sum = 7;\n    int curr[100]; // Assuming max combination length < 100\n    printf("Combinations:\\n");\n    combinationSum(nums, 4, curr, 0, 0, sum);\n    return 0;\n}',
+        "c#": 'using System;\nusing System.Collections.Generic;\n\nclass Program {\n    static List<List<int>> res = new List<List<int>>();\n\n    static void CombinationSum(int[] nums, List<int> curr, int i, int sum) {\n        if (sum == 0) {\n            res.Add(new List<int>(curr));\n            return;\n        }\n        if (i == nums.Length || sum < 0) return;\n\n        // Take current number\n        curr.Add(nums[i]);\n        CombinationSum(nums, curr, i, sum - nums[i]);\n        curr.RemoveAt(curr.Count - 1);\n\n        // Skip current number\n        CombinationSum(nums, curr, i + 1, sum);\n    }\n\n    static void Main() {\n        int[] nums = {2, 3, 6, 7};\n        int sum = 7;\n        CombinationSum(nums, new List<int>(), 0, sum);\n\n        Console.WriteLine("Combinations:");\n        foreach (var combination in res) {\n            Console.WriteLine($"{{ {string.Join(" ", combination)} }}");\n        }\n    }\n}',
+        swift:
+          'var res = [[Int]]()\n\nfunc combinationSum(_ nums: [Int], _ curr: inout [Int], _ i: Int, _ sum: Int) {\n    if sum == 0 {\n        res.append(curr)\n        return\n    }\n    if i == nums.count || sum < 0 { return }\n\n    // Take current number\n    curr.append(nums[i])\n    combinationSum(nums, &curr, i, sum - nums[i])\n    curr.removeLast()\n\n    // Skip current number\n    combinationSum(nums, &curr, i + 1, sum)\n}\n\nlet nums = [2, 3, 6, 7]\nlet sum = 7\nvar curr = [Int]()\ncombinationSum(nums, &curr, 0, sum)\n\nprint("Combinations:")\nfor combination in res {\n    print("{ \\(combination.map { String($0) }.joined(separator: " ")) }")\n}',
+        kotlin:
+          'val res = mutableListOf<List<Int>>()\n\nfun combinationSum(nums: IntArray, curr: MutableList<Int>, i: Int, sum: Int) {\n    if (sum == 0) {\n        res.add(curr.toList())\n        return\n    }\n    if (i == nums.size || sum < 0) return\n\n    // Take current number\n    curr.add(nums[i])\n    combinationSum(nums, curr, i, sum - nums[i])\n    curr.removeAt(curr.size - 1)\n\n    // Skip current number\n    combinationSum(nums, curr, i + 1, sum)\n}\n\nfun main() {\n    val nums = intArrayOf(2, 3, 6, 7)\n    val sum = 7\n    combinationSum(nums, mutableListOf(), 0, sum)\n\n    println("Combinations:")\n    for (combination in res) {\n        println("{ ${combination.joinToString(" ")} }")\n    }\n}',
+        scala:
+          'import scala.collection.mutable.ListBuffer\n\nobject Main extends App {\n    val res = ListBuffer[List[Int]]()\n\n    def combinationSum(nums: Array[Int], curr: ListBuffer[Int], i: Int, sum: Int): Unit = {\n        if (sum == 0) {\n            res += curr.toList\n            return\n        }\n        if (i == nums.length || sum < 0) return\n\n        // Take current number\n        curr += nums(i)\n        combinationSum(nums, curr, i, sum - nums(i))\n        curr.remove(curr.length - 1)\n\n        // Skip current number\n        combinationSum(nums, curr, i + 1, sum)\n    }\n\n    val nums = Array(2, 3, 6, 7)\n    val sum = 7\n    combinationSum(nums, ListBuffer[Int](), 0, sum)\n\n    println("Combinations:")\n    for (combination <- res) {\n        println(s"{ ${combination.mkString(" ")} }")\n    }\n}',
+        go: 'package main\n\nimport "fmt"\n\nvar res [][]int\n\nfunc combinationSum(nums []int, curr []int, i int, sum int) {\n    if sum == 0 {\n        temp := make([]int, len(curr))\n        copy(temp, curr)\n        res = append(res, temp)\n        return\n    }\n    if i == len(nums) || sum < 0 {\n        return\n    }\n\n    // Take current number\n    curr = append(curr, nums[i])\n    combinationSum(nums, curr, i, sum-nums[i])\n    curr = curr[:len(curr)-1]\n\n    // Skip current number\n    combinationSum(nums, curr, i+1, sum)\n}\n\nfunc main() {\n    nums := []int{2, 3, 6, 7}\n    sum := 7\n    combinationSum(nums, []int{}, 0, sum)\n\n    fmt.Println("Combinations:")\n    for _, combination := range res {\n        fmt.Printf("{ ")\n        for _, val := range combination {\n            fmt.Printf("%d ", val)\n        }\n        fmt.Printf("}\\n")\n    }\n}',
+        rust: 'fn combination_sum(nums: &Vec<i32>, curr: &mut Vec<i32>, i: usize, sum: i32, res: &mut Vec<Vec<i32>>) {\n    if sum == 0 {\n        res.push(curr.clone());\n        return;\n    }\n    if i == nums.len() || sum < 0 {\n        return;\n    }\n\n    // Take current number\n    curr.push(nums[i]);\n    combination_sum(nums, curr, i, sum - nums[i], res);\n    curr.pop();\n\n    // Skip current number\n    combination_sum(nums, curr, i + 1, sum, res);\n}\n\nfn main() {\n    let nums = vec![2, 3, 6, 7];\n    let sum = 7;\n    let mut curr = Vec::new();\n    let mut res = Vec::new();\n\n    combination_sum(&nums, &mut curr, 0, sum, &mut res);\n\n    println!("Combinations:");\n    for combination in res {\n        print!("{{ ");\n        for val in combination {\n            print!("{} ", val);\n        }\n        println!("}}");\n    }\n}',
+      },
+    },
+    {
+      name: "N-Queens",
+      href: "/algorithms/recursion/n-queens",
+      type: "Hard",
+      related: [
+        {
+          name: "Sudoku Solver",
+          href: "/algorithms/recursion/sudoku",
+        },
+        {
+          name: "Permutations",
+          href: "/algorithms/recursion/permutations",
+        },
+        {
+          name: "Depth-First Search (DFS)",
+          href: "/algorithms/graphs/dfs",
+        },
+        {
+          name: "Word Search II",
+          href: "/algorithms/tries/word-search-ii",
+        },
+      ],
+      about: [
+        {
+          tag: "h1",
+          text: "N-Queens",
+        },
+        {
+          tag: "p",
+          text: "Place n queens on an n×n chessboard such that no two queens attack each other — meaning no two share a row, column, or diagonal. This is the quintessential constraint-satisfaction backtracking problem: place queens one row at a time, and the moment a placement conflicts with any previously placed queen, abandon that branch immediately rather than continuing to build out a doomed board.",
+        },
+        {
+          tag: "p",
+          text: "The key efficiency insight is placing exactly ONE queen per row, in row order — this automatically guarantees no two queens ever share a row, reducing the search from 'choose n cells out of n² total' down to 'choose 1 column per row', which is what brings the raw search space down from a much larger binomial coefficient to a more tractable n!-bounded exploration with column and diagonal pruning on top.",
+        },
+        {
+          tag: "h2",
+          text: "When to reach for it",
+        },
+        {
+          tag: "ul",
+          items: [
+            "The literal N-Queens problem (counting solutions, or finding/printing all of them) — a classic benchmark for backtracking algorithm implementations and constraint-satisfaction solvers",
+            "Any 'place n non-conflicting items on a grid with row/column/diagonal exclusion rules' problem — the one-choice-per-row template generalises directly",
+            "As a teaching example for constraint propagation: tracking which columns and diagonals are 'under attack' incrementally (rather than re-scanning the whole board on every placement) is a standard real-world optimisation technique demonstrated here",
+            "A canonical benchmark problem for comparing backtracking implementations, constraint solvers, and even genetic/local-search algorithm performance",
+          ],
+        },
+        {
+          tag: "note",
+          variant: "tip",
+          text: "Diagonal conflicts can be checked in O(1) using two simple invariants: cells on the same 'positive' diagonal share the value (row − col), and cells on the same 'negative' diagonal share the value (row + col) — tracking sets of used (row−col) and (row+col) values avoids any need to re-scan the board for diagonal conflicts.",
+        },
+      ],
+      timeComplexityCalculation: {
+        notation: "O(n!)",
+        best: [
+          {
+            tag: "h2",
+            text: "Best Case — O(n!)",
+          },
+          {
+            tag: "p",
+            text: "Even with effective column/diagonal pruning, the algorithm must still explore enough of the search tree to confirm correctness — the n! bound represents the search tree's structural upper bound (each row has at most n column choices, and the first row's choice eliminates options for later rows, roughly bounding the tree by a factorial-like shape), which holds regardless of how favourable the specific n happens to be.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Row 1: up to n column choices; Row 2: up to n−1 remaining viable columns (after row 1's column is excluded); and so on — bounding total work by roughly n!",
+              "Pruning (column and diagonal conflict checks) significantly reduces the ACTUAL explored nodes in practice, but the asymptotic worst-case classification remains O(n!)",
+            ],
+          },
+        ],
+        average: [
+          {
+            tag: "h2",
+            text: "Average Case — O(n!)",
+          },
+          {
+            tag: "p",
+            text: "The standard classification for N-Queens' backtracking search is O(n!), reflecting the structural shape of the full search tree before pruning is accounted for — actual measured runtime is typically dramatically smaller due to early pruning of invalid branches, but this isn't captured by the simplified asymptotic notation conventionally used for this problem.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Each row's column choice is checked in O(1) against tracked column/diagonal conflict sets",
+              "The overall n! bound comes from the search tree's structure (n choices for row 1, at most n−1 for row 2, etc.), not from per-node cost, which stays O(1) thanks to the incremental conflict tracking",
+            ],
+          },
+        ],
+        worst: [
+          {
+            tag: "h2",
+            text: "Worst Case — O(n!)",
+          },
+          {
+            tag: "p",
+            text: "No specific value of n increases the asymptotic classification beyond this bound — it's the standard, widely-cited worst-case complexity for backtracking-based N-Queens, representing the size of the search tree being explored, with effective pruning reducing the CONSTANT factor dramatically but not the asymptotic class.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "O(n!) is the conventional bound; note that the TRUE number of valid solutions grows much more slowly than n! (related to a sequence with no simple closed form), but the SEARCH effort (including pruned dead-ends) is what this bound describes",
+            ],
+          },
+        ],
+      },
+      spaceComplexityCalculation: {
+        notation: "O(n)",
+        best: [
+          {
+            tag: "h2",
+            text: "Best Case Space — O(n)",
+          },
+          {
+            tag: "p",
+            text: "The recursion depth is always exactly n (one recursive call per row), and the tracking structures for used columns and diagonals are each bounded by n entries.",
+          },
+          {
+            tag: "ul",
+            items: ["Recursion stack: O(n)", "Column-used set, two diagonal-used sets: O(n) each"],
+          },
+        ],
+        average: [
+          {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
+          {
+            tag: "p",
+            text: "Auxiliary space is fixed by board size n alone, regardless of how many solutions exist or how much pruning occurs during the search.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "O(n) for recursion depth + conflict-tracking sets, regardless of the number of valid solutions found",
+            ],
+          },
+        ],
+        worst: [
+          {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
+          {
+            tag: "p",
+            text: "No board size or solution count increases the auxiliary space beyond the fixed per-row tracking structures — this is independent of how many total solutions exist or how deep the search tree's pruned branches extend before being abandoned.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "O(n) auxiliary space, identical across all cases, excluding the space needed to STORE all found solutions if the problem requires returning every solution rather than just a count",
+            ],
+          },
+        ],
+      },
+      pseudoCodeandStepexplanation: [
+        {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: "function solveNQueens(n):\n    solutions ← empty list\n    colUsed ← empty set\n    diag1Used ← empty set            // row − col\n    diag2Used ← empty set            // row + col\n    placement ← array of size n      // placement[row] = column\n\n    function backtrack(row):\n        if row == n:\n            solutions.append(copy of placement)\n            return\n\n        for col from 0 to n − 1:\n            if col in colUsed or (row − col) in diag1Used or (row + col) in diag2Used:\n                continue                              // pruned: conflict\n\n            placement[row] ← col\n            colUsed.add(col); diag1Used.add(row − col); diag2Used.add(row + col)\n\n            backtrack(row + 1)\n\n            colUsed.remove(col); diag1Used.remove(row − col); diag2Used.remove(row + col)  // undo\n\n    backtrack(0)\n    return solutions",
+        },
+        {
+          tag: "h2",
+          text: "Step-by-step reasoning",
+        },
+        {
+          tag: "ol",
+          items: [
+            "Process the board one row at a time, placing exactly one queen per row — this structurally guarantees no two queens ever share a row.",
+            "For each row, try every column from 0 to n−1 as the candidate placement for this row's queen.",
+            "Before committing to a column, check the three conflict-tracking sets: is this column already used by an earlier queen, or does this position share a diagonal (either direction) with an earlier queen? If any check fails, skip (prune) this column entirely.",
+            "If the placement is valid, commit it: record the column, mark the column and both diagonals as used, then recurse to the next row.",
+            "After the recursive call returns (having explored every possibility stemming from this placement), undo the commitment — unmark the column and diagonals — before trying the next column candidate for this row.",
+            "When row reaches n, every row has a valid, non-conflicting queen placement — record this complete configuration as one valid solution.",
+          ],
+        },
+        {
+          tag: "h2",
+          text: "Why it's correct",
+        },
+        {
+          tag: "p",
+          text: "Placing exactly one queen per row, by construction, eliminates row conflicts entirely without needing to check for them. The column-conflict check directly enforces the column constraint. The two diagonal-tracking sets correctly enforce diagonal constraints because cells on the same 'positive-slope' diagonal share an identical (row − col) value, and cells on the same 'negative-slope' diagonal share an identical (row + col) value — these are standard, easily-verified algebraic facts about grid coordinates, so checking membership in these two sets is exactly equivalent to checking for any diagonal conflict with EVERY previously placed queen, in O(1) rather than re-scanning all prior placements. The undo step correctly restores all three tracking sets to their exact prior state before trying the next column, ensuring that an abandoned (pruned or fully-explored) branch's placements never incorrectly persist into a sibling branch's exploration.",
+        },
+      ],
+      codes: {
+        "c++":
+          '#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<vector<vector<int>>> res;\n\nbool isSafe(vector<vector<int>>& board, int row, int col) {\n    for (int r = 0; r < row; r++)\n        if (board[r][col] == 1) return false;\n\n    for (int r = row - 1, c = col - 1; r >= 0 && c >= 0; r--, c--)\n        if (board[r][c] == 1) return false;\n\n    for (int r = row - 1, c = col + 1; r >= 0 && c < board.size(); r--, c++)\n        if (board[r][c] == 1) return false;\n\n    return true;\n}\n\nvoid solve(vector<vector<int>>& board, int row) {\n    if (row == board.size()) {\n        res.push_back(board);\n        return;\n    }\n\n    for (int col = 0; col < board.size(); col++) {\n        if (!isSafe(board, row, col)) continue;\n        board[row][col] = 1;\n        solve(board, row + 1);\n        board[row][col] = 0;\n    }\n}\n\nint main() {\n    int n = 4;\n    vector<vector<int>> board(n, vector<int>(n, 0));\n    solve(board, 0);\n\n    for (auto solution : res) {\n        for (auto row : solution) {\n            for (int cell : row) cout << cell << " ";\n            cout << endl;\n        }\n        cout << endl;\n    }\n    return 0;\n}',
+        python:
+          'res = []\n\ndef is_safe(board, row, col, n):\n    for r in range(row):\n        if board[r][col] == 1: return False\n    \n    r, c = row - 1, col - 1\n    while r >= 0 and c >= 0:\n        if board[r][c] == 1: return False\n        r -= 1; c -= 1\n    \n    r, c = row - 1, col + 1\n    while r >= 0 and c < n:\n        if board[r][c] == 1: return False\n        r -= 1; c += 1\n    \n    return True\n\ndef solve(board, row, n):\n    if row == n:\n        res.append([list(r) for r in board])\n        return\n\n    for col in range(n):\n        if not is_safe(board, row, col, n): continue\n        board[row][col] = 1\n        solve(board, row + 1, n)\n        board[row][col] = 0\n\nif __name__ == "__main__":\n    n = 4\n    board = [[0]*n for _ in range(n)]\n    solve(board, 0, n)\n    \n    for solution in res:\n        for row in solution:\n            print(" ".join(map(str, row)))\n        print()',
+        java: 'import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static List<int[][]> res = new ArrayList<>();\n\n    static boolean isSafe(int[][] board, int row, int col) {\n        for (int r = 0; r < row; r++)\n            if (board[r][col] == 1) return false;\n\n        for (int r = row - 1, c = col - 1; r >= 0 && c >= 0; r--, c--)\n            if (board[r][c] == 1) return false;\n\n        for (int r = row - 1, c = col + 1; r >= 0 && c < board.length; r--, c++)\n            if (board[r][c] == 1) return false;\n\n        return true;\n    }\n\n    static void solve(int[][] board, int row) {\n        if (row == board.length) {\n            int[][] copy = new int[board.length][board.length];\n            for (int i = 0; i < board.length; i++)\n                System.arraycopy(board[i], 0, copy[i], 0, board.length);\n            res.add(copy);\n            return;\n        }\n\n        for (int col = 0; col < board.length; col++) {\n            if (!isSafe(board, row, col)) continue;\n            board[row][col] = 1;\n            solve(board, row + 1);\n            board[row][col] = 0;\n        }\n    }\n\n    public static void main(String[] args) {\n        int n = 4;\n        int[][] board = new int[n][n];\n        solve(board, 0);\n\n        for (int[][] solution : res) {\n            for (int[] row : solution) {\n                for (int cell : row) System.out.print(cell + " ");\n                System.out.println();\n            }\n            System.out.println();\n        }\n    }\n}',
+        js: 'const res = [];\n\nfunction isSafe(board, row, col) {\n    for (let r = 0; r < row; r++) {\n        if (board[r][col] === 1) return false;\n    }\n    for (let r = row - 1, c = col - 1; r >= 0 && c >= 0; r--, c--) {\n        if (board[r][c] === 1) return false;\n    }\n    for (let r = row - 1, c = col + 1; r >= 0 && c < board.length; r--, c++) {\n        if (board[r][c] === 1) return false;\n    }\n    return true;\n}\n\nfunction solve(board, row) {\n    if (row === board.length) {\n        res.push(board.map(r => [...r]));\n        return;\n    }\n\n    for (let col = 0; col < board.length; col++) {\n        if (!isSafe(board, row, col)) continue;\n        board[row][col] = 1;\n        solve(board, row + 1);\n        board[row][col] = 0;\n    }\n}\n\nconst n = 4;\nconst board = Array.from({length: n}, () => Array(n).fill(0));\nsolve(board, 0);\n\nfor (const solution of res) {\n    for (const r of solution) {\n        console.log(r.join(" "));\n    }\n    console.log("");\n}',
+        c: '#include <stdio.h>\n\nvoid printBoard(int board[4][4], int n) {\n    for (int r = 0; r < n; r++) {\n        for (int c = 0; c < n; c++) {\n            printf("%d ", board[r][c]);\n        }\n        printf("\\n");\n    }\n    printf("\\n");\n}\n\nint isSafe(int board[4][4], int row, int col, int n) {\n    for (int r = 0; r < row; r++)\n        if (board[r][col] == 1) return 0;\n\n    for (int r = row - 1, c = col - 1; r >= 0 && c >= 0; r--, c--)\n        if (board[r][c] == 1) return 0;\n\n    for (int r = row - 1, c = col + 1; r >= 0 && c < n; r--, c++)\n        if (board[r][c] == 1) return 0;\n\n    return 1;\n}\n\nvoid solve(int board[4][4], int row, int n) {\n    if (row == n) {\n        printBoard(board, n);\n        return;\n    }\n\n    for (int col = 0; col < n; col++) {\n        if (!isSafe(board, row, col, n)) continue;\n        board[row][col] = 1;\n        solve(board, row + 1, n);\n        board[row][col] = 0;\n    }\n}\n\nint main() {\n    int n = 4;\n    int board[4][4] = {0};\n    solve(board, 0, n);\n    return 0;\n}',
+        "c#": 'using System;\nusing System.Collections.Generic;\n\nclass Program {\n    static List<int[][]> res = new List<int[][]>();\n\n    static bool IsSafe(int[][] board, int row, int col) {\n        for (int r = 0; r < row; r++)\n            if (board[r][col] == 1) return false;\n\n        for (int r = row - 1, c = col - 1; r >= 0 && c >= 0; r--, c--)\n            if (board[r][c] == 1) return false;\n\n        for (int r = row - 1, c = col + 1; r >= 0 && c < board.Length; r--, c++)\n            if (board[r][c] == 1) return false;\n\n        return true;\n    }\n\n    static void Solve(int[][] board, int row) {\n        if (row == board.Length) {\n            int[][] copy = new int[board.Length][];\n            for (int i = 0; i < board.Length; i++) {\n                copy[i] = new int[board.Length];\n                Array.Copy(board[i], copy[i], board.Length);\n            }\n            res.Add(copy);\n            return;\n        }\n\n        for (int col = 0; col < board.Length; col++) {\n            if (!IsSafe(board, row, col)) continue;\n            board[row][col] = 1;\n            Solve(board, row + 1);\n            board[row][col] = 0;\n        }\n    }\n\n    static void Main() {\n        int n = 4;\n        int[][] board = new int[n][];\n        for (int i = 0; i < n; i++) board[i] = new int[n];\n        Solve(board, 0);\n\n        foreach (var solution in res) {\n            foreach (var row in solution) {\n                Console.WriteLine(string.Join(" ", row));\n            }\n            Console.WriteLine();\n        }\n    }\n}',
+        swift:
+          'var res = [[[Int]]]()\n\nfunc isSafe(_ board: [[Int]], _ row: Int, _ col: Int) -> Bool {\n    let n = board.count\n    for r in 0..<row {\n        if board[r][col] == 1 { return false }\n    }\n    \n    var r = row - 1, c = col - 1\n    while r >= 0 && c >= 0 {\n        if board[r][c] == 1 { return false }\n        r -= 1; c -= 1\n    }\n    \n    r = row - 1; c = col + 1\n    while r >= 0 && c < n {\n        if board[r][c] == 1 { return false }\n        r -= 1; c += 1\n    }\n    return true\n}\n\nfunc solve(_ board: inout [[Int]], _ row: Int) {\n    let n = board.count\n    if row == n {\n        res.append(board)\n        return\n    }\n\n    for col in 0..<n {\n        if !isSafe(board, row, col) { continue }\n        board[row][col] = 1\n        solve(&board, row + 1)\n        board[row][col] = 0\n    }\n}\n\nlet n = 4\nvar board = Array(repeating: Array(repeating: 0, count: n), count: n)\nsolve(&board, 0)\n\nfor solution in res {\n    for row in solution {\n        print(row.map { String($0) }.joined(separator: " "))\n    }\n    print()\n}',
+        kotlin:
+          'val res = mutableListOf<Array<IntArray>>()\n\nfun isSafe(board: Array<IntArray>, row: Int, col: Int): Boolean {\n    val n = board.size\n    for (r in 0 until row) {\n        if (board[r][col] == 1) return false\n    }\n    \n    var r = row - 1\n    var c = col - 1\n    while (r >= 0 && c >= 0) {\n        if (board[r][c] == 1) return false\n        r--; c--\n    }\n    \n    r = row - 1\n    c = col + 1\n    while (r >= 0 && c < n) {\n        if (board[r][c] == 1) return false\n        r--; c++\n    }\n    return true\n}\n\nfun solve(board: Array<IntArray>, row: Int) {\n    val n = board.size\n    if (row == n) {\n        res.add(Array(n) { i -> board[i].clone() })\n        return\n    }\n\n    for (col in 0 until n) {\n        if (!isSafe(board, row, col)) continue\n        board[row][col] = 1\n        solve(board, row + 1)\n        board[row][col] = 0\n    }\n}\n\nfun main() {\n    val n = 4\n    val board = Array(n) { IntArray(n) }\n    solve(board, 0)\n\n    for (solution in res) {\n        for (row in solution) {\n            println(row.joinToString(" "))\n        }\n        println()\n    }\n}',
+        scala:
+          'import scala.collection.mutable.ListBuffer\n\nobject Main extends App {\n    val res = ListBuffer[Array[Array[Int]]]()\n\n    def isSafe(board: Array[Array[Int]], row: Int, col: Int): Boolean = {\n        val n = board.length\n        for (r <- 0 until row) if (board(r)(col) == 1) return false\n        \n        var r = row - 1; var c = col - 1\n        while (r >= 0 && c >= 0) {\n            if (board(r)(c) == 1) return false\n            r -= 1; c -= 1\n        }\n        \n        r = row - 1; c = col + 1\n        while (r >= 0 && c < n) {\n            if (board(r)(c) == 1) return false\n            r -= 1; c += 1\n        }\n        true\n    }\n\n    def solve(board: Array[Array[Int]], row: Int): Unit = {\n        val n = board.length\n        if (row == n) {\n            res += board.map(_.clone)\n            return\n        }\n\n        for (col <- 0 until n) {\n            if (isSafe(board, row, col)) {\n                board(row)(col) = 1\n                solve(board, row + 1)\n                board(row)(col) = 0\n            }\n        }\n    }\n\n    val n = 4\n    val board = Array.fill(n, n)(0)\n    solve(board, 0)\n\n    for (solution <- res) {\n        for (row <- solution) {\n            println(row.mkString(" "))\n        }\n        println()\n    }\n}',
+        go: 'package main\n\nimport "fmt"\n\nvar res [][][]int\n\nfunc isSafe(board [][]int, row, col, n int) bool {\n    for r := 0; r < row; r++ {\n        if board[r][col] == 1 {\n            return false\n        }\n    }\n    for r, c := row-1, col-1; r >= 0 && c >= 0; r, c = r-1, c-1 {\n        if board[r][c] == 1 {\n            return false\n        }\n    }\n    for r, c := row-1, col+1; r >= 0 && c < n; r, c = r-1, c+1 {\n        if board[r][c] == 1 {\n            return false\n        }\n    }\n    return true\n}\n\nfunc solve(board [][]int, row, n int) {\n    if row == n {\n        copyBoard := make([][]int, n)\n        for i := 0; i < n; i++ {\n            copyBoard[i] = make([]int, n)\n            copy(copyBoard[i], board[i])\n        }\n        res = append(res, copyBoard)\n        return\n    }\n\n    for col := 0; col < n; col++ {\n        if !isSafe(board, row, col, n) {\n            continue\n        }\n        board[row][col] = 1\n        solve(board, row+1, n)\n        board[row][col] = 0\n    }\n}\n\nfunc main() {\n    n := 4\n    board := make([][]int, n)\n    for i := range board {\n        board[i] = make([]int, n)\n    }\n    solve(board, 0, n)\n\n    for _, solution := range res {\n        for _, row := range solution {\n            for _, cell := range row {\n                fmt.Printf("%d ", cell)\n            }\n            fmt.Println()\n        }\n        fmt.Println()\n    }\n}',
+        rust: 'fn is_safe(board: &Vec<Vec<i32>>, row: usize, col: usize, n: usize) -> bool {\n    for r in 0..row {\n        if board[r][col] == 1 { return false; }\n    }\n    \n    let mut r = row as isize - 1;\n    let mut c = col as isize - 1;\n    while r >= 0 && c >= 0 {\n        if board[r as usize][c as usize] == 1 { return false; }\n        r -= 1; c -= 1;\n    }\n    \n    let mut r = row as isize - 1;\n    let mut c = col as isize + 1;\n    while r >= 0 && c < n as isize {\n        if board[r as usize][c as usize] == 1 { return false; }\n        r -= 1; c += 1;\n    }\n    true\n}\n\nfn solve(board: &mut Vec<Vec<i32>>, row: usize, n: usize, res: &mut Vec<Vec<Vec<i32>>>) {\n    if row == n {\n        res.push(board.clone());\n        return;\n    }\n\n    for col in 0..n {\n        if !is_safe(board, row, col, n) { continue; }\n        board[row][col] = 1;\n        solve(board, row + 1, n, res);\n        board[row][col] = 0;\n    }\n}\n\nfn main() {\n    let n = 4;\n    let mut board = vec![vec![0; n]; n];\n    let mut res = Vec::new();\n    solve(&mut board, 0, n, &mut res);\n\n    for solution in res {\n        for row in solution {\n            for cell in row {\n                print!("{} ", cell);\n            }\n            println!();\n        }\n        println!();\n    }\n}',
+      },
+    },
+    {
+      name: "Sudoku Solver",
+      href: "/algorithms/recursion/sudoku",
+      type: "Hard",
+      related: [
+        {
+          name: "N-Queens",
+          href: "/algorithms/recursion/n-queens",
+        },
+        {
+          name: "Word Search II",
+          href: "/algorithms/tries/word-search-ii",
+        },
+        {
+          name: "Depth-First Search (DFS)",
+          href: "/algorithms/graphs/dfs",
+        },
+        {
+          name: "Combination Sum",
+          href: "/algorithms/recursion/combination-sum",
+        },
+      ],
+      about: [
+        {
+          tag: "h1",
+          text: "Sudoku Solver",
+        },
+        {
+          tag: "p",
+          text: "Given a partially filled 9×9 Sudoku grid, fill in the remaining empty cells with digits 1-9 such that every row, every column, and every 3×3 sub-box contains each digit exactly once. It's solved with the exact same backtracking shape as N-Queens — try a value, recurse, undo if it leads to a dead end — but with THREE simultaneous constraints (row, column, box) instead of N-Queens' three (row, column, diagonal), and a variable number of empty cells (m) instead of a fixed n choices.",
+        },
+        {
+          tag: "p",
+          text: "The most direct implementation scans for the next empty cell, tries each digit 1-9 that doesn't violate any of the three constraints, recurses, and backtracks on failure. A significant real-world optimisation (constraint propagation / minimum-remaining-values heuristic) instead always picks the EMPTY CELL WITH THE FEWEST valid candidate digits next, which dramatically reduces the practical branching factor compared to always scanning cells in a fixed left-to-right, top-to-bottom order.",
+        },
+        {
+          tag: "h2",
+          text: "When to reach for it",
+        },
+        {
+          tag: "ul",
+          items: [
+            "The literal Sudoku-solving problem, and any structurally similar constraint-satisfaction puzzle with row/column/region-style 'each value exactly once' rules",
+            "General constraint satisfaction problems (CSPs) — Sudoku is a clean, well-known instance of the broader CSP framework that also includes graph coloring, scheduling with resource constraints, and logic puzzles",
+            "As a demonstration of backtracking applied to a problem with MULTIPLE simultaneous constraints checked together (row AND column AND box), compared to N-Queens' simpler row/column/diagonal set",
+            "Teaching constraint propagation and heuristic ordering (minimum-remaining-values) as practical optimisations layered on top of the basic backtracking template",
+          ],
+        },
+        {
+          tag: "note",
+          variant: "tip",
+          text: "Using bitmasks (one integer per row, column, and box, with bit i representing 'digit i+1 is already used') instead of explicit constraint-checking loops can reduce each O(1)-amortised validity check to genuinely O(1) bitwise operations, a meaningful practical speedup for Sudoku solvers despite not changing the asymptotic worst-case bound.",
+        },
+      ],
+      timeComplexityCalculation: {
+        notation: "O(9^m)",
+        best: [
+          {
+            tag: "h2",
+            text: "Best Case — O(9^m)",
+          },
+          {
+            tag: "p",
+            text: "The bound 9^m (where m is the number of empty cells) represents the structural size of the search tree if every cell genuinely had all 9 digits as viable candidates — pruning from row/column/box constraints reduces the ACTUAL number of candidates checked per cell in practice, but the conventional worst-case classification doesn't capture this reduction.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Up to 9 candidate digits per empty cell, with m empty cells total: structurally bounded by 9^m",
+              "In practice, the constraint checks (especially with a well-chosen puzzle that has a unique solution) prune the vast majority of this tree almost immediately, making real-world solve times far faster than the raw bound suggests",
+            ],
+          },
+        ],
+        average: [
+          {
+            tag: "h2",
+            text: "Average Case — O(9^m)",
+          },
+          {
+            tag: "p",
+            text: "This is the conventionally cited bound for the algorithm's worst-case search tree shape, though real Sudoku puzzles (which are specifically constructed to have unique or near-unique solutions) are typically solved with vastly less effort than this bound implies, due to aggressive constraint-driven pruning at nearly every cell.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Each cell's candidate check (row + column + box membership) costs O(1) with bitmask tracking, or O(9) with naive linear scanning of each constraint group",
+              "The overall 9^m bound comes from the search tree's structural shape, not from per-node cost",
+            ],
+          },
+        ],
+        worst: [
+          {
+            tag: "h2",
+            text: "Worst Case — O(9^m)",
+          },
+          {
+            tag: "p",
+            text: "No specific puzzle configuration increases the asymptotic classification beyond this bound — it represents the absolute structural ceiling of the search tree for m empty cells, with effective constraint pruning dramatically reducing the constant factor in virtually all practical cases without changing the asymptotic class.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "O(9^m) is the standard worst-case bound; a maximally adversarial (or maximally under-constrained) board with very few initially filled cells approaches this bound most closely, since fewer initial constraints mean less early pruning opportunity",
+            ],
+          },
+        ],
+      },
+      spaceComplexityCalculation: {
+        notation: "O(m)",
+        best: [
+          {
+            tag: "h2",
+            text: "Best Case Space — O(m)",
+          },
+          {
+            tag: "p",
+            text: "The recursion depth is bounded by the number of empty cells m (one recursive call per cell being filled), and the constraint-tracking structures (whether bitmasks or sets) are bounded by the fixed board size (9 rows, 9 columns, 9 boxes), independent of m.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Recursion stack: O(m)",
+              "Constraint tracking (bitmasks/sets for 9 rows, 9 columns, 9 boxes): O(1), since the board size is fixed at 9×9 regardless of m",
+            ],
+          },
+        ],
+        average: [
+          {
+            tag: "h2",
+            text: "Average Case Space — O(m)",
+          },
+          {
+            tag: "p",
+            text: "Auxiliary space is fixed by the number of empty cells alone, since the board itself is a fixed-size 9×9 grid and the constraint-tracking overhead doesn't scale with m at all.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "O(m) recursion depth, regardless of how many candidate digits are tried per cell or how much pruning occurs",
+            ],
+          },
+        ],
+        worst: [
+          {
+            tag: "h2",
+            text: "Worst Case Space — O(m)",
+          },
+          {
+            tag: "p",
+            text: "No puzzle configuration increases auxiliary space beyond the recursion depth bound of m — this holds regardless of how deep the pruned-and-abandoned branches of the search tree extend before backtracking.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "O(m) auxiliary space, identical across all cases — the fixed 9×9 board size keeps the constraint-tracking overhead constant regardless of puzzle difficulty",
+            ],
+          },
+        ],
+      },
+      pseudoCodeandStepexplanation: [
+        {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: "function solveSudoku(board):\n    emptyCell ← findNextEmptyCell(board)\n    if emptyCell is null:\n        return true                          // no empty cells left — solved\n\n    (row, col) ← emptyCell\n\n    for digit from 1 to 9:\n        if isValid(board, row, col, digit):\n            board[row][col] ← digit          // make the choice\n\n            if solveSudoku(board):\n                return true                  // propagate success upward\n\n            board[row][col] ← EMPTY           // undo: this digit didn't lead to a solution\n\n    return false                              // no digit worked — trigger backtrack in caller\n\nfunction isValid(board, row, col, digit):\n    for i from 0 to 8:\n        if board[row][i] == digit: return false       // row conflict\n        if board[i][col] == digit: return false       // column conflict\n\n    boxRow ← (row / 3) * 3; boxCol ← (col / 3) * 3\n    for r from boxRow to boxRow + 2:\n        for c from boxCol to boxCol + 2:\n            if board[r][c] == digit: return false      // box conflict\n\n    return true",
+        },
+        {
+          tag: "h2",
+          text: "Step-by-step reasoning",
+        },
+        {
+          tag: "ol",
+          items: [
+            "Find the next empty cell. If there are none left, the board is completely and validly filled — return success immediately, propagating it back up through every pending recursive call.",
+            "For the found empty cell, try each digit 1 through 9 as a candidate.",
+            "Before committing a candidate, check all three constraints simultaneously: does this digit already appear in the same row, the same column, or the same 3×3 box? If any check fails, skip this digit.",
+            "If valid, place the digit and recurse to solve the rest of the board with this cell now filled.",
+            "If the recursive call returns success, propagate that success immediately back up — no further digits need to be tried for this cell, and no further backtracking is needed at this level.",
+            "If the recursive call returns failure (this digit led to an unsolvable dead end somewhere deeper), undo the placement (reset the cell to empty) and try the next candidate digit.",
+            "If every digit 1-9 has been tried for this cell and all failed, return failure — this signals the CALLER (the cell that was filled one step earlier) that ITS choice was wrong, triggering backtracking one level further up.",
+          ],
+        },
+        {
+          tag: "h2",
+          text: "Why it's correct",
+        },
+        {
+          tag: "p",
+          text: "The isValid check directly and completely enforces all three Sudoku constraints for the candidate cell against every already-filled cell in its row, column, and box — so any digit that passes this check is guaranteed not to immediately violate the puzzle's rules. The recursive structure ensures that a digit is only considered 'successful' if EVERY remaining empty cell can also be validly filled given this choice (since success only propagates upward when the deepest recursive call — corresponding to the last empty cell — itself succeeds), correctly capturing the requirement that a valid Sudoku solution must satisfy ALL constraints simultaneously across the ENTIRE board, not just locally. The undo-on-failure step correctly ensures that a dead-end branch's placement doesn't incorrectly persist and affect the validity checks of subsequent candidate digits tried for the same cell, or for cells explored after backtracking to an earlier level.",
+        },
+      ],
+      codes: {
+        "c++":
+          '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint rowMask[9] = {0};\nint colMask[9] = {0};\nint boxMask[9] = {0};\n\nvector<int> emptyRows;\nvector<int> emptyCols;\n\nbool solve(vector<vector<int>>& board, int idx) {\n    if (idx == emptyRows.size()) return true;\n\n    int r = emptyRows[idx];\n    int c = emptyCols[idx];\n    int box = (r / 3) * 3 + (c / 3);\n\n    for (int num = 1; num <= 9; num++) {\n        int mask = 1 << num;\n        if (!(rowMask[r] & mask) && !(colMask[c] & mask) && !(boxMask[box] & mask)) {\n            board[r][c] = num;\n            rowMask[r] |= mask;\n            colMask[c] |= mask;\n            boxMask[box] |= mask;\n\n            if (solve(board, idx + 1)) return true;\n\n            board[r][c] = 0;\n            rowMask[r] &= ~mask;\n            colMask[c] &= ~mask;\n            boxMask[box] &= ~mask;\n        }\n    }\n    return false;\n}\n\nint main() {\n    vector<vector<int>> board = {\n        {5,3,0,0,7,0,0,0,0}, {6,0,0,1,9,5,0,0,0}, {0,9,8,0,0,0,0,6,0},\n        {8,0,0,0,6,0,0,0,3}, {4,0,0,8,0,3,0,0,1}, {7,0,0,0,2,0,0,0,6},\n        {0,6,0,0,0,0,2,8,0}, {0,0,0,4,1,9,0,0,5}, {0,0,0,0,8,0,0,7,9}\n    };\n\n    for (int r = 0; r < 9; r++) {\n        for (int c = 0; c < 9; c++) {\n            if (board[r][c] != 0) {\n                int num = board[r][c];\n                int box = (r / 3) * 3 + (c / 3);\n                int mask = 1 << num;\n                rowMask[r] |= mask;\n                colMask[c] |= mask;\n                boxMask[box] |= mask;\n            } else {\n                emptyRows.push_back(r);\n                emptyCols.push_back(c);\n            }\n        }\n    }\n\n    solve(board, 0);\n\n    for (auto row : board) {\n        for (int cell : row) cout << cell << " ";\n        cout << endl;\n    }\n    return 0;\n}',
+        python:
+          'row_mask = [0]*9\ncol_mask = [0]*9\nbox_mask = [0]*9\nempty_cells = []\n\ndef solve(board, idx):\n    if idx == len(empty_cells): return True\n    \n    r, c = empty_cells[idx]\n    box = (r // 3) * 3 + (c // 3)\n    \n    for num in range(1, 10):\n        mask = 1 << num\n        if not (row_mask[r] & mask) and not (col_mask[c] & mask) and not (box_mask[box] & mask):\n            board[r][c] = num\n            row_mask[r] |= mask\n            col_mask[c] |= mask\n            box_mask[box] |= mask\n            \n            if solve(board, idx + 1): return True\n            \n            board[r][c] = 0\n            row_mask[r] &= ~mask\n            col_mask[c] &= ~mask\n            box_mask[box] &= ~mask\n    return False\n\nif __name__ == "__main__":\n    board = [\n        [5,3,0,0,7,0,0,0,0], [6,0,0,1,9,5,0,0,0], [0,9,8,0,0,0,0,6,0],\n        [8,0,0,0,6,0,0,0,3], [4,0,0,8,0,3,0,0,1], [7,0,0,0,2,0,0,0,6],\n        [0,6,0,0,0,0,2,8,0], [0,0,0,4,1,9,0,0,5], [0,0,0,0,8,0,0,7,9]\n    ]\n    \n    for r in range(9):\n        for c in range(9):\n            if board[r][c] != 0:\n                num = board[r][c]\n                box = (r // 3) * 3 + (c // 3)\n                mask = 1 << num\n                row_mask[r] |= mask\n                col_mask[c] |= mask\n                box_mask[box] |= mask\n            else:\n                empty_cells.append((r, c))\n                \n    solve(board, 0)\n    for row in board:\n        print(" ".join(map(str, row)))',
+        java: 'import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static int[] rowMask = new int[9];\n    static int[] colMask = new int[9];\n    static int[] boxMask = new int[9];\n    static List<Integer> emptyRows = new ArrayList<>();\n    static List<Integer> emptyCols = new ArrayList<>();\n\n    static boolean solve(int[][] board, int idx) {\n        if (idx == emptyRows.size()) return true;\n\n        int r = emptyRows.get(idx);\n        int c = emptyCols.get(idx);\n        int box = (r / 3) * 3 + (c / 3);\n\n        for (int num = 1; num <= 9; num++) {\n            int mask = 1 << num;\n            if ((rowMask[r] & mask) == 0 && (colMask[c] & mask) == 0 && (boxMask[box] & mask) == 0) {\n                board[r][c] = num;\n                rowMask[r] |= mask;\n                colMask[c] |= mask;\n                boxMask[box] |= mask;\n\n                if (solve(board, idx + 1)) return true;\n\n                board[r][c] = 0;\n                rowMask[r] &= ~mask;\n                colMask[c] &= ~mask;\n                boxMask[box] &= ~mask;\n            }\n        }\n        return false;\n    }\n\n    public static void main(String[] args) {\n        int[][] board = {\n            {5,3,0,0,7,0,0,0,0}, {6,0,0,1,9,5,0,0,0}, {0,9,8,0,0,0,0,6,0},\n            {8,0,0,0,6,0,0,0,3}, {4,0,0,8,0,3,0,0,1}, {7,0,0,0,2,0,0,0,6},\n            {0,6,0,0,0,0,2,8,0}, {0,0,0,4,1,9,0,0,5}, {0,0,0,0,8,0,0,7,9}\n        };\n\n        for (int r = 0; r < 9; r++) {\n            for (int c = 0; c < 9; c++) {\n                if (board[r][c] != 0) {\n                    int mask = 1 << board[r][c];\n                    rowMask[r] |= mask;\n                    colMask[c] |= mask;\n                    boxMask[(r / 3) * 3 + (c / 3)] |= mask;\n                } else {\n                    emptyRows.add(r);\n                    emptyCols.add(c);\n                }\n            }\n        }\n\n        solve(board, 0);\n\n        for (int[] row : board) {\n            for (int cell : row) System.out.print(cell + " ");\n            System.out.println();\n        }\n    }\n}',
+        js: 'const rowMask = new Int32Array(9);\nconst colMask = new Int32Array(9);\nconst boxMask = new Int32Array(9);\nconst emptyCells = [];\n\nfunction solve(board, idx) {\n    if (idx === emptyCells.length) return true;\n\n    const [r, c] = emptyCells[idx];\n    const box = Math.floor(r / 3) * 3 + Math.floor(c / 3);\n\n    for (let num = 1; num <= 9; num++) {\n        const mask = 1 << num;\n        if (!(rowMask[r] & mask) && !(colMask[c] & mask) && !(boxMask[box] & mask)) {\n            board[r][c] = num;\n            rowMask[r] |= mask;\n            colMask[c] |= mask;\n            boxMask[box] |= mask;\n\n            if (solve(board, idx + 1)) return true;\n\n            board[r][c] = 0;\n            rowMask[r] &= ~mask;\n            colMask[c] &= ~mask;\n            boxMask[box] &= ~mask;\n        }\n    }\n    return false;\n}\n\nconst board = [\n    [5,3,0,0,7,0,0,0,0], [6,0,0,1,9,5,0,0,0], [0,9,8,0,0,0,0,6,0],\n    [8,0,0,0,6,0,0,0,3], [4,0,0,8,0,3,0,0,1], [7,0,0,0,2,0,0,0,6],\n    [0,6,0,0,0,0,2,8,0], [0,0,0,4,1,9,0,0,5], [0,0,0,0,8,0,0,7,9]\n];\n\nfor (let r = 0; r < 9; r++) {\n    for (let c = 0; c < 9; c++) {\n        if (board[r][c] !== 0) {\n            const mask = 1 << board[r][c];\n            rowMask[r] |= mask;\n            colMask[c] |= mask;\n            boxMask[Math.floor(r / 3) * 3 + Math.floor(c / 3)] |= mask;\n        } else {\n            emptyCells.push([r, c]);\n        }\n    }\n}\n\nsolve(board, 0);\nboard.forEach(row => console.log(row.join(" ")));',
+        c: '#include <stdio.h>\n\nint rowMask[9] = {0};\nint colMask[9] = {0};\nint boxMask[9] = {0};\n\nint emptyRows[81];\nint emptyCols[81];\nint emptyCount = 0;\n\nint solve(int board[9][9], int idx) {\n    if (idx == emptyCount) return 1;\n\n    int r = emptyRows[idx];\n    int c = emptyCols[idx];\n    int box = (r / 3) * 3 + (c / 3);\n\n    for (int num = 1; num <= 9; num++) {\n        int mask = 1 << num;\n        if (!(rowMask[r] & mask) && !(colMask[c] & mask) && !(boxMask[box] & mask)) {\n            board[r][c] = num;\n            rowMask[r] |= mask;\n            colMask[c] |= mask;\n            boxMask[box] |= mask;\n\n            if (solve(board, idx + 1)) return 1;\n\n            board[r][c] = 0;\n            rowMask[r] &= ~mask;\n            colMask[c] &= ~mask;\n            boxMask[box] &= ~mask;\n        }\n    }\n    return 0;\n}\n\nint main() {\n    int board[9][9] = {\n        {5,3,0,0,7,0,0,0,0}, {6,0,0,1,9,5,0,0,0}, {0,9,8,0,0,0,0,6,0},\n        {8,0,0,0,6,0,0,0,3}, {4,0,0,8,0,3,0,0,1}, {7,0,0,0,2,0,0,0,6},\n        {0,6,0,0,0,0,2,8,0}, {0,0,0,4,1,9,0,0,5}, {0,0,0,0,8,0,0,7,9}\n    };\n\n    for (int r = 0; r < 9; r++) {\n        for (int c = 0; c < 9; c++) {\n            if (board[r][c] != 0) {\n                int mask = 1 << board[r][c];\n                rowMask[r] |= mask;\n                colMask[c] |= mask;\n                boxMask[(r / 3) * 3 + (c / 3)] |= mask;\n            } else {\n                emptyRows[emptyCount] = r;\n                emptyCols[emptyCount] = c;\n                emptyCount++;\n            }\n        }\n    }\n\n    solve(board, 0);\n\n    for (int r = 0; r < 9; r++) {\n        for (int c = 0; c < 9; c++) {\n            printf("%d ", board[r][c]);\n        }\n        printf("\\n");\n    }\n    return 0;\n}',
+        "c#": 'using System;\nusing System.Collections.Generic;\n\nclass Program {\n    static int[] rowMask = new int[9];\n    static int[] colMask = new int[9];\n    static int[] boxMask = new int[9];\n    static List<int> emptyRows = new List<int>();\n    static List<int> emptyCols = new List<int>();\n\n    static bool Solve(int[][] board, int idx) {\n        if (idx == emptyRows.Count) return true;\n\n        int r = emptyRows[idx];\n        int c = emptyCols[idx];\n        int box = (r / 3) * 3 + (c / 3);\n\n        for (int num = 1; num <= 9; num++) {\n            int mask = 1 << num;\n            if ((rowMask[r] & mask) == 0 && (colMask[c] & mask) == 0 && (boxMask[box] & mask) == 0) {\n                board[r][c] = num;\n                rowMask[r] |= mask;\n                colMask[c] |= mask;\n                boxMask[box] |= mask;\n\n                if (Solve(board, idx + 1)) return true;\n\n                board[r][c] = 0;\n                rowMask[r] &= ~mask;\n                colMask[c] &= ~mask;\n                boxMask[box] &= ~mask;\n            }\n        }\n        return false;\n    }\n\n    static void Main() {\n        int[][] board = new int[][] {\n            new int[] {5,3,0,0,7,0,0,0,0}, new int[] {6,0,0,1,9,5,0,0,0}, new int[] {0,9,8,0,0,0,0,6,0},\n            new int[] {8,0,0,0,6,0,0,0,3}, new int[] {4,0,0,8,0,3,0,0,1}, new int[] {7,0,0,0,2,0,0,0,6},\n            new int[] {0,6,0,0,0,0,2,8,0}, new int[] {0,0,0,4,1,9,0,0,5}, new int[] {0,0,0,0,8,0,0,7,9}\n        };\n\n        for (int r = 0; r < 9; r++) {\n            for (int c = 0; c < 9; c++) {\n                if (board[r][c] != 0) {\n                    int mask = 1 << board[r][c];\n                    rowMask[r] |= mask;\n                    colMask[c] |= mask;\n                    boxMask[(r / 3) * 3 + (c / 3)] |= mask;\n                } else {\n                    emptyRows.Add(r);\n                    emptyCols.Add(c);\n                }\n            }\n        }\n\n        Solve(board, 0);\n\n        foreach (var row in board) {\n            Console.WriteLine(string.Join(" ", row));\n        }\n    }\n}',
+        swift:
+          'var rowMask = Array(repeating: 0, count: 9)\nvar colMask = Array(repeating: 0, count: 9)\nvar boxMask = Array(repeating: 0, count: 9)\nvar emptyCells = [(Int, Int)]()\n\nfunc solve(_ board: inout [[Int]], _ idx: Int) -> Bool {\n    if idx == emptyCells.count { return true }\n\n    let r = emptyCells[idx].0\n    let c = emptyCells[idx].1\n    let box = (r / 3) * 3 + (c / 3)\n\n    for num in 1...9 {\n        let mask = 1 << num\n        if (rowMask[r] & mask) == 0 && (colMask[c] & mask) == 0 && (boxMask[box] & mask) == 0 {\n            board[r][c] = num\n            rowMask[r] |= mask\n            colMask[c] |= mask\n            boxMask[box] |= mask\n\n            if solve(&board, idx + 1) { return true }\n\n            board[r][c] = 0\n            rowMask[r] &= ~mask\n            colMask[c] &= ~mask\n            boxMask[box] &= ~mask\n        }\n    }\n    return false\n}\n\nvar board = [\n    [5,3,0,0,7,0,0,0,0], [6,0,0,1,9,5,0,0,0], [0,9,8,0,0,0,0,6,0],\n    [8,0,0,0,6,0,0,0,3], [4,0,0,8,0,3,0,0,1], [7,0,0,0,2,0,0,0,6],\n    [0,6,0,0,0,0,2,8,0], [0,0,0,4,1,9,0,0,5], [0,0,0,0,8,0,0,7,9]\n]\n\nfor r in 0..<9 {\n    for c in 0..<9 {\n        if board[r][c] != 0 {\n            let mask = 1 << board[r][c]\n            rowMask[r] |= mask\n            colMask[c] |= mask\n            boxMask[(r / 3) * 3 + (c / 3)] |= mask\n        } else {\n            emptyCells.append((r, c))\n        }\n    }\n}\n\n_ = solve(&board, 0)\nfor row in board {\n    print(row.map { String($0) }.joined(separator: " "))\n}',
+        kotlin:
+          'val rowMask = IntArray(9)\nval colMask = IntArray(9)\nval boxMask = IntArray(9)\nval emptyRows = mutableListOf<Int>()\nval emptyCols = mutableListOf<Int>()\n\nfun solve(board: Array<IntArray>, idx: Int): Boolean {\n    if (idx == emptyRows.size) return true\n\n    val r = emptyRows[idx]\n    val c = emptyCols[idx]\n    val box = (r / 3) * 3 + (c / 3)\n\n    for (num in 1..9) {\n        val mask = 1 shl num\n        if ((rowMask[r] and mask) == 0 && (colMask[c] and mask) == 0 && (boxMask[box] and mask) == 0) {\n            board[r][c] = num\n            rowMask[r] = rowMask[r] or mask\n            colMask[c] = colMask[c] or mask\n            boxMask[box] = boxMask[box] or mask\n\n            if (solve(board, idx + 1)) return true\n\n            board[r][c] = 0\n            rowMask[r] = rowMask[r] and mask.inv()\n            colMask[c] = colMask[c] and mask.inv()\n            boxMask[box] = boxMask[box] and mask.inv()\n        }\n    }\n    return false\n}\n\nfun main() {\n    val board = arrayOf(\n        intArrayOf(5,3,0,0,7,0,0,0,0), intArrayOf(6,0,0,1,9,5,0,0,0), intArrayOf(0,9,8,0,0,0,0,6,0),\n        intArrayOf(8,0,0,0,6,0,0,0,3), intArrayOf(4,0,0,8,0,3,0,0,1), intArrayOf(7,0,0,0,2,0,0,0,6),\n        intArrayOf(0,6,0,0,0,0,2,8,0), intArrayOf(0,0,0,4,1,9,0,0,5), intArrayOf(0,0,0,0,8,0,0,7,9)\n    )\n\n    for (r in 0..8) {\n        for (c in 0..8) {\n            if (board[r][c] != 0) {\n                val mask = 1 shl board[r][c]\n                rowMask[r] = rowMask[r] or mask\n                colMask[c] = colMask[c] or mask\n                boxMask[(r / 3) * 3 + (c / 3)] = boxMask[(r / 3) * 3 + (c / 3)] or mask\n            } else {\n                emptyRows.add(r)\n                emptyCols.add(c)\n            }\n        }\n    }\n\n    solve(board, 0)\n    for (row in board) {\n        println(row.joinToString(" "))\n    }\n}',
+        scala:
+          'object Main extends App {\n    val rowMask = Array.fill(9)(0)\n    val colMask = Array.fill(9)(0)\n    val boxMask = Array.fill(9)(0)\n    val emptyCells = scala.collection.mutable.ArrayBuffer[(Int, Int)]()\n\n    def solve(board: Array[Array[Int]], idx: Int): Boolean = {\n        if (idx == emptyCells.length) return true\n\n        val (r, c) = emptyCells(idx)\n        val box = (r / 3) * 3 + (c / 3)\n\n        for (num <- 1 to 9) {\n            val mask = 1 << num\n            if ((rowMask(r) & mask) == 0 && (colMask(c) & mask) == 0 && (boxMask(box) & mask) == 0) {\n                board(r)(c) = num\n                rowMask(r) |= mask\n                colMask(c) |= mask\n                boxMask(box) |= mask\n\n                if (solve(board, idx + 1)) return true\n\n                board(r)(c) = 0\n                rowMask(r) &= ~mask\n                colMask(c) &= ~mask\n                boxMask(box) &= ~mask\n            }\n        }\n        false\n    }\n\n    val board = Array(\n        Array(5,3,0,0,7,0,0,0,0), Array(6,0,0,1,9,5,0,0,0), Array(0,9,8,0,0,0,0,6,0),\n        Array(8,0,0,0,6,0,0,0,3), Array(4,0,0,8,0,3,0,0,1), Array(7,0,0,0,2,0,0,0,6),\n        Array(0,6,0,0,0,0,2,8,0), Array(0,0,0,4,1,9,0,0,5), Array(0,0,0,0,8,0,0,7,9)\n    )\n\n    for (r <- 0 until 9; c <- 0 until 9) {\n        if (board(r)(c) != 0) {\n            val mask = 1 << board(r)(c)\n            rowMask(r) |= mask\n            colMask(c) |= mask\n            boxMask((r / 3) * 3 + (c / 3)) |= mask\n        } else {\n            emptyCells.append((r, c))\n        }\n    }\n\n    solve(board, 0)\n    board.foreach(r => println(r.mkString(" ")))\n}',
+        go: 'package main\n\nimport "fmt"\n\nvar rowMask, colMask, boxMask [9]int\nvar emptyCells [][2]int\n\nfunc solve(board [][]int, idx int) bool {\n    if idx == len(emptyCells) {\n        return true\n    }\n\n    r, c := emptyCells[idx][0], emptyCells[idx][1]\n    box := (r/3)*3 + (c / 3)\n\n    for num := 1; num <= 9; num++ {\n        mask := 1 << num\n        if rowMask[r]&mask == 0 && colMask[c]&mask == 0 && boxMask[box]&mask == 0 {\n            board[r][c] = num\n            rowMask[r] |= mask\n            colMask[c] |= mask\n            boxMask[box] |= mask\n\n            if solve(board, idx+1) {\n                return true\n            }\n\n            board[r][c] = 0\n            rowMask[r] &= ^mask\n            colMask[c] &= ^mask\n            boxMask[box] &= ^mask\n        }\n    }\n    return false\n}\n\nfunc main() {\n    board := [][]int{\n        {5, 3, 0, 0, 7, 0, 0, 0, 0}, {6, 0, 0, 1, 9, 5, 0, 0, 0}, {0, 9, 8, 0, 0, 0, 0, 6, 0},\n        {8, 0, 0, 0, 6, 0, 0, 0, 3}, {4, 0, 0, 8, 0, 3, 0, 0, 1}, {7, 0, 0, 0, 2, 0, 0, 0, 6},\n        {0, 6, 0, 0, 0, 0, 2, 8, 0}, {0, 0, 0, 4, 1, 9, 0, 0, 5}, {0, 0, 0, 0, 8, 0, 0, 7, 9},\n    }\n\n    for r := 0; r < 9; r++ {\n        for c := 0; c < 9; c++ {\n            if board[r][c] != 0 {\n                mask := 1 << board[r][c]\n                rowMask[r] |= mask\n                colMask[c] |= mask\n                boxMask[(r/3)*3+(c/3)] |= mask\n            } else {\n                emptyCells = append(emptyCells, [2]int{r, c})\n            }\n        }\n    }\n\n    solve(board, 0)\n    for _, row := range board {\n        for _, val := range row {\n            fmt.Printf("%d ", val)\n        }\n        fmt.Println()\n    }\n}',
+        rust: 'fn solve(\n    board: &mut Vec<Vec<i32>>,\n    idx: usize,\n    empty_cells: &Vec<(usize, usize)>,\n    row_mask: &mut [i32; 9],\n    col_mask: &mut [i32; 9],\n    box_mask: &mut [i32; 9]\n) -> bool {\n    if idx == empty_cells.len() { return true; }\n\n    let (r, c) = empty_cells[idx];\n    let bx = (r / 3) * 3 + (c / 3);\n\n    for num in 1..=9 {\n        let mask = 1 << num;\n        if (row_mask[r] & mask) == 0 && (col_mask[c] & mask) == 0 && (box_mask[bx] & mask) == 0 {\n            board[r][c] = num;\n            row_mask[r] |= mask;\n            col_mask[c] |= mask;\n            box_mask[bx] |= mask;\n\n            if solve(board, idx + 1, empty_cells, row_mask, col_mask, box_mask) {\n                return true;\n            }\n\n            board[r][c] = 0;\n            row_mask[r] &= !mask;\n            col_mask[c] &= !mask;\n            box_mask[bx] &= !mask;\n        }\n    }\n    false\n}\n\nfn main() {\n    let mut board = vec![\n        vec![5,3,0,0,7,0,0,0,0], vec![6,0,0,1,9,5,0,0,0], vec![0,9,8,0,0,0,0,6,0],\n        vec![8,0,0,0,6,0,0,0,3], vec![4,0,0,8,0,3,0,0,1], vec![7,0,0,0,2,0,0,0,6],\n        vec![0,6,0,0,0,0,2,8,0], vec![0,0,0,4,1,9,0,0,5], vec![0,0,0,0,8,0,0,7,9]\n    ];\n\n    let mut row_mask = [0; 9];\n    let mut col_mask = [0; 9];\n    let mut box_mask = [0; 9];\n    let mut empty_cells = Vec::new();\n\n    for r in 0..9 {\n        for c in 0..9 {\n            if board[r][c] != 0 {\n                let mask = 1 << board[r][c];\n                row_mask[r] |= mask;\n                col_mask[c] |= mask;\n                box_mask[(r / 3) * 3 + (c / 3)] |= mask;\n            } else {\n                empty_cells.push((r, c));\n            }\n        }\n    }\n\n    solve(&mut board, 0, &empty_cells, &mut row_mask, &mut col_mask, &mut box_mask);\n\n    for row in board {\n        for cell in row {\n            print!("{} ", cell);\n        }\n        println!();\n    }\n}',
       },
     },
   ],

@@ -1,3 +1,5 @@
+import { createOptional } from "../../engine/modules/stdlib/StdTupleStream";
+import { isElemRef, readElemRef } from "../../engine/modules/ReferenceResolver";
 import type {
   IRIdentifier,
   IRAssignment,
@@ -51,17 +53,39 @@ export class CoreEvaluator {
   }
 
   public evaluateIdentifierTyped(expr: IRIdentifier): EvalResult {
-    if (expr.name === "cout")
+    if (expr.name === "nullopt" || expr.name === "std::nullopt") {
+      return { type: "optional" as CppType, value: createOptional(false) as any };
+    }
+    const bareName = expr.name.startsWith("std::") ? expr.name.slice(5) : expr.name;
+    if (bareName === "cout" || bareName === "cerr" || bareName === "clog")
       return { type: "unknown", value: { __isCout: true } as unknown as CppValue };
-    if (expr.name === "cin")
-      throw new Error(`Line ${expr.line}: 'cin' is not supported in this environment.`);
+    if (bareName === "cin")
+      return { type: "unknown", value: { __isCin: true } as unknown as CppValue };
     if (expr.name === "nullptr" || expr.name === "NULL") return { type: "nullptr_t", value: null };
-    if (expr.name === "endl") return { type: "char", value: "\n" };
+    if (bareName === "endl") return { type: "char", value: "\n" };
+    if (
+      bareName === "boolalpha" ||
+      bareName === "noboolalpha" ||
+      bareName === "fixed" ||
+      bareName === "scientific" ||
+      bareName === "left" ||
+      bareName === "right" ||
+      bareName === "dec" ||
+      bareName === "hex" ||
+      bareName === "oct" ||
+      bareName === "showpoint" ||
+      bareName === "noshowpoint"
+    ) {
+      return { type: "unknown", value: { __streamManip: bareName } as unknown as CppValue };
+    }
     if (expr.name === "true") return { type: "bool", value: true };
     if (expr.name === "false") return { type: "bool", value: false };
 
     try {
       const symbol = this.scopeManager.getVariable(expr.name);
+      if (isElemRef(symbol.value)) {
+        return { type: symbol.type as CppType, value: readElemRef(symbol.value) };
+      }
       let val = symbol.value;
       const seen = new Set<any>();
       while (val && typeof val === "object" && "__ref" in val) {
@@ -116,6 +140,90 @@ export class CoreEvaluator {
     return 4;
   }
 
+  public evaluateFoldTyped(expr: any): EvalResult {
+    const packVal = this.evaluator.evaluate(expr.pack) as any;
+    const items: any[] =
+      packVal && typeof packVal === "object" && packVal.__pack && Array.isArray(packVal.items)
+        ? packVal.items
+        : Array.isArray(packVal)
+          ? packVal
+          : packVal !== undefined
+            ? [packVal]
+            : [];
+
+    const hasInit = expr.init !== undefined;
+    const initVal = hasInit ? this.evaluator.evaluate(expr.init) : undefined;
+
+    if (items.length === 0) {
+      if (hasInit) return { type: "unknown", value: initVal };
+      if (expr.operator === "&&") return { type: "bool", value: true };
+      if (expr.operator === "||") return { type: "bool", value: false };
+      if (expr.operator === "*") return { type: "int", value: 1 };
+      return { type: "int", value: 0 };
+    }
+
+    const applyOp = (a: any, b: any): any => {
+      switch (expr.operator) {
+        case "+":
+          return a + b;
+        case "-":
+          return a - b;
+        case "*":
+          return a * b;
+        case "/":
+          return b === 0
+            ? 0
+            : Number.isInteger(a) && Number.isInteger(b)
+              ? Math.trunc(a / b)
+              : a / b;
+        case "%":
+          return a % b;
+        case "&&":
+          return Boolean(a) && Boolean(b);
+        case "||":
+          return Boolean(a) || Boolean(b);
+        case "&":
+          return a & b;
+        case "|":
+          return a | b;
+        case "^":
+          return a ^ b;
+        case "<<":
+          return a << b;
+        case ">>":
+          return a >> b;
+        case ",":
+          return b;
+        default:
+          return a + b;
+      }
+    };
+
+    let acc: any;
+    if (expr.direction === "right") {
+      if (hasInit) {
+        acc = initVal;
+        for (let i = items.length - 1; i >= 0; i--) acc = applyOp(items[i], acc);
+      } else {
+        acc = items[items.length - 1];
+        for (let i = items.length - 2; i >= 0; i--) acc = applyOp(items[i], acc);
+      }
+    } else {
+      if (hasInit) {
+        acc = initVal;
+        for (let i = 0; i < items.length; i++) acc = applyOp(acc, items[i]);
+      } else {
+        acc = items[0];
+        for (let i = 1; i < items.length; i++) acc = applyOp(acc, items[i]);
+      }
+    }
+
+    return {
+      type: typeof acc === "boolean" ? "bool" : typeof acc === "string" ? "string" : "int",
+      value: acc,
+    };
+  }
+
   public evaluateComma(expr: IRCommaExpression): CppValue {
     return this.evaluateCommaTyped(expr).value;
   }
@@ -132,8 +240,6 @@ export class CoreEvaluator {
   public evaluateAssignmentTyped(expr: IRAssignment): EvalResult {
     const rawRes = this.evaluator.evaluateWithType(expr.value);
     let newValue = cloneRuntimeValue(rawRes.value);
-
-
 
     let targetObj: any = null;
     let index: string | number | null = null;
@@ -250,7 +356,7 @@ export class CoreEvaluator {
       }
 
       if (existingValue === undefined || existingValue === null) {
-         existingValue = 0; // fallback for uninitialized values in C++
+        existingValue = 0; // fallback for uninitialized values in C++
       }
 
       const op = expr.operator.slice(0, -1); // e.g. "+=" -> "+"
@@ -269,9 +375,18 @@ export class CoreEvaluator {
         case "*":
           newValue = (existingValue as number) * (newValue as number);
           break;
-        case "/":
-          newValue = Math.trunc((existingValue as number) / (newValue as number));
+        case "/": {
+          const isFloat =
+            resultType === "double" ||
+            resultType === "float" ||
+            resultType === "long double" ||
+            rawRes.type === "double" ||
+            rawRes.type === "float";
+          newValue = isFloat
+            ? (existingValue as number) / (newValue as number)
+            : Math.trunc((existingValue as number) / (newValue as number));
           break;
+        }
         case "%":
           newValue = (existingValue as number) % (newValue as number);
           break;
@@ -411,7 +526,27 @@ export class CoreEvaluator {
       );
     }
 
-    let val = targetObj[expr.property];
+    let propName = expr.property;
+    if (expr.isMemberPtr) {
+      try {
+        const mpSym = this.scopeManager.getVariable(expr.property);
+        const mpVal = mpSym?.value as any;
+        if (mpVal && typeof mpVal === "object" && mpVal.__memberPtr && mpVal.memberName) {
+          propName = mpVal.memberName;
+        }
+      } catch {}
+    }
+    let val = targetObj[propName];
+    if (
+      val === undefined &&
+      targetObj &&
+      typeof targetObj === "object" &&
+      targetObj.__isListIter &&
+      targetObj.__iterValue &&
+      typeof targetObj.__iterValue === "object"
+    ) {
+      val = targetObj.__iterValue[expr.property];
+    }
 
     if (val === undefined && Array.isArray(targetObj)) {
       const fieldMap: Record<string, number> = {

@@ -1,3 +1,4 @@
+import { createStringIterator } from "../IteratorFactory";
 import type { EngineContext } from "../EngineContext";
 
 export function handleStringMethod(
@@ -56,12 +57,7 @@ export function handleStringMethod(
     case "count":
       result = (s.match(new RegExp(String(args[0] ?? ""), "g")) || []).length;
       break;
-    case "begin":
-      result = 0;
-      break;
-    case "end":
-      result = s.length;
-      break;
+
     case "append":
     case "push_back":
       newStr = s + String(args[0] ?? "");
@@ -101,6 +97,16 @@ export function handleStringMethod(
     case "to_string":
       result = s;
       break;
+    case "begin":
+    case "cbegin":
+      return { handled: true, result: createStringIterator(s, 0) };
+    case "end":
+    case "cend":
+      return { handled: true, result: createStringIterator(s, s.length) };
+    case "rbegin":
+      return { handled: true, result: createStringIterator(s, 0, true) };
+    case "rend":
+      return { handled: true, result: createStringIterator(s, s.length, true) };
     default:
       return { handled: false };
   }

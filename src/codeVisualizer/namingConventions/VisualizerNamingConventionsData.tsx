@@ -135,9 +135,16 @@ export const DATA_STRUCTURES = [
       "Value must be a flat array of primitives (numbers, strings, booleans). Detection is completely automatic based on structure, no naming prefix is required!",
     auxiliary: [
       {
-        role: "Indexers / Pointers",
-        trigger: "Any variable used as an index (e.g., `arr[i]`)",
-        notes: "Automatically tracked by the engine.",
+        role: "Indexers & Object Pointers",
+        trigger:
+          "Index variables (`arr[i]`) or object pointers (`Employee* emp` into `vector<Employee*>`)",
+        notes:
+          "Numeric indices and `__original_ref_id` object pointers attach automatically as badges.",
+      },
+      {
+        role: "Compare & Swap Highlights",
+        trigger: "Element comparisons (`arr[j] > arr[j+1]`) & `std::swap(arr[i], arr[j])`",
+        notes: "Highlights compared and swapped cells live during playback.",
       },
       {
         role: "Range Highlighting",
@@ -159,9 +166,10 @@ export const DATA_STRUCTURES = [
       "Flat numeric array. Triggers automatically based on URL routing (`/algorithms/sorting`).",
     auxiliary: [
       {
-        role: "Pointers",
-        trigger: "Any variable used as an index",
-        notes: "Automatically tracked by the engine.",
+        role: "Live Compare / Swap Counters & Highlights",
+        trigger: "`arr[j] > arr[j+1]` comparisons and `std::swap(arr[i], arr[j])`",
+        notes:
+          "Automatically highlights active bars and increments live Comparisons / Swaps counters.",
       },
     ],
   },

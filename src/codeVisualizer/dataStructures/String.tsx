@@ -53,7 +53,7 @@ const StringComponent = ({
 
   if (safeValue.length === 0) {
     return (
-      <div className="w-full flex items-center justify-center p-4">
+      <div className="w-full flex items-center justify-center p-2">
         <span className="text-muted/60 text-[10px] font-mono border border-dashed border-border rounded p-2">
           "" (Empty String)
         </span>
@@ -63,14 +63,34 @@ const StringComponent = ({
 
   return (
     <div
-      className="overflow-auto styled-scrollbar w-full h-full relative grid"
+      role="img"
+      aria-label="String visualization"
+      className="w-max min-w-full relative grid"
       style={{ placeItems: "safe center" }}
     >
       <motion.div
         variants={containerVariants}
         initial="hidden"
         animate="show"
-        className="flex items-center justify-center gap-1 relative w-max px-8 py-16"
+        className={`flex items-center justify-center gap-1 relative w-max pt-2 ${pointers.length > 0 ? "px-6" : "px-3"}`}
+        style={{
+          paddingBottom:
+            pointers.length > 0
+              ? 14 +
+                Math.max(
+                  1,
+                  ...Array.from(
+                    pointers
+                      .reduce(
+                        (m, p) => m.set(p.index, (m.get(p.index) ?? 0) + 1),
+                        new Map<number, number>(),
+                      )
+                      .values(),
+                  ),
+                ) *
+                  34
+              : 8,
+        }}
       >
         {/* Opening Quote */}
         <span className="text-accent/60 text-3xl font-mono font-light leading-none mr-3 self-center translate-y-2">
@@ -170,10 +190,7 @@ const StringComponent = ({
                   variants={cellVariants}
                   className="flex flex-col items-center relative flex-1 min-w-8 max-w-12 mx-0.5"
                 >
-                  <motion.span
-                    layout
-                    className="text-[9px] text-accent/50 font-mono mb-1"
-                  >
+                  <motion.span layout className="text-[9px] text-accent/50 font-mono mb-1">
                     {idx}
                   </motion.span>
 
@@ -213,7 +230,7 @@ const StringComponent = ({
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: -5, scale: 0.8 }}
                           transition={{ type: "spring", stiffness: 350, damping: 25, mass: 0.8 }}
-                          className="flex flex-col items-center text-ds-write z-30"
+                          className="flex flex-col items-center text-accent-3 z-30"
                         >
                           <svg
                             width="12"
@@ -228,7 +245,7 @@ const StringComponent = ({
                           >
                             <path d="M12 19V5M5 12l7-7 7 7" />
                           </svg>
-                          <span className="text-[9px] font-mono font-bold bg-ds-string/50 text-ds-string px-1 rounded border border-ds-string/30 truncate max-w-full">
+                          <span className="text-[10px] font-mono font-bold leading-none bg-text text-bg px-1.5 py-0.5 rounded-sm border border-accent-3 shadow-sm whitespace-nowrap">
                             {ptr.name}
                           </span>
                         </motion.div>

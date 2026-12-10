@@ -3,70 +3,105 @@ const STACKS_SECTION = {
   href: "/algorithms/stacks",
   iconId: "Stack",
   hoverIconId: "Stack",
-
   about: [
-    { tag: "h1", text: "Stacks" },
     {
-      tag: "p",
-      text: "A stack is a Last-In-First-Out (LIFO) structure: the only two operations are push (add to the top) and pop (remove from the top), both O(1). Despite this extreme simplicity, stacks underlie an enormous range of algorithms — anywhere a problem has a 'most recent unmatched/unresolved thing' that needs to be remembered until it's explicitly closed off or superseded, a stack is almost always the right tool.",
+      tag: "h1",
+      text: "Stacks",
     },
     {
       tag: "p",
-      text: "The single most powerful and recurring stack pattern in this section is the monotonic stack — a stack that's kept strictly increasing or strictly decreasing from bottom to top by popping elements that would violate that order before pushing a new one. It looks like a small variation on a plain stack, but it's what turns an apparently O(n²) 'compare every element to every other element' problem into O(n), because each element is pushed and popped at most once across the entire algorithm.",
+      text: "Picture a spring-loaded stack of cafeteria trays: you can only put a fresh tray on top (push) and take the top tray off (pop)—Last-In, First-Out (LIFO). That simple rule mirrors how humans and computers handle nested work: every time you open a bracket, call a function, or hit Undo in an editor, the newest unfinished task must finish before you return to the one beneath it.",
     },
-    { tag: "h2", text: "Recognising when a stack helps" },
     {
-      tag: "ul",
-      items: [
-        "The problem involves matching pairs that must close in the reverse order they opened (brackets, nested tags, function calls)",
-        "You need to track 'the most recent X that hasn't been resolved yet', where resolution always happens to the most recent one first",
-        "You're looking for the 'next greater/smaller element' for every position in an array — this phrase alone is a strong signal for a monotonic stack",
-        "Recursive algorithms can be rewritten iteratively using an explicit stack to manage what would otherwise be call-stack state",
-      ],
+      tag: "p",
+      text: "Beyond matching brackets and evaluating postfix math (RPN), the real superpower of stacks in algorithms is the Monotonic Stack. By keeping elements on the stack in strictly increasing or decreasing order, you can answer 'what is the next greater/smaller element for every item in an array?' in a single O(n) pass—solving tough problems like Largest Rectangle in Histogram effortlessly.",
+    },
+    {
+      tag: "h2",
+      text: "Stacks roadmap (Beginner → Advanced)",
     },
     {
       tag: "table",
-      headers: ["Pattern", "Stack Holds", "Typical Problems"],
+      headers: ["Algorithm / Pattern", "Difficulty", "Core Idea", "Time", "Space"],
       rows: [
-        ["Bracket matching", "Unmatched opening symbols", "[Valid Parentheses](/algorithms/stacks/valid-parentheses), HTML tag validation"],
-        ["Min/Max tracking", "Running min/max alongside each element", "[Min Stack](/algorithms/stacks/min-stack), Max Stack"],
         [
-          "Monotonic stack (next greater/smaller)",
-          "Indices/values waiting for a 'resolving' element",
-          "[Next Greater Element](/algorithms/stacks/next-greater), Daily Temperatures",
+          "[Valid Parentheses](/algorithms/stacks/valid-parentheses)",
+          "Easy",
+          "Push opening brackets and match each closing bracket against the stack top",
+          "O(n)",
+          "O(n)",
         ],
         [
-          "Monotonic stack (area/span)",
-          "Indices bounding a candidate rectangle/span",
-          "[Largest Rectangle in Histogram](/algorithms/stacks/histogram), Maximal Rectangle",
+          "[Min Stack](/algorithms/stacks/min-stack)",
+          "Medium",
+          "Track the running minimum alongside each element for O(1) getMin",
+          "O(1)",
+          "O(n)",
+        ],
+        [
+          "[Evaluate Reverse Polish Notation](/algorithms/stacks/eval-rpn)",
+          "Medium",
+          "Push numbers and pop two operands on each postfix operator",
+          "O(n)",
+          "O(n)",
+        ],
+        [
+          "[Next Greater Element](/algorithms/stacks/next-greater)",
+          "Medium",
+          "Use a decreasing stack to resolve each element's next larger neighbor in O(n)",
+          "O(n)",
+          "O(n)",
+        ],
+        [
+          "[Monotonic Stack](/algorithms/stacks/monotonic)",
+          "Medium",
+          "Maintain a strictly ordered stack to answer nearest smaller/greater queries in O(n)",
+          "O(n)",
+          "O(n)",
+        ],
+        [
+          "[Largest Rectangle in Histogram](/algorithms/stacks/histogram)",
+          "Hard",
+          "Pop taller bars to compute the widest rectangle each bar can form in O(n)",
+          "O(n)",
+          "O(n)",
         ],
       ],
     },
     {
       tag: "note",
       variant: "tip",
-      text: "If you find yourself wanting to write a nested loop to compare every element against every later element, stop and ask whether a monotonic stack can do it in one pass instead — the answer is yes surprisingly often.",
+      text: "Whenever a problem asks for the nearest greater/smaller element to the left or right, think Monotonic Stack immediately—every element is pushed and popped at most once, guaranteeing O(n).",
     },
   ],
-
   items: [
-    /* ════════════════════════════════════════════════════════════════════
-       1. VALID PARENTHESES
-    ════════════════════════════════════════════════════════════════════ */
     {
       name: "Valid Parentheses",
       href: "/algorithms/stacks/valid-parentheses",
       type: "Easy",
-
       related: [
-        { name: "Min Stack", href: "/algorithms/stacks/min-stack" },
-        { name: "Next Greater Element", href: "/algorithms/stacks/next-greater" },
-        { name: "Monotonic Stack", href: "/algorithms/stacks/monotonic" },
-        { name: "Largest Rectangle in Histogram", href: "/algorithms/stacks/histogram" },
+        {
+          name: "Evaluate Reverse Polish Notation",
+          href: "/algorithms/stacks/eval-rpn",
+        },
+        {
+          name: "Min Stack",
+          href: "/algorithms/stacks/min-stack",
+        },
+        {
+          name: "Valid Palindrome",
+          href: "/algorithms/strings/palindrome",
+        },
+        {
+          name: "Monotonic Stack",
+          href: "/algorithms/stacks/monotonic",
+        },
       ],
-
       about: [
-        { tag: "h1", text: "Valid Parentheses" },
+        {
+          tag: "h1",
+          text: "Valid Parentheses",
+        },
         {
           tag: "p",
           text: "Given a string containing only bracket characters — (), {}, [] — Valid Parentheses determines whether every opening bracket has a matching closing bracket of the SAME type, in the correct nested order. '({[]})' is valid; '([)]' is not, even though it has equal counts of every bracket type, because the closing order doesn't respect proper nesting.",
@@ -75,7 +110,10 @@ const STACKS_SECTION = {
           tag: "p",
           text: "This is the canonical 'most recent unmatched thing must be resolved first' problem, and it's the simplest possible illustration of why a stack — not just a counter — is needed: a counter alone can verify equal counts of opens and closes, but only a stack can verify the correct NESTING order, since it remembers WHICH type of bracket was most recently opened.",
         },
-        { tag: "h2", text: "When to reach for it" },
+        {
+          tag: "h2",
+          text: "When to reach for it",
+        },
         {
           tag: "ul",
           items: [
@@ -91,11 +129,13 @@ const STACKS_SECTION = {
           text: "A common trick to simplify the matching logic: push the EXPECTED closing bracket (not the opening one) onto the stack when you see an opener — then a closing bracket is valid exactly when it equals stack.pop(), with no separate lookup table needed at comparison time.",
         },
       ],
-
       timeComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Best Case — O(n)",
+          },
           {
             tag: "p",
             text: "Even if the string is invalid and could theoretically be rejected partway through, a single full pass examining every character is still required in general to detect most invalidity conditions correctly — though an early mismatch can trigger immediate rejection.",
@@ -109,7 +149,10 @@ const STACKS_SECTION = {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case — O(n)",
+          },
           {
             tag: "p",
             text: "Every character triggers exactly one O(1) operation — either a push (opening bracket) or a pop-and-compare (closing bracket) — regardless of the specific bracket types or nesting depth involved.",
@@ -123,7 +166,10 @@ const STACKS_SECTION = {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case — O(n)",
+          },
           {
             tag: "p",
             text: "No string configuration increases the cost beyond examining every character once — even a perfectly valid, maximally nested string (e.g. n/2 opens followed by n/2 matching closes) still requires exactly n character examinations.",
@@ -137,19 +183,27 @@ const STACKS_SECTION = {
           },
         ],
       },
-
       spaceComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case Space — O(1)" },
+          {
+            tag: "h2",
+            text: "Best Case Space — O(1)",
+          },
           {
             tag: "p",
             text: "If the string consists entirely of immediately-matching pairs (e.g. '()()()'), the stack never holds more than one element at a time, since each opener is immediately resolved by its closer before the next opener arrives.",
           },
-          { tag: "ul", items: ["Stack depth stays at most 1 throughout: O(1)"] },
+          {
+            tag: "ul",
+            items: ["Stack depth stays at most 1 throughout: O(1)"],
+          },
         ],
         average: [
-          { tag: "h2", text: "Average Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "For typical nested input, the stack can grow proportionally to the nesting depth, which in the average case is some fraction of the total string length.",
@@ -162,7 +216,10 @@ const STACKS_SECTION = {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "A string consisting of n/2 consecutive opening brackets followed by n/2 closing brackets (maximal nesting depth) pushes every opener onto the stack before any popping begins.",
@@ -176,29 +233,20 @@ const STACKS_SECTION = {
           },
         ],
       },
-
       pseudoCodeandStepexplanation: [
-        { tag: "h1", text: "Pseudocode & Step-by-Step Explanation" },
+        {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
         {
           tag: "code",
           language: "text",
-          text: `function isValidParentheses(strPars):
-    stkOpener ← empty stack
-    closingToOpening ← { ')': '(', ']': '[', '}': '{' }
-
-    for character in strPars:
-        if character in "([{":
-            push(stkOpener, character)
-        else:                              // character is a closing bracket
-            if stkOpener is empty:
-                return false               // nothing to match against
-            topOpener ← pop(stkOpener)
-            if topOpener != closingToOpening[character]:
-                return false               // wrong type of opener
-
-    return stkOpener is empty            // true only if every opener was matched`,
+          text: "function isValidParentheses(strPars):\n    stkOpener ← empty stack\n    closingToOpening ← { ')': '(', ']': '[', '}': '{' }\n\n    for character in strPars:\n        if character in \"([{\":\n            push(stkOpener, character)\n        else:                              // character is a closing bracket\n            if stkOpener is empty:\n                return false               // nothing to match against\n            topOpener ← pop(stkOpener)\n            if topOpener != closingToOpening[character]:\n                return false               // wrong type of opener\n\n    return stkOpener is empty            // true only if every opener was matched",
         },
-        { tag: "h2", text: "Step-by-step reasoning" },
+        {
+          tag: "h2",
+          text: "Step-by-step reasoning",
+        },
         {
           tag: "ol",
           items: [
@@ -209,473 +257,61 @@ const STACKS_SECTION = {
             "After processing every character, the string is valid if and only if the stack is completely empty — any remaining unmatched openers mean the string is invalid (e.g. '(()').",
           ],
         },
-        { tag: "h2", text: "Why it's correct" },
+        {
+          tag: "h2",
+          text: "Why it's correct",
+        },
         {
           tag: "p",
           text: "The stack correctly models the 'most recently opened, not-yet-closed' bracket at every point, because a valid nesting structure REQUIRES that the most recently opened bracket be the next one closed (this is exactly the definition of properly nested/balanced brackets — you cannot close an outer bracket while an inner one remains open). Checking that each closing bracket matches the top of the stack directly enforces this LIFO matching requirement. The final empty-stack check correctly catches the case of unmatched openers (which would otherwise be silently ignored if we only checked closers against pops), and the empty-stack-on-pop check correctly catches the case of an unmatched closer with nothing left to match against.",
         },
       ],
-
       codes: {
-        "c++": `#include <iostream>
-#include <vector>
-#include <string>
-using namespace std;
-
-// Returns true if every opening bracket in strPars has a matching closing bracket
-// of the same type, correctly nested.
-bool isValidParentheses(const string& strPars) {
-    vector<char> stkOpener;
-
-    for (char character : strPars) {
-        if (character == '(' || character == '{' || character == '[') {
-            // Opening bracket: remember it, waiting to be matched later.
-            stkOpener.push_back(character);
-            continue;
-        }
-
-        // Character is a closing bracket. If nothing is waiting to be
-        // matched, this closer is definitely invalid.
-        if (stkOpener.empty()) {
-            return false;
-        }
-
-        char topOpener = stkOpener.back();
-
-        if (character == ')' && topOpener != '(') return false;
-        if (character == '}' && topOpener != '{') return false;
-        if (character == ']' && topOpener != '[') return false;
-
-        // Matched correctly: the most recent opener has now been closed.
-        stkOpener.pop_back();
-    }
-
-    // Valid only if every opener found a matching closer.
-    return stkOpener.empty();
-}
-
-int main() {
-    string strPars = "{[()]}";
-
-    cout << "String: " << strPars << endl;
-    cout << (isValidParentheses(strPars) ? "Valid Parentheses" : "Invalid Parentheses") << endl;
-
-    return 0;
-}
-`,
-        python: `def is_valid_parentheses(strPars):
-    """Return True if every opening bracket in strPars has a matching closing
-    bracket of the same type, correctly nested.
-    """
-    opener_stack = []
-    closing_to_opening = {')': '(', ']': '[', '}': '{'}
-
-    for character in strPars:
-        if character in "([{":
-            # Opening bracket: remember it, waiting to be matched later.
-            opener_stack.append(character)
-            continue
-
-        # Character is a closing bracket. If nothing is waiting to be
-        # matched, this closer is definitely invalid.
-        if not opener_stack:
-            return False
-
-        top_opener = opener_stack.pop()
-        if top_opener != closing_to_opening[character]:
-            return False
-
-    # Valid only if every opener found a matching closer.
-    return len(opener_stack) == 0
-
-
-if __name__ == "__main__":
-    strPars = "{[()]}"
-
-    print(f"String: {strPars}")
-    print("Valid Parentheses" if is_valid_parentheses(strPars) else "Invalid Parentheses")
-`,
-        java: `import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.Map;
-
-public class Main {
-
-    // Returns true if every opening bracket in strPars has a matching closing
-    // bracket of the same type, correctly nested.
-    static boolean isValidParentheses(String strPars) {
-        Deque<Character> stkOpener = new ArrayDeque<>();
-        Map<Character, Character> closingToOpening = Map.of(
-            ')', '(',
-            ']', '[',
-            '}', '{'
-        );
-
-        for (char character : strPars.toCharArray()) {
-            if (character == '(' || character == '{' || character == '[') {
-                // Opening bracket: remember it, waiting to be matched later.
-                stkOpener.push(character);
-                continue;
-            }
-
-            // Character is a closing bracket. If nothing is waiting to be
-            // matched, this closer is definitely invalid.
-            if (stkOpener.isEmpty()) {
-                return false;
-            }
-
-            char topOpener = stkOpener.pop();
-            if (topOpener != closingToOpening.get(character)) {
-                return false;
-            }
-        }
-
-        // Valid only if every opener found a matching closer.
-        return stkOpener.isEmpty();
-    }
-
-    public static void main(String[] args) {
-        String strPars = "{[()]}";
-
-        System.out.println("String: " + strPars);
-        System.out.println(isValidParentheses(strPars) ? "Valid Parentheses" : "Invalid Parentheses");
-    }
-}
-`,
-        js: `// Returns true if every opening bracket in strPars has a matching closing
-// bracket of the same type, correctly nested.
-function isValidParentheses(strPars) {
-    const stkOpener = [];
-    const closingToOpening = { ")": "(", "]": "[", "}": "{" };
-
-    for (const character of strPars) {
-        if (character === "(" || character === "{" || character === "[") {
-            // Opening bracket: remember it, waiting to be matched later.
-            stkOpener.push(character);
-            continue;
-        }
-
-        // Character is a closing bracket. If nothing is waiting to be
-        // matched, this closer is definitely invalid.
-        if (stkOpener.length === 0) {
-            return false;
-        }
-
-        const topOpener = stkOpener.pop();
-        if (topOpener !== closingToOpening[character]) {
-            return false;
-        }
-    }
-
-    // Valid only if every opener found a matching closer.
-    return stkOpener.length === 0;
-}
-
-const strPars = "{[()]}";
-
-console.log(\`String: \${strPars}\`);
-console.log(isValidParentheses(strPars) ? "Valid Parentheses" : "Invalid Parentheses");
-`,
-        c: `#include <stdio.h>
-#include <string.h>
-
-#define MAX_LENGTH 1024
-
-// Returns 1 if every opening bracket in strPars has a matching closing bracket
-// of the same type, correctly nested; otherwise returns 0.
-int isValidParentheses(const char* strPars) {
-    char stkOpener[MAX_LENGTH];
-    int stackTop = -1; // index of the top element; -1 means empty
-
-    for (int i = 0; strPars[i] != '\\0'; i++) {
-        char character = strPars[i];
-
-        if (character == '(' || character == '{' || character == '[') {
-            // Opening bracket: remember it, waiting to be matched later.
-            stackTop++;
-            stkOpener[stackTop] = character;
-            continue;
-        }
-
-        // Character is a closing bracket. If nothing is waiting to be
-        // matched, this closer is definitely invalid.
-        if (stackTop == -1) {
-            return 0;
-        }
-
-        char topOpener = stkOpener[stackTop];
-        stackTop--; // pop
-
-        if (character == ')' && topOpener != '(') return 0;
-        if (character == '}' && topOpener != '{') return 0;
-        if (character == ']' && topOpener != '[') return 0;
-    }
-
-    // Valid only if every opener found a matching closer.
-    return stackTop == -1;
-}
-
-int main() {
-    const char* strPars = "{[()]}";
-
-    printf("String: %s\\n", strPars);
-    printf("%s\\n", isValidParentheses(strPars) ? "Valid Parentheses" : "Invalid Parentheses");
-
-    return 0;
-}
-`,
-        "c#": `using System;
-using System.Collections.Generic;
-
-class Program {
-    // Returns true if every opening bracket in strPars has a matching closing
-    // bracket of the same type, correctly nested.
-    static bool IsValidParentheses(string strPars) {
-        var stkOpener = new Stack<char>();
-        var closingToOpening = new Dictionary<char, char> {
-            [')'] = '(',
-            [']'] = '[',
-            ['}'] = '{'
-        };
-
-        foreach (char character in strPars) {
-            if (character == '(' || character == '{' || character == '[') {
-                // Opening bracket: remember it, waiting to be matched later.
-                stkOpener.Push(character);
-                continue;
-            }
-
-            // Character is a closing bracket. If nothing is waiting to be
-            // matched, this closer is definitely invalid.
-            if (stkOpener.Count == 0) {
-                return false;
-            }
-
-            char topOpener = stkOpener.Pop();
-            if (topOpener != closingToOpening[character]) {
-                return false;
-            }
-        }
-
-        // Valid only if every opener found a matching closer.
-        return stkOpener.Count == 0;
-    }
-
-    static void Main() {
-        string strPars = "{[()]}";
-
-        Console.WriteLine($"String: {strPars}");
-        Console.WriteLine(IsValidParentheses(strPars) ? "Valid Parentheses" : "Invalid Parentheses");
-    }
-}
-`,
-        swift: `import Foundation
-
-// Returns true if every opening bracket in strPars has a matching closing
-// bracket of the same type, correctly nested.
-func isValidParentheses(_ strPars: String) -> Bool {
-    var stkOpener: [Character] = []
-    let closingToOpening: [Character: Character] = [")": "(", "]": "[", "}": "{"]
-
-    for character in strPars {
-        if character == "(" || character == "{" || character == "[" {
-            // Opening bracket: remember it, waiting to be matched later.
-            stkOpener.append(character)
-            continue
-        }
-
-        // Character is a closing bracket. If nothing is waiting to be
-        // matched, this closer is definitely invalid.
-        guard let topOpener = stkOpener.popLast() else {
-            return false
-        }
-
-        if topOpener != closingToOpening[character] {
-            return false
-        }
-    }
-
-    // Valid only if every opener found a matching closer.
-    return stkOpener.isEmpty
-}
-
-let strPars = "{[()]}"
-
-print("String: \\(strPars)")
-print(isValidParentheses(strPars) ? "Valid Parentheses" : "Invalid Parentheses")
-`,
-        kotlin: `fun isValidParentheses(strPars: String): Boolean {
-    val stkOpener = ArrayDeque<Char>()
-    val closingToOpening = mapOf(')' to '(', ']' to '[', '}' to '{')
-
-    for (character in strPars) {
-        if (character == '(' || character == '{' || character == '[') {
-            // Opening bracket: remember it, waiting to be matched later.
-            stkOpener.addLast(character)
-            continue
-        }
-
-        // Character is a closing bracket. If nothing is waiting to be
-        // matched, this closer is definitely invalid.
-        if (stkOpener.isEmpty()) {
-            return false
-        }
-
-        val topOpener = stkOpener.removeLast()
-        if (topOpener != closingToOpening[character]) {
-            return false
-        }
-    }
-
-    // Valid only if every opener found a matching closer.
-    return stkOpener.isEmpty()
-}
-
-fun main() {
-    val strPars = "{[()]}"
-
-    println("String: $strPars")
-    println(if (isValidParentheses(strPars)) "Valid Parentheses" else "Invalid Parentheses")
-}
-`,
-        scala: `object Main extends App {
-    // Returns true if every opening bracket in strPars has a matching closing
-    // bracket of the same type, correctly nested.
-    def isValidParentheses(strPars: String): Boolean = {
-        val stkOpener = scala.collection.mutable.Stack[Char]()
-        val closingToOpening = Map(')' -> '(', ']' -> '[', '}' -> '{')
-
-        for (character <- strPars) {
-            if (character == '(' || character == '{' || character == '[') {
-                // Opening bracket: remember it, waiting to be matched later.
-                stkOpener.push(character)
-            } else {
-                // Character is a closing bracket. If nothing is waiting to
-                // be matched, this closer is definitely invalid.
-                if (stkOpener.isEmpty) return false
-
-                val topOpener = stkOpener.pop()
-                if (topOpener != closingToOpening(character)) return false
-            }
-        }
-
-        // Valid only if every opener found a matching closer.
-        stkOpener.isEmpty
-    }
-
-    val strPars = "{[()]}"
-
-    println(s"String: $strPars")
-    println(if (isValidParentheses(strPars)) "Valid Parentheses" else "Invalid Parentheses")
-}
-`,
-        go: `package main
-
-import "fmt"
-
-// isValidParentheses returns true if every opening bracket in strPars has a
-// matching closing bracket of the same type, correctly nested.
-func isValidParentheses(strPars string) bool {
-    stkOpener := []rune{}
-    closingToOpening := map[rune]rune{')': '(', ']': '[', '}': '{'}
-
-    for _, character := range strPars {
-        if character == '(' || character == '{' || character == '[' {
-            // Opening bracket: remember it, waiting to be matched later.
-            stkOpener = append(stkOpener, character)
-            continue
-        }
-
-        // Character is a closing bracket. If nothing is waiting to be
-        // matched, this closer is definitely invalid.
-        if len(stkOpener) == 0 {
-            return false
-        }
-
-        topOpener := stkOpener[len(stkOpener)-1]
-        stkOpener = stkOpener[:len(stkOpener)-1]
-
-        if topOpener != closingToOpening[character] {
-            return false
-        }
-    }
-
-    // Valid only if every opener found a matching closer.
-    return len(stkOpener) == 0
-}
-
-func main() {
-    strPars := "{[()]}"
-
-    fmt.Printf("String: %s\\n", strPars)
-    if isValidParentheses(strPars) {
-        fmt.Println("Valid Parentheses")
-    } else {
-        fmt.Println("Invalid Parentheses")
-    }
-}
-`,
-        rust: `// Returns true if every opening bracket in strPars has a matching closing
-// bracket of the same type, correctly nested.
-fn is_valid_parentheses(strPars: &str) -> bool {
-    let mut opener_stack: Vec<char> = Vec::new();
-
-    for character in strPars.chars() {
-        match character {
-            '(' | '{' | '[' => {
-                // Opening bracket: remember it, waiting to be matched later.
-                opener_stack.push(character);
-            }
-            ')' | '}' | ']' => {
-                // Character is a closing bracket. If nothing is waiting to
-                // be matched, this closer is definitely invalid.
-                let expected_opener = match character {
-                    ')' => '(',
-                    '}' => '{',
-                    ']' => '[',
-                    _ => unreachable!(),
-                };
-
-                match opener_stack.pop() {
-                    Some(top_opener) if top_opener == expected_opener => {}
-                    _ => return false,
-                }
-            }
-            _ => {}
-        }
-    }
-
-    // Valid only if every opener found a matching closer.
-    opener_stack.is_empty()
-}
-
-fn main() {
-    let strPars = "{[()]}";
-
-    println!("String: {}", strPars);
-    println!("{}", if is_valid_parentheses(strPars) { "Valid Parentheses" } else { "Invalid Parentheses" });
-}
-`,
+        "c++":
+          "#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\n// Returns true if every opening bracket in strPars has a matching closing bracket\n// of the same type, correctly nested.\nbool isValidParentheses(const string& strPars) {\n    vector<char> stkOpener;\n\n    for (char character : strPars) {\n        if (character == '(' || character == '{' || character == '[') {\n            // Opening bracket: remember it, waiting to be matched later.\n            stkOpener.push_back(character);\n            continue;\n        }\n\n        // Character is a closing bracket. If nothing is waiting to be\n        // matched, this closer is definitely invalid.\n        if (stkOpener.empty()) {\n            return false;\n        }\n\n        char topOpener = stkOpener.back();\n\n        if (character == ')' && topOpener != '(') return false;\n        if (character == '}' && topOpener != '{') return false;\n        if (character == ']' && topOpener != '[') return false;\n\n        // Matched correctly: the most recent opener has now been closed.\n        stkOpener.pop_back();\n    }\n\n    // Valid only if every opener found a matching closer.\n    return stkOpener.empty();\n}\n\nint main() {\n    string strPars = \"{[()]}\";\n\n    cout << \"String: \" << strPars << endl;\n    cout << (isValidParentheses(strPars) ? \"Valid Parentheses\" : \"Invalid Parentheses\") << endl;\n\n    return 0;\n}\n",
+        python:
+          'def is_valid_parentheses(strPars):\n    """Return True if every opening bracket in strPars has a matching closing\n    bracket of the same type, correctly nested.\n    """\n    opener_stack = []\n    closing_to_opening = {\')\': \'(\', \']\': \'[\', \'}\': \'{\'}\n\n    for character in strPars:\n        if character in "([{":\n            # Opening bracket: remember it, waiting to be matched later.\n            opener_stack.append(character)\n            continue\n\n        # Character is a closing bracket. If nothing is waiting to be\n        # matched, this closer is definitely invalid.\n        if not opener_stack:\n            return False\n\n        top_opener = opener_stack.pop()\n        if top_opener != closing_to_opening[character]:\n            return False\n\n    # Valid only if every opener found a matching closer.\n    return len(opener_stack) == 0\n\n\nif __name__ == "__main__":\n    strPars = "{[()]}"\n\n    print(f"String: {strPars}")\n    print("Valid Parentheses" if is_valid_parentheses(strPars) else "Invalid Parentheses")\n',
+        java: "import java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Map;\n\npublic class Main {\n\n    // Returns true if every opening bracket in strPars has a matching closing\n    // bracket of the same type, correctly nested.\n    static boolean isValidParentheses(String strPars) {\n        Deque<Character> stkOpener = new ArrayDeque<>();\n        Map<Character, Character> closingToOpening = Map.of(\n            ')', '(',\n            ']', '[',\n            '}', '{'\n        );\n\n        for (char character : strPars.toCharArray()) {\n            if (character == '(' || character == '{' || character == '[') {\n                // Opening bracket: remember it, waiting to be matched later.\n                stkOpener.push(character);\n                continue;\n            }\n\n            // Character is a closing bracket. If nothing is waiting to be\n            // matched, this closer is definitely invalid.\n            if (stkOpener.isEmpty()) {\n                return false;\n            }\n\n            char topOpener = stkOpener.pop();\n            if (topOpener != closingToOpening.get(character)) {\n                return false;\n            }\n        }\n\n        // Valid only if every opener found a matching closer.\n        return stkOpener.isEmpty();\n    }\n\n    public static void main(String[] args) {\n        String strPars = \"{[()]}\";\n\n        System.out.println(\"String: \" + strPars);\n        System.out.println(isValidParentheses(strPars) ? \"Valid Parentheses\" : \"Invalid Parentheses\");\n    }\n}\n",
+        js: '// Returns true if every opening bracket in strPars has a matching closing\n// bracket of the same type, correctly nested.\nfunction isValidParentheses(strPars) {\n    const stkOpener = [];\n    const closingToOpening = { ")": "(", "]": "[", "}": "{" };\n\n    for (const character of strPars) {\n        if (character === "(" || character === "{" || character === "[") {\n            // Opening bracket: remember it, waiting to be matched later.\n            stkOpener.push(character);\n            continue;\n        }\n\n        // Character is a closing bracket. If nothing is waiting to be\n        // matched, this closer is definitely invalid.\n        if (stkOpener.length === 0) {\n            return false;\n        }\n\n        const topOpener = stkOpener.pop();\n        if (topOpener !== closingToOpening[character]) {\n            return false;\n        }\n    }\n\n    // Valid only if every opener found a matching closer.\n    return stkOpener.length === 0;\n}\n\nconst strPars = "{[()]}";\n\nconsole.log(`String: ${strPars}`);\nconsole.log(isValidParentheses(strPars) ? "Valid Parentheses" : "Invalid Parentheses");\n',
+        c: "#include <stdio.h>\n#include <string.h>\n\n#define MAX_LENGTH 1024\n\n// Returns 1 if every opening bracket in strPars has a matching closing bracket\n// of the same type, correctly nested; otherwise returns 0.\nint isValidParentheses(const char* strPars) {\n    char stkOpener[MAX_LENGTH];\n    int stackTop = -1; // index of the top element; -1 means empty\n\n    for (int i = 0; strPars[i] != '\\0'; i++) {\n        char character = strPars[i];\n\n        if (character == '(' || character == '{' || character == '[') {\n            // Opening bracket: remember it, waiting to be matched later.\n            stackTop++;\n            stkOpener[stackTop] = character;\n            continue;\n        }\n\n        // Character is a closing bracket. If nothing is waiting to be\n        // matched, this closer is definitely invalid.\n        if (stackTop == -1) {\n            return 0;\n        }\n\n        char topOpener = stkOpener[stackTop];\n        stackTop--; // pop\n\n        if (character == ')' && topOpener != '(') return 0;\n        if (character == '}' && topOpener != '{') return 0;\n        if (character == ']' && topOpener != '[') return 0;\n    }\n\n    // Valid only if every opener found a matching closer.\n    return stackTop == -1;\n}\n\nint main() {\n    const char* strPars = \"{[()]}\";\n\n    printf(\"String: %s\\n\", strPars);\n    printf(\"%s\\n\", isValidParentheses(strPars) ? \"Valid Parentheses\" : \"Invalid Parentheses\");\n\n    return 0;\n}\n",
+        "c#": "using System;\nusing System.Collections.Generic;\n\nclass Program {\n    // Returns true if every opening bracket in strPars has a matching closing\n    // bracket of the same type, correctly nested.\n    static bool IsValidParentheses(string strPars) {\n        var stkOpener = new Stack<char>();\n        var closingToOpening = new Dictionary<char, char> {\n            [')'] = '(',\n            [']'] = '[',\n            ['}'] = '{'\n        };\n\n        foreach (char character in strPars) {\n            if (character == '(' || character == '{' || character == '[') {\n                // Opening bracket: remember it, waiting to be matched later.\n                stkOpener.Push(character);\n                continue;\n            }\n\n            // Character is a closing bracket. If nothing is waiting to be\n            // matched, this closer is definitely invalid.\n            if (stkOpener.Count == 0) {\n                return false;\n            }\n\n            char topOpener = stkOpener.Pop();\n            if (topOpener != closingToOpening[character]) {\n                return false;\n            }\n        }\n\n        // Valid only if every opener found a matching closer.\n        return stkOpener.Count == 0;\n    }\n\n    static void Main() {\n        string strPars = \"{[()]}\";\n\n        Console.WriteLine($\"String: {strPars}\");\n        Console.WriteLine(IsValidParentheses(strPars) ? \"Valid Parentheses\" : \"Invalid Parentheses\");\n    }\n}\n",
+        swift:
+          'import Foundation\n\n// Returns true if every opening bracket in strPars has a matching closing\n// bracket of the same type, correctly nested.\nfunc isValidParentheses(_ strPars: String) -> Bool {\n    var stkOpener: [Character] = []\n    let closingToOpening: [Character: Character] = [")": "(", "]": "[", "}": "{"]\n\n    for character in strPars {\n        if character == "(" || character == "{" || character == "[" {\n            // Opening bracket: remember it, waiting to be matched later.\n            stkOpener.append(character)\n            continue\n        }\n\n        // Character is a closing bracket. If nothing is waiting to be\n        // matched, this closer is definitely invalid.\n        guard let topOpener = stkOpener.popLast() else {\n            return false\n        }\n\n        if topOpener != closingToOpening[character] {\n            return false\n        }\n    }\n\n    // Valid only if every opener found a matching closer.\n    return stkOpener.isEmpty\n}\n\nlet strPars = "{[()]}"\n\nprint("String: \\(strPars)")\nprint(isValidParentheses(strPars) ? "Valid Parentheses" : "Invalid Parentheses")\n',
+        kotlin:
+          "fun isValidParentheses(strPars: String): Boolean {\n    val stkOpener = ArrayDeque<Char>()\n    val closingToOpening = mapOf(')' to '(', ']' to '[', '}' to '{')\n\n    for (character in strPars) {\n        if (character == '(' || character == '{' || character == '[') {\n            // Opening bracket: remember it, waiting to be matched later.\n            stkOpener.addLast(character)\n            continue\n        }\n\n        // Character is a closing bracket. If nothing is waiting to be\n        // matched, this closer is definitely invalid.\n        if (stkOpener.isEmpty()) {\n            return false\n        }\n\n        val topOpener = stkOpener.removeLast()\n        if (topOpener != closingToOpening[character]) {\n            return false\n        }\n    }\n\n    // Valid only if every opener found a matching closer.\n    return stkOpener.isEmpty()\n}\n\nfun main() {\n    val strPars = \"{[()]}\"\n\n    println(\"String: $strPars\")\n    println(if (isValidParentheses(strPars)) \"Valid Parentheses\" else \"Invalid Parentheses\")\n}\n",
+        scala:
+          "object Main extends App {\n    // Returns true if every opening bracket in strPars has a matching closing\n    // bracket of the same type, correctly nested.\n    def isValidParentheses(strPars: String): Boolean = {\n        val stkOpener = scala.collection.mutable.Stack[Char]()\n        val closingToOpening = Map(')' -> '(', ']' -> '[', '}' -> '{')\n\n        for (character <- strPars) {\n            if (character == '(' || character == '{' || character == '[') {\n                // Opening bracket: remember it, waiting to be matched later.\n                stkOpener.push(character)\n            } else {\n                // Character is a closing bracket. If nothing is waiting to\n                // be matched, this closer is definitely invalid.\n                if (stkOpener.isEmpty) return false\n\n                val topOpener = stkOpener.pop()\n                if (topOpener != closingToOpening(character)) return false\n            }\n        }\n\n        // Valid only if every opener found a matching closer.\n        stkOpener.isEmpty\n    }\n\n    val strPars = \"{[()]}\"\n\n    println(s\"String: $strPars\")\n    println(if (isValidParentheses(strPars)) \"Valid Parentheses\" else \"Invalid Parentheses\")\n}\n",
+        go: "package main\n\nimport \"fmt\"\n\n// isValidParentheses returns true if every opening bracket in strPars has a\n// matching closing bracket of the same type, correctly nested.\nfunc isValidParentheses(strPars string) bool {\n    stkOpener := []rune{}\n    closingToOpening := map[rune]rune{')': '(', ']': '[', '}': '{'}\n\n    for _, character := range strPars {\n        if character == '(' || character == '{' || character == '[' {\n            // Opening bracket: remember it, waiting to be matched later.\n            stkOpener = append(stkOpener, character)\n            continue\n        }\n\n        // Character is a closing bracket. If nothing is waiting to be\n        // matched, this closer is definitely invalid.\n        if len(stkOpener) == 0 {\n            return false\n        }\n\n        topOpener := stkOpener[len(stkOpener)-1]\n        stkOpener = stkOpener[:len(stkOpener)-1]\n\n        if topOpener != closingToOpening[character] {\n            return false\n        }\n    }\n\n    // Valid only if every opener found a matching closer.\n    return len(stkOpener) == 0\n}\n\nfunc main() {\n    strPars := \"{[()]}\"\n\n    fmt.Printf(\"String: %s\\n\", strPars)\n    if isValidParentheses(strPars) {\n        fmt.Println(\"Valid Parentheses\")\n    } else {\n        fmt.Println(\"Invalid Parentheses\")\n    }\n}\n",
+        rust: "// Returns true if every opening bracket in strPars has a matching closing\n// bracket of the same type, correctly nested.\nfn is_valid_parentheses(strPars: &str) -> bool {\n    let mut opener_stack: Vec<char> = Vec::new();\n\n    for character in strPars.chars() {\n        match character {\n            '(' | '{' | '[' => {\n                // Opening bracket: remember it, waiting to be matched later.\n                opener_stack.push(character);\n            }\n            ')' | '}' | ']' => {\n                // Character is a closing bracket. If nothing is waiting to\n                // be matched, this closer is definitely invalid.\n                let expected_opener = match character {\n                    ')' => '(',\n                    '}' => '{',\n                    ']' => '[',\n                    _ => unreachable!(),\n                };\n\n                match opener_stack.pop() {\n                    Some(top_opener) if top_opener == expected_opener => {}\n                    _ => return false,\n                }\n            }\n            _ => {}\n        }\n    }\n\n    // Valid only if every opener found a matching closer.\n    opener_stack.is_empty()\n}\n\nfn main() {\n    let strPars = \"{[()]}\";\n\n    println!(\"String: {}\", strPars);\n    println!(\"{}\", if is_valid_parentheses(strPars) { \"Valid Parentheses\" } else { \"Invalid Parentheses\" });\n}\n",
       },
     },
-
-    /* ════════════════════════════════════════════════════════════════════
-       2. MIN STACK
-    ════════════════════════════════════════════════════════════════════ */
     {
       name: "Min Stack",
       href: "/algorithms/stacks/min-stack",
       type: "Medium",
-
       related: [
-        { name: "Valid Parentheses", href: "/algorithms/stacks/valid-parentheses" },
-        { name: "Next Greater Element", href: "/algorithms/stacks/next-greater" },
-        { name: "Monotonic Stack", href: "/algorithms/stacks/monotonic" },
-        { name: "Largest Rectangle in Histogram", href: "/algorithms/stacks/histogram" },
+        {
+          name: "Valid Parentheses",
+          href: "/algorithms/stacks/valid-parentheses",
+        },
+        {
+          name: "Evaluate Reverse Polish Notation",
+          href: "/algorithms/stacks/eval-rpn",
+        },
+        {
+          name: "Sliding Window Maximum",
+          href: "/algorithms/queues/sliding-window-max",
+        },
+        {
+          name: "Monotonic Stack",
+          href: "/algorithms/stacks/monotonic",
+        },
       ],
-
       about: [
-        { tag: "h1", text: "Min Stack" },
+        {
+          tag: "h1",
+          text: "Min Stack",
+        },
         {
           tag: "p",
           text: "Min Stack is a stack augmented to support retrieving the minimum element currently in the stack in O(1) time, in addition to the standard O(1) push and pop. The naive approach — scanning the whole stack to find the minimum on demand — is O(n) per query, defeating the purpose; the elegant solution tracks the running minimum incrementally as elements are pushed and popped.",
@@ -684,7 +320,10 @@ fn main() {
           tag: "p",
           text: "The standard technique uses a second, auxiliary stack that tracks the minimum value at EVERY point in the main stack's history — so popping the main stack and popping the auxiliary stack together always keeps the auxiliary stack's top correctly reflecting the minimum of whatever remains in the main stack.",
         },
-        { tag: "h2", text: "When to reach for it" },
+        {
+          tag: "h2",
+          text: "When to reach for it",
+        },
         {
           tag: "ul",
           items: [
@@ -700,11 +339,13 @@ fn main() {
           text: "A space-optimised variant only pushes onto the auxiliary stack when the new value is ≤ the current minimum (rather than on every push) — this trades a slightly more complex pop condition for better average-case space usage, while keeping the same O(1) time guarantee.",
         },
       ],
-
       timeComplexityCalculation: {
         notation: "O(1)",
         best: [
-          { tag: "h2", text: "Best Case — O(1)" },
+          {
+            tag: "h2",
+            text: "Best Case — O(1)",
+          },
           {
             tag: "p",
             text: "Every operation — push, pop, top, and getMin — performs a fixed, constant number of stack operations regardless of how many elements are currently stored or what their values are.",
@@ -719,7 +360,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case — O(1)" },
+          {
+            tag: "h2",
+            text: "Average Case — O(1)",
+          },
           {
             tag: "p",
             text: "Every operation performs the same fixed number of constant-time sub-operations regardless of the values pushed or the stack's current size — there's no value-dependent branching that changes the operation count.",
@@ -732,7 +376,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case — O(1)" },
+          {
+            tag: "h2",
+            text: "Worst Case — O(1)",
+          },
           {
             tag: "p",
             text: "No sequence of push/pop operations or value distribution increases any operation's cost beyond a fixed constant — this is one of the cleanest examples of a data structure with genuinely uniform O(1) behaviour across all cases.",
@@ -745,11 +392,13 @@ fn main() {
           },
         ],
       },
-
       spaceComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Best Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "Storing n elements in the main stack always requires O(n) space for the data itself, plus the auxiliary minimum-tracking stack adds proportional overhead.",
@@ -760,7 +409,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "With the space-optimised variant (only pushing to the auxiliary stack when a new minimum is found), the auxiliary stack's size depends on how often new minimums occur — for randomly ordered pushes, this is typically much smaller than n.",
@@ -774,7 +426,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "If elements are pushed in strictly decreasing order, every single push sets a new minimum, so even the optimised auxiliary stack grows to match the main stack's full size.",
@@ -789,34 +444,20 @@ fn main() {
           },
         ],
       },
-
       pseudoCodeandStepexplanation: [
-        { tag: "h1", text: "Pseudocode & Step-by-Step Explanation" },
+        {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
         {
           tag: "code",
           language: "text",
-          text: `class MinStack:
-    stackMain ← empty stack
-    stackMinTracking ← empty stack
-
-    function push(value):
-        push(stackMain, value)
-        if stackMinTracking is empty or value <= top(stackMinTracking):
-            push(stackMinTracking, value)
-        else:
-            push(stackMinTracking, top(stackMinTracking))   // duplicate current min
-
-    function pop():
-        pop(stackMain)
-        pop(stackMinTracking)
-
-    function top():
-        return top(stackMain)
-
-    function getMin():
-        return top(stackMinTracking)`,
+          text: "class MinStack:\n    stackMain ← empty stack\n    stackMinTracking ← empty stack\n\n    function push(value):\n        push(stackMain, value)\n        if stackMinTracking is empty or value <= top(stackMinTracking):\n            push(stackMinTracking, value)\n        else:\n            push(stackMinTracking, top(stackMinTracking))   // duplicate current min\n\n    function pop():\n        pop(stackMain)\n        pop(stackMinTracking)\n\n    function top():\n        return top(stackMain)\n\n    function getMin():\n        return top(stackMinTracking)",
         },
-        { tag: "h2", text: "Step-by-step reasoning" },
+        {
+          tag: "h2",
+          text: "Step-by-step reasoning",
+        },
         {
           tag: "ol",
           items: [
@@ -826,701 +467,191 @@ fn main() {
             "getMin simply peeks the top of stackMinTracking, which by construction always holds the current minimum of everything still in stackMain.",
           ],
         },
-        { tag: "h2", text: "Why it's correct" },
+        {
+          tag: "h2",
+          text: "Why it's correct",
+        },
         {
           tag: "p",
           text: "Invariant: at every point, stackMinTracking.top() equals the minimum value among all elements currently in stackMain. This holds by induction on the sequence of operations: initially (both stacks empty) it holds vacuously. On push, the new stackMinTracking top is set to min(new value, previous stackMinTracking top) — exactly the new overall minimum after adding the new value. On pop, since both stacks are popped together, stackMinTracking's new top correctly reverts to whatever the minimum was immediately before the just-removed element was pushed — which is, by the same invariant applied one step earlier, exactly the correct minimum of the now-smaller stackMain.",
         },
       ],
-
       codes: {
-        "c++": `#include <iostream>
-#include <vector>
-using namespace std;
-
-// A stack that also supports retrieving its minimum element in O(1),
-// achieved by maintaining a second stack that tracks the running minimum
-// in lockstep with the main stack.
-struct MinStack {
-    vector<int> stackMain;
-    vector<int> stackMinTracking;
-
-    void push(int value) {
-        stackMain.push_back(value);
-
-        // Keep stackMinTracking the same height as stackMain: push the new
-        // running minimum (which may be a duplicate of the previous one).
-        if (stackMinTracking.empty() || value <= stackMinTracking.back()) {
-            stackMinTracking.push_back(value);
-        } else {
-            stackMinTracking.push_back(stackMinTracking.back());
-        }
-    }
-
-    void pop() {
-        if (stackMain.empty()) return;
-        stackMain.pop_back();
-        stackMinTracking.pop_back();
-    }
-
-    int top() {
-        if (stackMain.empty()) return -1; // sentinel meaning "empty"
-        return stackMain.back();
-    }
-
-    int getMin() {
-        if (stackMinTracking.empty()) return -1; // sentinel meaning "empty"
-        return stackMinTracking.back();
-    }
-};
-
-void printState(MinStack& stack) {
-    cout << "Top: " << stack.top() << ", Min: " << stack.getMin() << endl;
-}
-
-int main() {
-    MinStack stack;
-
-    stack.push(5);
-    stack.push(2);
-    stack.push(8);
-    stack.push(1);
-    stack.push(4);
-    printState(stack); // Top: 4, Min: 1
-
-    stack.pop(); // removes 4
-    printState(stack); // Top: 1, Min: 1
-
-    stack.pop(); // removes 1
-    printState(stack); // Top: 8, Min: 2
-
-    return 0;
-}
-`,
-        python: `class MinStack:
-    """A stack that also supports retrieving its minimum element in O(1),
-    achieved by maintaining a second stack that tracks the running minimum
-    in lockstep with the main stack.
-    """
-
-    def __init__(self):
-        self.main_stack = []
-        self.min_tracking_stack = []
-
-    def push(self, value):
-        self.main_stack.append(value)
-
-        # Keep min_tracking_stack the same height as main_stack: push the
-        # new running minimum (which may be a duplicate of the previous one).
-        if not self.min_tracking_stack or value <= self.min_tracking_stack[-1]:
-            self.min_tracking_stack.append(value)
-        else:
-            self.min_tracking_stack.append(self.min_tracking_stack[-1])
-
-    def pop(self):
-        if not self.main_stack:
-            return
-        self.main_stack.pop()
-        self.min_tracking_stack.pop()
-
-    def top(self):
-        if not self.main_stack:
-            return -1  # sentinel meaning "empty"
-        return self.main_stack[-1]
-
-    def get_min(self):
-        if not self.min_tracking_stack:
-            return -1  # sentinel meaning "empty"
-        return self.min_tracking_stack[-1]
-
-
-def print_state(stack):
-    print(f"Top: {stack.top()}, Min: {stack.get_min()}")
-
-
-if __name__ == "__main__":
-    stack = MinStack()
-
-    stack.push(5)
-    stack.push(2)
-    stack.push(8)
-    stack.push(1)
-    stack.push(4)
-    print_state(stack)  # Top: 4, Min: 1
-
-    stack.pop()  # removes 4
-    print_state(stack)  # Top: 1, Min: 1
-
-    stack.pop()  # removes 1
-    print_state(stack)  # Top: 8, Min: 2
-`,
-        java: `import java.util.ArrayDeque;
-import java.util.Deque;
-
-public class Main {
-
-    // A stack that also supports retrieving its minimum element in O(1),
-    // achieved by maintaining a second stack that tracks the running
-    // minimum in lockstep with the main stack.
-    static class MinStack {
-        private final Deque<Integer> stackMain = new ArrayDeque<>();
-        private final Deque<Integer> stackMinTracking = new ArrayDeque<>();
-
-        void push(int value) {
-            stackMain.push(value);
-
-            // Keep stackMinTracking the same height as stackMain: push the
-            // new running minimum (which may be a duplicate of the previous one).
-            if (stackMinTracking.isEmpty() || value <= stackMinTracking.peek()) {
-                stackMinTracking.push(value);
-            } else {
-                stackMinTracking.push(stackMinTracking.peek());
-            }
-        }
-
-        void pop() {
-            if (stackMain.isEmpty()) return;
-            stackMain.pop();
-            stackMinTracking.pop();
-        }
-
-        int top() {
-            if (stackMain.isEmpty()) return -1; // sentinel meaning "empty"
-            return stackMain.peek();
-        }
-
-        int getMin() {
-            if (stackMinTracking.isEmpty()) return -1; // sentinel meaning "empty"
-            return stackMinTracking.peek();
-        }
-    }
-
-    static void printState(MinStack stack) {
-        System.out.println("Top: " + stack.top() + ", Min: " + stack.getMin());
-    }
-
-    public static void main(String[] args) {
-        MinStack stack = new MinStack();
-
-        stack.push(5);
-        stack.push(2);
-        stack.push(8);
-        stack.push(1);
-        stack.push(4);
-        printState(stack); // Top: 4, Min: 1
-
-        stack.pop(); // removes 4
-        printState(stack); // Top: 1, Min: 1
-
-        stack.pop(); // removes 1
-        printState(stack); // Top: 8, Min: 2
-    }
-}
-`,
-        js: `// A stack that also supports retrieving its minimum element in O(1),
-// achieved by maintaining a second stack that tracks the running minimum
-// in lockstep with the main stack.
-class MinStack {
-    constructor() {
-        this.stackMain = [];
-        this.stackMinTracking = [];
-    }
-
-    push(value) {
-        this.stackMain.push(value);
-
-        // Keep stackMinTracking the same height as stackMain: push the new
-        // running minimum (which may be a duplicate of the previous one).
-        if (this.stackMinTracking.length === 0 || value <= this.stackMinTracking[this.stackMinTracking.length - 1]) {
-            this.stackMinTracking.push(value);
-        } else {
-            this.stackMinTracking.push(this.stackMinTracking[this.stackMinTracking.length - 1]);
-        }
-    }
-
-    pop() {
-        if (this.stackMain.length === 0) return;
-        this.stackMain.pop();
-        this.stackMinTracking.pop();
-    }
-
-    top() {
-        if (this.stackMain.length === 0) return -1; // sentinel meaning "empty"
-        return this.stackMain[this.stackMain.length - 1];
-    }
-
-    getMin() {
-        if (this.stackMinTracking.length === 0) return -1; // sentinel meaning "empty"
-        return this.stackMinTracking[this.stackMinTracking.length - 1];
-    }
-}
-
-function printState(stack) {
-    console.log(\`Top: \${stack.top()}, Min: \${stack.getMin()}\`);
-}
-
-const stack = new MinStack();
-
-stack.push(5);
-stack.push(2);
-stack.push(8);
-stack.push(1);
-stack.push(4);
-printState(stack); // Top: 4, Min: 1
-
-stack.pop(); // removes 4
-printState(stack); // Top: 1, Min: 1
-
-stack.pop(); // removes 1
-printState(stack); // Top: 8, Min: 2
-`,
-        c: `#include <stdio.h>
-
-#define MAX_CAPACITY 1024
-
-// A stack that also supports retrieving its minimum element in O(1),
-// achieved by maintaining a second stack that tracks the running minimum
-// in lockstep with the main stack.
-typedef struct {
-    int stackMain[MAX_CAPACITY];
-    int stackMinTracking[MAX_CAPACITY];
-    int size;
-} MinStack;
-
-void initMinStack(MinStack* stack) {
-    stack->size = 0;
-}
-
-void minStackPush(MinStack* stack, int value) {
-    stack->stackMain[stack->size] = value;
-
-    // Keep stackMinTracking the same height as stackMain: push the new
-    // running minimum (which may be a duplicate of the previous one).
-    if (stack->size == 0 || value <= stack->stackMinTracking[stack->size - 1]) {
-        stack->stackMinTracking[stack->size] = value;
-    } else {
-        stack->stackMinTracking[stack->size] = stack->stackMinTracking[stack->size - 1];
-    }
-
-    stack->size++;
-}
-
-void minStackPop(MinStack* stack) {
-    if (stack->size == 0) return;
-    stack->size--;
-}
-
-int minStackTop(MinStack* stack) {
-    if (stack->size == 0) return -1; // sentinel meaning "empty"
-    return stack->stackMain[stack->size - 1];
-}
-
-int minStackGetMin(MinStack* stack) {
-    if (stack->size == 0) return -1; // sentinel meaning "empty"
-    return stack->stackMinTracking[stack->size - 1];
-}
-
-void printState(MinStack* stack) {
-    printf("Top: %d, Min: %d\\n", minStackTop(stack), minStackGetMin(stack));
-}
-
-int main() {
-    MinStack stack;
-    initMinStack(&stack);
-
-    minStackPush(&stack, 5);
-    minStackPush(&stack, 2);
-    minStackPush(&stack, 8);
-    minStackPush(&stack, 1);
-    minStackPush(&stack, 4);
-    printState(&stack); // Top: 4, Min: 1
-
-    minStackPop(&stack); // removes 4
-    printState(&stack); // Top: 1, Min: 1
-
-    minStackPop(&stack); // removes 1
-    printState(&stack); // Top: 8, Min: 2
-
-    return 0;
-}
-`,
-        "c#": `using System;
-using System.Collections.Generic;
-
-// A stack that also supports retrieving its minimum element in O(1),
-// achieved by maintaining a second stack that tracks the running minimum
-// in lockstep with the main stack.
-class MinStack {
-    private readonly Stack<int> stackMain = new();
-    private readonly Stack<int> stackMinTracking = new();
-
-    public void Push(int value) {
-        stackMain.Push(value);
-
-        // Keep stackMinTracking the same height as stackMain: push the new
-        // running minimum (which may be a duplicate of the previous one).
-        if (stackMinTracking.Count == 0 || value <= stackMinTracking.Peek()) {
-            stackMinTracking.Push(value);
-        } else {
-            stackMinTracking.Push(stackMinTracking.Peek());
-        }
-    }
-
-    public void Pop() {
-        if (stackMain.Count == 0) return;
-        stackMain.Pop();
-        stackMinTracking.Pop();
-    }
-
-    public int Top() {
-        if (stackMain.Count == 0) return -1; // sentinel meaning "empty"
-        return stackMain.Peek();
-    }
-
-    public int GetMin() {
-        if (stackMinTracking.Count == 0) return -1; // sentinel meaning "empty"
-        return stackMinTracking.Peek();
-    }
-}
-
-class Program {
-    static void PrintState(MinStack stack) {
-        Console.WriteLine($"Top: {stack.Top()}, Min: {stack.GetMin()}");
-    }
-
-    static void Main() {
-        var stack = new MinStack();
-
-        stack.Push(5);
-        stack.Push(2);
-        stack.Push(8);
-        stack.Push(1);
-        stack.Push(4);
-        PrintState(stack); // Top: 4, Min: 1
-
-        stack.Pop(); // removes 4
-        PrintState(stack); // Top: 1, Min: 1
-
-        stack.Pop(); // removes 1
-        PrintState(stack); // Top: 8, Min: 2
-    }
-}
-`,
-        swift: `import Foundation
-
-// A stack that also supports retrieving its minimum element in O(1),
-// achieved by maintaining a second stack that tracks the running minimum
-// in lockstep with the main stack.
-final class MinStack {
-    private var stackMain: [Int] = []
-    private var stackMinTracking: [Int] = []
-
-    func push(_ value: Int) {
-        stackMain.append(value)
-
-        // Keep stackMinTracking the same height as stackMain: push the new
-        // running minimum (which may be a duplicate of the previous one).
-        if let currentMin = stackMinTracking.last, value > currentMin {
-            stackMinTracking.append(currentMin)
-        } else {
-            stackMinTracking.append(value)
-        }
-    }
-
-    func pop() {
-        guard !stackMain.isEmpty else { return }
-        stackMain.removeLast()
-        stackMinTracking.removeLast()
-    }
-
-    func top() -> Int {
-        return stackMain.last ?? -1 // sentinel meaning "empty"
-    }
-
-    func getMin() -> Int {
-        return stackMinTracking.last ?? -1 // sentinel meaning "empty"
-    }
-}
-
-func printState(_ stack: MinStack) {
-    print("Top: \\(stack.top()), Min: \\(stack.getMin())")
-}
-
-let stack = MinStack()
-
-stack.push(5)
-stack.push(2)
-stack.push(8)
-stack.push(1)
-stack.push(4)
-printState(stack) // Top: 4, Min: 1
-
-stack.pop() // removes 4
-printState(stack) // Top: 1, Min: 1
-
-stack.pop() // removes 1
-printState(stack) // Top: 8, Min: 2
-`,
-        kotlin: `// A stack that also supports retrieving its minimum element in O(1),
-// achieved by maintaining a second stack that tracks the running minimum
-// in lockstep with the main stack.
-class MinStack {
-    private val stackMain = ArrayDeque<Int>()
-    private val stackMinTracking = ArrayDeque<Int>()
-
-    fun push(value: Int) {
-        stackMain.addLast(value)
-
-        // Keep stackMinTracking the same height as stackMain: push the new
-        // running minimum (which may be a duplicate of the previous one).
-        val currentMin = stackMinTracking.lastOrNull()
-        if (currentMin == null || value <= currentMin) {
-            stackMinTracking.addLast(value)
-        } else {
-            stackMinTracking.addLast(currentMin)
-        }
-    }
-
-    fun pop() {
-        if (stackMain.isEmpty()) return
-        stackMain.removeLast()
-        stackMinTracking.removeLast()
-    }
-
-    fun top(): Int = stackMain.lastOrNull() ?: -1 // sentinel meaning "empty"
-
-    fun getMin(): Int = stackMinTracking.lastOrNull() ?: -1 // sentinel meaning "empty"
-}
-
-fun printState(stack: MinStack) {
-    println("Top: \${stack.top()}, Min: \${stack.getMin()}")
-}
-
-fun main() {
-    val stack = MinStack()
-
-    stack.push(5)
-    stack.push(2)
-    stack.push(8)
-    stack.push(1)
-    stack.push(4)
-    printState(stack) // Top: 4, Min: 1
-
-    stack.pop() // removes 4
-    printState(stack) // Top: 1, Min: 1
-
-    stack.pop() // removes 1
-    printState(stack) // Top: 8, Min: 2
-}
-`,
-        scala: `import scala.collection.mutable
-
-// A stack that also supports retrieving its minimum element in O(1),
-// achieved by maintaining a second stack that tracks the running minimum
-// in lockstep with the main stack.
-class MinStack {
-    private val stackMain = mutable.Stack[Int]()
-    private val stackMinTracking = mutable.Stack[Int]()
-
-    def push(value: Int): Unit = {
-        stackMain.push(value)
-
-        // Keep stackMinTracking the same height as stackMain: push the new
-        // running minimum (which may be a duplicate of the previous one).
-        if (stackMinTracking.isEmpty || value <= stackMinTracking.top) {
-            stackMinTracking.push(value)
-        } else {
-            stackMinTracking.push(stackMinTracking.top)
-        }
-    }
-
-    def pop(): Unit = {
-        if (stackMain.isEmpty) return
-        stackMain.pop()
-        stackMinTracking.pop()
-    }
-
-    def top(): Int = if (stackMain.isEmpty) -1 else stackMain.top // -1: "empty"
-
-    def getMin(): Int = if (stackMinTracking.isEmpty) -1 else stackMinTracking.top // -1: "empty"
-}
-
-object Main extends App {
-    def printState(stack: MinStack): Unit = {
-        println(s"Top: \${stack.top()}, Min: \${stack.getMin()}")
-    }
-
-    val stack = new MinStack()
-
-    stack.push(5)
-    stack.push(2)
-    stack.push(8)
-    stack.push(1)
-    stack.push(4)
-    printState(stack) // Top: 4, Min: 1
-
-    stack.pop() // removes 4
-    printState(stack) // Top: 1, Min: 1
-
-    stack.pop() // removes 1
-    printState(stack) // Top: 8, Min: 2
-}
-`,
-        go: `package main
-
-import "fmt"
-
-// MinStack is a stack that also supports retrieving its minimum element in
-// O(1), achieved by maintaining a second stack that tracks the running
-// minimum in lockstep with the main stack.
-type MinStack struct {
-    stackMain         []int
-    stackMinTracking  []int
-}
-
-func newMinStack() *MinStack {
-    return &MinStack{stackMain: []int{}, stackMinTracking: []int{}}
-}
-
-func (stack *MinStack) Push(value int) {
-    stack.stackMain = append(stack.stackMain, value)
-
-    // Keep stackMinTracking the same height as stackMain: push the new
-    // running minimum (which may be a duplicate of the previous one).
-    if len(stack.stackMinTracking) == 0 || value <= stack.stackMinTracking[len(stack.stackMinTracking)-1] {
-        stack.stackMinTracking = append(stack.stackMinTracking, value)
-    } else {
-        currentMin := stack.stackMinTracking[len(stack.stackMinTracking)-1]
-        stack.stackMinTracking = append(stack.stackMinTracking, currentMin)
-    }
-}
-
-func (stack *MinStack) Pop() {
-    if len(stack.stackMain) == 0 {
-        return
-    }
-    stack.stackMain = stack.stackMain[:len(stack.stackMain)-1]
-    stack.stackMinTracking = stack.stackMinTracking[:len(stack.stackMinTracking)-1]
-}
-
-func (stack *MinStack) Top() int {
-    if len(stack.stackMain) == 0 {
-        return -1 // sentinel meaning "empty"
-    }
-    return stack.stackMain[len(stack.stackMain)-1]
-}
-
-func (stack *MinStack) GetMin() int {
-    if len(stack.stackMinTracking) == 0 {
-        return -1 // sentinel meaning "empty"
-    }
-    return stack.stackMinTracking[len(stack.stackMinTracking)-1]
-}
-
-func printState(stack *MinStack) {
-    fmt.Printf("Top: %d, Min: %d\\n", stack.Top(), stack.GetMin())
-}
-
-func main() {
-    stack := newMinStack()
-
-    stack.Push(5)
-    stack.Push(2)
-    stack.Push(8)
-    stack.Push(1)
-    stack.Push(4)
-    printState(stack) // Top: 4, Min: 1
-
-    stack.Pop() // removes 4
-    printState(stack) // Top: 1, Min: 1
-
-    stack.Pop() // removes 1
-    printState(stack) // Top: 8, Min: 2
-}
-`,
-        rust: `// A stack that also supports retrieving its minimum element in O(1),
-// achieved by maintaining a second stack that tracks the running minimum
-// in lockstep with the main stack.
-struct MinStack {
-    main_stack: Vec<i32>,
-    min_tracking_stack: Vec<i32>,
-}
-
-impl MinStack {
-    fn new() -> Self {
-        MinStack { main_stack: Vec::new(), min_tracking_stack: Vec::new() }
-    }
-
-    fn push(&mut self, value: i32) {
-        self.main_stack.push(value);
-
-        // Keep min_tracking_stack the same height as main_stack: push the
-        // new running minimum (which may be a duplicate of the previous one).
-        let new_min = match self.min_tracking_stack.last() {
-            Some(&current_min) if current_min < value => current_min,
-            _ => value,
-        };
-        self.min_tracking_stack.push(new_min);
-    }
-
-    fn pop(&mut self) {
-        if self.main_stack.is_empty() {
-            return;
-        }
-        self.main_stack.pop();
-        self.min_tracking_stack.pop();
-    }
-
-    fn top(&self) -> i32 {
-        *self.main_stack.last().unwrap_or(&-1) // sentinel meaning "empty"
-    }
-
-    fn get_min(&self) -> i32 {
-        *self.min_tracking_stack.last().unwrap_or(&-1) // sentinel meaning "empty"
-    }
-}
-
-fn print_state(stack: &MinStack) {
-    println!("Top: {}, Min: {}", stack.top(), stack.get_min());
-}
-
-fn main() {
-    let mut stack = MinStack::new();
-
-    stack.push(5);
-    stack.push(2);
-    stack.push(8);
-    stack.push(1);
-    stack.push(4);
-    print_state(&stack); // Top: 4, Min: 1
-
-    stack.pop(); // removes 4
-    print_state(&stack); // Top: 1, Min: 1
-
-    stack.pop(); // removes 1
-    print_state(&stack); // Top: 8, Min: 2
-}
-`,
+        "c++":
+          '#include <iostream>\n#include <vector>\nusing namespace std;\n\n// A stack that also supports retrieving its minimum element in O(1),\n// achieved by maintaining a second stack that tracks the running minimum\n// in lockstep with the main stack.\nstruct MinStack {\n    vector<int> stackMain;\n    vector<int> stackMinTracking;\n\n    void push(int value) {\n        stackMain.push_back(value);\n\n        // Keep stackMinTracking the same height as stackMain: push the new\n        // running minimum (which may be a duplicate of the previous one).\n        if (stackMinTracking.empty() || value <= stackMinTracking.back()) {\n            stackMinTracking.push_back(value);\n        } else {\n            stackMinTracking.push_back(stackMinTracking.back());\n        }\n    }\n\n    void pop() {\n        if (stackMain.empty()) return;\n        stackMain.pop_back();\n        stackMinTracking.pop_back();\n    }\n\n    int top() {\n        if (stackMain.empty()) return -1; // sentinel meaning "empty"\n        return stackMain.back();\n    }\n\n    int getMin() {\n        if (stackMinTracking.empty()) return -1; // sentinel meaning "empty"\n        return stackMinTracking.back();\n    }\n};\n\nvoid printState(MinStack& stack) {\n    cout << "Top: " << stack.top() << ", Min: " << stack.getMin() << endl;\n}\n\nint main() {\n    MinStack stack;\n\n    stack.push(5);\n    stack.push(2);\n    stack.push(8);\n    stack.push(1);\n    stack.push(4);\n    printState(stack); // Top: 4, Min: 1\n\n    stack.pop(); // removes 4\n    printState(stack); // Top: 1, Min: 1\n\n    stack.pop(); // removes 1\n    printState(stack); // Top: 8, Min: 2\n\n    return 0;\n}\n',
+        python:
+          'class MinStack:\n    """A stack that also supports retrieving its minimum element in O(1),\n    achieved by maintaining a second stack that tracks the running minimum\n    in lockstep with the main stack.\n    """\n\n    def __init__(self):\n        self.main_stack = []\n        self.min_tracking_stack = []\n\n    def push(self, value):\n        self.main_stack.append(value)\n\n        # Keep min_tracking_stack the same height as main_stack: push the\n        # new running minimum (which may be a duplicate of the previous one).\n        if not self.min_tracking_stack or value <= self.min_tracking_stack[-1]:\n            self.min_tracking_stack.append(value)\n        else:\n            self.min_tracking_stack.append(self.min_tracking_stack[-1])\n\n    def pop(self):\n        if not self.main_stack:\n            return\n        self.main_stack.pop()\n        self.min_tracking_stack.pop()\n\n    def top(self):\n        if not self.main_stack:\n            return -1  # sentinel meaning "empty"\n        return self.main_stack[-1]\n\n    def get_min(self):\n        if not self.min_tracking_stack:\n            return -1  # sentinel meaning "empty"\n        return self.min_tracking_stack[-1]\n\n\ndef print_state(stack):\n    print(f"Top: {stack.top()}, Min: {stack.get_min()}")\n\n\nif __name__ == "__main__":\n    stack = MinStack()\n\n    stack.push(5)\n    stack.push(2)\n    stack.push(8)\n    stack.push(1)\n    stack.push(4)\n    print_state(stack)  # Top: 4, Min: 1\n\n    stack.pop()  # removes 4\n    print_state(stack)  # Top: 1, Min: 1\n\n    stack.pop()  # removes 1\n    print_state(stack)  # Top: 8, Min: 2\n',
+        java: 'import java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class Main {\n\n    // A stack that also supports retrieving its minimum element in O(1),\n    // achieved by maintaining a second stack that tracks the running\n    // minimum in lockstep with the main stack.\n    static class MinStack {\n        private final Deque<Integer> stackMain = new ArrayDeque<>();\n        private final Deque<Integer> stackMinTracking = new ArrayDeque<>();\n\n        void push(int value) {\n            stackMain.push(value);\n\n            // Keep stackMinTracking the same height as stackMain: push the\n            // new running minimum (which may be a duplicate of the previous one).\n            if (stackMinTracking.isEmpty() || value <= stackMinTracking.peek()) {\n                stackMinTracking.push(value);\n            } else {\n                stackMinTracking.push(stackMinTracking.peek());\n            }\n        }\n\n        void pop() {\n            if (stackMain.isEmpty()) return;\n            stackMain.pop();\n            stackMinTracking.pop();\n        }\n\n        int top() {\n            if (stackMain.isEmpty()) return -1; // sentinel meaning "empty"\n            return stackMain.peek();\n        }\n\n        int getMin() {\n            if (stackMinTracking.isEmpty()) return -1; // sentinel meaning "empty"\n            return stackMinTracking.peek();\n        }\n    }\n\n    static void printState(MinStack stack) {\n        System.out.println("Top: " + stack.top() + ", Min: " + stack.getMin());\n    }\n\n    public static void main(String[] args) {\n        MinStack stack = new MinStack();\n\n        stack.push(5);\n        stack.push(2);\n        stack.push(8);\n        stack.push(1);\n        stack.push(4);\n        printState(stack); // Top: 4, Min: 1\n\n        stack.pop(); // removes 4\n        printState(stack); // Top: 1, Min: 1\n\n        stack.pop(); // removes 1\n        printState(stack); // Top: 8, Min: 2\n    }\n}\n',
+        js: '// A stack that also supports retrieving its minimum element in O(1),\n// achieved by maintaining a second stack that tracks the running minimum\n// in lockstep with the main stack.\nclass MinStack {\n    constructor() {\n        this.stackMain = [];\n        this.stackMinTracking = [];\n    }\n\n    push(value) {\n        this.stackMain.push(value);\n\n        // Keep stackMinTracking the same height as stackMain: push the new\n        // running minimum (which may be a duplicate of the previous one).\n        if (this.stackMinTracking.length === 0 || value <= this.stackMinTracking[this.stackMinTracking.length - 1]) {\n            this.stackMinTracking.push(value);\n        } else {\n            this.stackMinTracking.push(this.stackMinTracking[this.stackMinTracking.length - 1]);\n        }\n    }\n\n    pop() {\n        if (this.stackMain.length === 0) return;\n        this.stackMain.pop();\n        this.stackMinTracking.pop();\n    }\n\n    top() {\n        if (this.stackMain.length === 0) return -1; // sentinel meaning "empty"\n        return this.stackMain[this.stackMain.length - 1];\n    }\n\n    getMin() {\n        if (this.stackMinTracking.length === 0) return -1; // sentinel meaning "empty"\n        return this.stackMinTracking[this.stackMinTracking.length - 1];\n    }\n}\n\nfunction printState(stack) {\n    console.log(`Top: ${stack.top()}, Min: ${stack.getMin()}`);\n}\n\nconst stack = new MinStack();\n\nstack.push(5);\nstack.push(2);\nstack.push(8);\nstack.push(1);\nstack.push(4);\nprintState(stack); // Top: 4, Min: 1\n\nstack.pop(); // removes 4\nprintState(stack); // Top: 1, Min: 1\n\nstack.pop(); // removes 1\nprintState(stack); // Top: 8, Min: 2\n',
+        c: '#include <stdio.h>\n\n#define MAX_CAPACITY 1024\n\n// A stack that also supports retrieving its minimum element in O(1),\n// achieved by maintaining a second stack that tracks the running minimum\n// in lockstep with the main stack.\ntypedef struct {\n    int stackMain[MAX_CAPACITY];\n    int stackMinTracking[MAX_CAPACITY];\n    int size;\n} MinStack;\n\nvoid initMinStack(MinStack* stack) {\n    stack->size = 0;\n}\n\nvoid minStackPush(MinStack* stack, int value) {\n    stack->stackMain[stack->size] = value;\n\n    // Keep stackMinTracking the same height as stackMain: push the new\n    // running minimum (which may be a duplicate of the previous one).\n    if (stack->size == 0 || value <= stack->stackMinTracking[stack->size - 1]) {\n        stack->stackMinTracking[stack->size] = value;\n    } else {\n        stack->stackMinTracking[stack->size] = stack->stackMinTracking[stack->size - 1];\n    }\n\n    stack->size++;\n}\n\nvoid minStackPop(MinStack* stack) {\n    if (stack->size == 0) return;\n    stack->size--;\n}\n\nint minStackTop(MinStack* stack) {\n    if (stack->size == 0) return -1; // sentinel meaning "empty"\n    return stack->stackMain[stack->size - 1];\n}\n\nint minStackGetMin(MinStack* stack) {\n    if (stack->size == 0) return -1; // sentinel meaning "empty"\n    return stack->stackMinTracking[stack->size - 1];\n}\n\nvoid printState(MinStack* stack) {\n    printf("Top: %d, Min: %d\\n", minStackTop(stack), minStackGetMin(stack));\n}\n\nint main() {\n    MinStack stack;\n    initMinStack(&stack);\n\n    minStackPush(&stack, 5);\n    minStackPush(&stack, 2);\n    minStackPush(&stack, 8);\n    minStackPush(&stack, 1);\n    minStackPush(&stack, 4);\n    printState(&stack); // Top: 4, Min: 1\n\n    minStackPop(&stack); // removes 4\n    printState(&stack); // Top: 1, Min: 1\n\n    minStackPop(&stack); // removes 1\n    printState(&stack); // Top: 8, Min: 2\n\n    return 0;\n}\n',
+        "c#": 'using System;\nusing System.Collections.Generic;\n\n// A stack that also supports retrieving its minimum element in O(1),\n// achieved by maintaining a second stack that tracks the running minimum\n// in lockstep with the main stack.\nclass MinStack {\n    private readonly Stack<int> stackMain = new();\n    private readonly Stack<int> stackMinTracking = new();\n\n    public void Push(int value) {\n        stackMain.Push(value);\n\n        // Keep stackMinTracking the same height as stackMain: push the new\n        // running minimum (which may be a duplicate of the previous one).\n        if (stackMinTracking.Count == 0 || value <= stackMinTracking.Peek()) {\n            stackMinTracking.Push(value);\n        } else {\n            stackMinTracking.Push(stackMinTracking.Peek());\n        }\n    }\n\n    public void Pop() {\n        if (stackMain.Count == 0) return;\n        stackMain.Pop();\n        stackMinTracking.Pop();\n    }\n\n    public int Top() {\n        if (stackMain.Count == 0) return -1; // sentinel meaning "empty"\n        return stackMain.Peek();\n    }\n\n    public int GetMin() {\n        if (stackMinTracking.Count == 0) return -1; // sentinel meaning "empty"\n        return stackMinTracking.Peek();\n    }\n}\n\nclass Program {\n    static void PrintState(MinStack stack) {\n        Console.WriteLine($"Top: {stack.Top()}, Min: {stack.GetMin()}");\n    }\n\n    static void Main() {\n        var stack = new MinStack();\n\n        stack.Push(5);\n        stack.Push(2);\n        stack.Push(8);\n        stack.Push(1);\n        stack.Push(4);\n        PrintState(stack); // Top: 4, Min: 1\n\n        stack.Pop(); // removes 4\n        PrintState(stack); // Top: 1, Min: 1\n\n        stack.Pop(); // removes 1\n        PrintState(stack); // Top: 8, Min: 2\n    }\n}\n',
+        swift:
+          'import Foundation\n\n// A stack that also supports retrieving its minimum element in O(1),\n// achieved by maintaining a second stack that tracks the running minimum\n// in lockstep with the main stack.\nfinal class MinStack {\n    private var stackMain: [Int] = []\n    private var stackMinTracking: [Int] = []\n\n    func push(_ value: Int) {\n        stackMain.append(value)\n\n        // Keep stackMinTracking the same height as stackMain: push the new\n        // running minimum (which may be a duplicate of the previous one).\n        if let currentMin = stackMinTracking.last, value > currentMin {\n            stackMinTracking.append(currentMin)\n        } else {\n            stackMinTracking.append(value)\n        }\n    }\n\n    func pop() {\n        guard !stackMain.isEmpty else { return }\n        stackMain.removeLast()\n        stackMinTracking.removeLast()\n    }\n\n    func top() -> Int {\n        return stackMain.last ?? -1 // sentinel meaning "empty"\n    }\n\n    func getMin() -> Int {\n        return stackMinTracking.last ?? -1 // sentinel meaning "empty"\n    }\n}\n\nfunc printState(_ stack: MinStack) {\n    print("Top: \\(stack.top()), Min: \\(stack.getMin())")\n}\n\nlet stack = MinStack()\n\nstack.push(5)\nstack.push(2)\nstack.push(8)\nstack.push(1)\nstack.push(4)\nprintState(stack) // Top: 4, Min: 1\n\nstack.pop() // removes 4\nprintState(stack) // Top: 1, Min: 1\n\nstack.pop() // removes 1\nprintState(stack) // Top: 8, Min: 2\n',
+        kotlin:
+          '// A stack that also supports retrieving its minimum element in O(1),\n// achieved by maintaining a second stack that tracks the running minimum\n// in lockstep with the main stack.\nclass MinStack {\n    private val stackMain = ArrayDeque<Int>()\n    private val stackMinTracking = ArrayDeque<Int>()\n\n    fun push(value: Int) {\n        stackMain.addLast(value)\n\n        // Keep stackMinTracking the same height as stackMain: push the new\n        // running minimum (which may be a duplicate of the previous one).\n        val currentMin = stackMinTracking.lastOrNull()\n        if (currentMin == null || value <= currentMin) {\n            stackMinTracking.addLast(value)\n        } else {\n            stackMinTracking.addLast(currentMin)\n        }\n    }\n\n    fun pop() {\n        if (stackMain.isEmpty()) return\n        stackMain.removeLast()\n        stackMinTracking.removeLast()\n    }\n\n    fun top(): Int = stackMain.lastOrNull() ?: -1 // sentinel meaning "empty"\n\n    fun getMin(): Int = stackMinTracking.lastOrNull() ?: -1 // sentinel meaning "empty"\n}\n\nfun printState(stack: MinStack) {\n    println("Top: ${stack.top()}, Min: ${stack.getMin()}")\n}\n\nfun main() {\n    val stack = MinStack()\n\n    stack.push(5)\n    stack.push(2)\n    stack.push(8)\n    stack.push(1)\n    stack.push(4)\n    printState(stack) // Top: 4, Min: 1\n\n    stack.pop() // removes 4\n    printState(stack) // Top: 1, Min: 1\n\n    stack.pop() // removes 1\n    printState(stack) // Top: 8, Min: 2\n}\n',
+        scala:
+          'import scala.collection.mutable\n\n// A stack that also supports retrieving its minimum element in O(1),\n// achieved by maintaining a second stack that tracks the running minimum\n// in lockstep with the main stack.\nclass MinStack {\n    private val stackMain = mutable.Stack[Int]()\n    private val stackMinTracking = mutable.Stack[Int]()\n\n    def push(value: Int): Unit = {\n        stackMain.push(value)\n\n        // Keep stackMinTracking the same height as stackMain: push the new\n        // running minimum (which may be a duplicate of the previous one).\n        if (stackMinTracking.isEmpty || value <= stackMinTracking.top) {\n            stackMinTracking.push(value)\n        } else {\n            stackMinTracking.push(stackMinTracking.top)\n        }\n    }\n\n    def pop(): Unit = {\n        if (stackMain.isEmpty) return\n        stackMain.pop()\n        stackMinTracking.pop()\n    }\n\n    def top(): Int = if (stackMain.isEmpty) -1 else stackMain.top // -1: "empty"\n\n    def getMin(): Int = if (stackMinTracking.isEmpty) -1 else stackMinTracking.top // -1: "empty"\n}\n\nobject Main extends App {\n    def printState(stack: MinStack): Unit = {\n        println(s"Top: ${stack.top()}, Min: ${stack.getMin()}")\n    }\n\n    val stack = new MinStack()\n\n    stack.push(5)\n    stack.push(2)\n    stack.push(8)\n    stack.push(1)\n    stack.push(4)\n    printState(stack) // Top: 4, Min: 1\n\n    stack.pop() // removes 4\n    printState(stack) // Top: 1, Min: 1\n\n    stack.pop() // removes 1\n    printState(stack) // Top: 8, Min: 2\n}\n',
+        go: 'package main\n\nimport "fmt"\n\n// MinStack is a stack that also supports retrieving its minimum element in\n// O(1), achieved by maintaining a second stack that tracks the running\n// minimum in lockstep with the main stack.\ntype MinStack struct {\n    stackMain         []int\n    stackMinTracking  []int\n}\n\nfunc newMinStack() *MinStack {\n    return &MinStack{stackMain: []int{}, stackMinTracking: []int{}}\n}\n\nfunc (stack *MinStack) Push(value int) {\n    stack.stackMain = append(stack.stackMain, value)\n\n    // Keep stackMinTracking the same height as stackMain: push the new\n    // running minimum (which may be a duplicate of the previous one).\n    if len(stack.stackMinTracking) == 0 || value <= stack.stackMinTracking[len(stack.stackMinTracking)-1] {\n        stack.stackMinTracking = append(stack.stackMinTracking, value)\n    } else {\n        currentMin := stack.stackMinTracking[len(stack.stackMinTracking)-1]\n        stack.stackMinTracking = append(stack.stackMinTracking, currentMin)\n    }\n}\n\nfunc (stack *MinStack) Pop() {\n    if len(stack.stackMain) == 0 {\n        return\n    }\n    stack.stackMain = stack.stackMain[:len(stack.stackMain)-1]\n    stack.stackMinTracking = stack.stackMinTracking[:len(stack.stackMinTracking)-1]\n}\n\nfunc (stack *MinStack) Top() int {\n    if len(stack.stackMain) == 0 {\n        return -1 // sentinel meaning "empty"\n    }\n    return stack.stackMain[len(stack.stackMain)-1]\n}\n\nfunc (stack *MinStack) GetMin() int {\n    if len(stack.stackMinTracking) == 0 {\n        return -1 // sentinel meaning "empty"\n    }\n    return stack.stackMinTracking[len(stack.stackMinTracking)-1]\n}\n\nfunc printState(stack *MinStack) {\n    fmt.Printf("Top: %d, Min: %d\\n", stack.Top(), stack.GetMin())\n}\n\nfunc main() {\n    stack := newMinStack()\n\n    stack.Push(5)\n    stack.Push(2)\n    stack.Push(8)\n    stack.Push(1)\n    stack.Push(4)\n    printState(stack) // Top: 4, Min: 1\n\n    stack.Pop() // removes 4\n    printState(stack) // Top: 1, Min: 1\n\n    stack.Pop() // removes 1\n    printState(stack) // Top: 8, Min: 2\n}\n',
+        rust: '// A stack that also supports retrieving its minimum element in O(1),\n// achieved by maintaining a second stack that tracks the running minimum\n// in lockstep with the main stack.\nstruct MinStack {\n    main_stack: Vec<i32>,\n    min_tracking_stack: Vec<i32>,\n}\n\nimpl MinStack {\n    fn new() -> Self {\n        MinStack { main_stack: Vec::new(), min_tracking_stack: Vec::new() }\n    }\n\n    fn push(&mut self, value: i32) {\n        self.main_stack.push(value);\n\n        // Keep min_tracking_stack the same height as main_stack: push the\n        // new running minimum (which may be a duplicate of the previous one).\n        let new_min = match self.min_tracking_stack.last() {\n            Some(&current_min) if current_min < value => current_min,\n            _ => value,\n        };\n        self.min_tracking_stack.push(new_min);\n    }\n\n    fn pop(&mut self) {\n        if self.main_stack.is_empty() {\n            return;\n        }\n        self.main_stack.pop();\n        self.min_tracking_stack.pop();\n    }\n\n    fn top(&self) -> i32 {\n        *self.main_stack.last().unwrap_or(&-1) // sentinel meaning "empty"\n    }\n\n    fn get_min(&self) -> i32 {\n        *self.min_tracking_stack.last().unwrap_or(&-1) // sentinel meaning "empty"\n    }\n}\n\nfn print_state(stack: &MinStack) {\n    println!("Top: {}, Min: {}", stack.top(), stack.get_min());\n}\n\nfn main() {\n    let mut stack = MinStack::new();\n\n    stack.push(5);\n    stack.push(2);\n    stack.push(8);\n    stack.push(1);\n    stack.push(4);\n    print_state(&stack); // Top: 4, Min: 1\n\n    stack.pop(); // removes 4\n    print_state(&stack); // Top: 1, Min: 1\n\n    stack.pop(); // removes 1\n    print_state(&stack); // Top: 8, Min: 2\n}\n',
       },
     },
-
-    /* ════════════════════════════════════════════════════════════════════
-       3. NEXT GREATER ELEMENT
-    ════════════════════════════════════════════════════════════════════ */
+    {
+      name: "Evaluate Reverse Polish Notation",
+      href: "/algorithms/stacks/eval-rpn",
+      type: "Medium",
+      about: [
+        {
+          tag: "h1",
+          text: "Evaluate Reverse Polish Notation",
+        },
+        {
+          tag: "p",
+          text: "In everyday math we write '(2 + 1) * 3' and rely on parentheses and precedence rules to know what happens first. Reverse Polish Notation (postfix notation) flips that around: you write '2 1 + 3 *'—operands come first, and the operator immediately follows the two numbers it acts on. No parentheses are ever needed.",
+        },
+        {
+          tag: "p",
+          text: "A stack makes evaluating postfix expressions effortless. Every time you see a number, push it onto the stack. Every time you see an operator (+, -, *, /), pop the top two numbers—remembering that the first popped value is the RIGHT operand—compute the result, and push it right back onto the stack.",
+        },
+        {
+          tag: "h2",
+          text: "Why it matters in real systems",
+        },
+        {
+          tag: "ul",
+          items: [
+            "Stack-based virtual machines (JVM bytecode, WebAssembly, Python's CPython VM) evaluate expressions in postfix order.",
+            "Eliminates ambiguity from operator precedence and nested parentheses in a single linear pass.",
+            "Watch operand order on subtraction and division: pop b first, then a, and compute a - b or a / b.",
+          ],
+        },
+        {
+          tag: "note",
+          variant: "tip",
+          text: "Always pop the right operand (b) before the left operand (a) for non-commutative operators like '-' and '/'.",
+        },
+      ],
+      timeComplexityCalculation: {
+        notation: "O(n)",
+        best: [
+          {
+            tag: "p",
+            text: "O(n) to scan every token once.",
+          },
+        ],
+        average: [
+          {
+            tag: "p",
+            text: "O(n) since each token triggers O(1) push/pop work.",
+          },
+        ],
+        worst: [
+          {
+            tag: "p",
+            text: "O(n) for n tokens.",
+          },
+        ],
+      },
+      spaceComplexityCalculation: {
+        notation: "O(n)",
+        best: [
+          {
+            tag: "p",
+            text: "O(1) when operators alternate with numbers immediately.",
+          },
+        ],
+        average: [
+          {
+            tag: "p",
+            text: "O(n) stack depth proportional to pending operands.",
+          },
+        ],
+        worst: [
+          {
+            tag: "p",
+            text: "O(n) when all numbers appear before all operators.",
+          },
+        ],
+      },
+      pseudoCodeandStepexplanation: [
+        {
+          tag: "h2",
+          text: "Step-by-step algorithm",
+        },
+        {
+          tag: "ol",
+          items: [
+            "Create an empty integer stack.",
+            "Scan each token left to right.",
+            "If the token is an operator (+, -, *, /), pop b then a, compute (a op b) truncating division toward zero, and push the result.",
+            "Otherwise parse the token as an integer and push it onto the stack.",
+            "After all tokens are processed, the single remaining element on the stack is the final answer.",
+          ],
+        },
+      ],
+      codes: {
+        "c++":
+          '#include <iostream>\n#include <vector>\n#include <stack>\n#include <string>\nusing namespace std;\n\nint evalRPN(const vector<string>& arrTokens) {\n    stack<int> stk;\n    for (int i = 0; i < (int)arrTokens.size(); i++) {\n        string token = arrTokens[i];\n        if (token == "+" || token == "-" || token == "*" || token == "/") {\n            int b = stk.top(); stk.pop();\n            int a = stk.top(); stk.pop();\n            if (token == "+") stk.push(a + b);\n            else if (token == "-") stk.push(a - b);\n            else if (token == "*") stk.push(a * b);\n            else stk.push(a / b);\n        } else {\n            stk.push(stoi(token));\n        }\n    }\n    return stk.top();\n}\n\nint main() {\n    vector<string> arrTokens = {"2", "1", "+", "3", "*"};\n    cout << "Result: " << evalRPN(arrTokens) << endl;\n    return 0;\n}',
+        python:
+          'def eval_rpn(arrTokens: list[str]) -> int:\n    stk = []\n    for t in arrTokens:\n        if t in {"+", "-", "*", "/"}:\n            b, a = stk.pop(), stk.pop()\n            if t == "+": stk.append(a + b)\n            elif t == "-": stk.append(a - b)\n            elif t == "*": stk.append(a * b)\n            else: stk.append(int(a / b))\n        else:\n            stk.append(int(t))\n    return stk[-1]\n\nprint("Result:", eval_rpn(["2", "1", "+", "3", "*"]))',
+        java: 'import java.util.*;\n\npublic class EvalRPN {\n    public static int evalRPN(String[] arrTokens) {\n        Deque<Integer> stk = new ArrayDeque<>();\n        for (String t : arrTokens) {\n            if ("+-*/".contains(t) && t.length() == 1) {\n                int b = stk.pop(), a = stk.pop();\n                if (t.equals("+")) stk.push(a + b);\n                else if (t.equals("-")) stk.push(a - b);\n                else if (t.equals("*")) stk.push(a * b);\n                else stk.push(a / b);\n            } else {\n                stk.push(Integer.parseInt(t));\n            }\n        }\n        return stk.pop();\n    }\n    public static void main(String[] args) {\n        System.out.println("Result: " + evalRPN(new String[]{"2", "1", "+", "3", "*"}));\n    }\n}',
+        js: 'function evalRPN(arrTokens) {\n  const stk = [];\n  for (const t of arrTokens) {\n    if (t === "+" || t === "-" || t === "*" || t === "/") {\n      const b = stk.pop(), a = stk.pop();\n      if (t === "+") stk.push(a + b);\n      else if (t === "-") stk.push(a - b);\n      else if (t === "*") stk.push(a * b);\n      else stk.push(Math.trunc(a / b));\n    } else {\n      stk.push(Number(t));\n    }\n  }\n  return stk[0];\n}\n\nconsole.log("Result:", evalRPN(["2", "1", "+", "3", "*"]));',
+        c: "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint evalRPN(const char *arrTokens[], int n) {\n    int stk[256], top = 0;\n    for (int i = 0; i < n; i++) {\n        const char *t = arrTokens[i];\n        if (strlen(t) == 1 && (t[0] == '+' || t[0] == '-' || t[0] == '*' || t[0] == '/')) {\n            int b = stk[--top], a = stk[--top];\n            if (t[0] == '+') stk[top++] = a + b;\n            else if (t[0] == '-') stk[top++] = a - b;\n            else if (t[0] == '*') stk[top++] = a * b;\n            else stk[top++] = a / b;\n        } else {\n            stk[top++] = atoi(t);\n        }\n    }\n    return stk[0];\n}\n\nint main(void) {\n    const char *arrTokens[] = {\"2\", \"1\", \"+\", \"3\", \"*\"};\n    printf(\"Result: %d\\n\", evalRPN(arrTokens, 5));\n    return 0;\n}",
+        "c#": 'using System;\nusing System.Collections.Generic;\n\nclass Solution {\n    static int EvalRPN(string[] arrTokens) {\n        var stk = new Stack<int>();\n        foreach (var t in arrTokens) {\n            if (t is "+" or "-" or "*" or "/") {\n                int b = stk.Pop(), a = stk.Pop();\n                stk.Push(t switch { "+" => a + b, "-" => a - b, "*" => a * b, _ => a / b });\n            } else stk.Push(int.Parse(t));\n        }\n        return stk.Pop();\n    }\n    static void Main() => Console.WriteLine("Result: " + EvalRPN(new[]{"2","1","+","3","*"}));\n}',
+        go: 'package main\n\nimport (\n    "fmt"\n    "strconv"\n)\n\nfunc evalRPN(arrTokens []string) int {\n    stk := []int{}\n    for _, t := range arrTokens {\n        switch t {\n        case "+", "-", "*", "/":\n            b, a := stk[len(stk)-1], stk[len(stk)-2]\n            stk = stk[:len(stk)-2]\n            if t == "+" { stk = append(stk, a+b) } else if t == "-" { stk = append(stk, a-b) } else if t == "*" { stk = append(stk, a*b) } else { stk = append(stk, a/b) }\n        default:\n            v, _ := strconv.Atoi(t)\n            stk = append(stk, v)\n        }\n    }\n    return stk[0]\n}\n\nfunc main() { fmt.Println("Result:", evalRPN([]string{"2", "1", "+", "3", "*"})) }',
+        rust: 'fn eval_rpn(arrTokens: &[&str]) -> i32 {\n    let mut stk: Vec<i32> = Vec::new();\n    for &t in arrTokens {\n        match t {\n            "+" | "-" | "*" | "/" => {\n                let b = stk.pop().unwrap();\n                let a = stk.pop().unwrap();\n                stk.push(match t { "+" => a + b, "-" => a - b, "*" => a * b, _ => a / b });\n            }\n            _ => stk.push(t.parse().unwrap()),\n        }\n    }\n    stk[0]\n}\n\nfn main() { println!("Result: {}", eval_rpn(&["2", "1", "+", "3", "*"])); }',
+        swift:
+          'func evalRPN(_ arrTokens: [String]) -> Int {\n    var stk: [Int] = []\n    for t in arrTokens {\n        if ["+", "-", "*", "/"].contains(t) {\n            let b = stk.removeLast(), a = stk.removeLast()\n            switch t {\n            case "+": stk.append(a + b)\n            case "-": stk.append(a - b)\n            case "*": stk.append(a * b)\n            default: stk.append(a / b)\n            }\n        } else { stk.append(Int(t)!) }\n    }\n    return stk[0]\n}\n\nprint("Result:", evalRPN(["2", "1", "+", "3", "*"]))',
+        kotlin:
+          'fun evalRPN(arrTokens: Array<String>): Int {\n    val stk = ArrayDeque<Int>()\n    for (t in arrTokens) {\n        when (t) {\n            "+", "-", "*", "/" -> {\n                val b = stk.removeLast(); val a = stk.removeLast()\n                stk.addLast(when (t) { "+" -> a + b; "-" -> a - b; "*" -> a * b; else -> a / b })\n            }\n            else -> stk.addLast(t.toInt())\n        }\n    }\n    return stk.last()\n}\n\nfun main() = println("Result: ${evalRPN(arrayOf("2", "1", "+", "3", "*"))}")',
+        scala:
+          'import scala.collection.mutable.ArrayDeque\n\nobject Main extends App {\n  def evalRPN(arrTokens: Array[String]): Int = {\n    val stk = ArrayDeque[Int]()\n    for (t <- arrTokens) {\n      t match {\n        case "+" | "-" | "*" | "/" =>\n          val b = stk.removeLast(); val a = stk.removeLast()\n          stk.append(t match { case "+" => a + b; case "-" => a - b; case "*" => a * b; case _ => a / b })\n        case _ => stk.append(t.toInt)\n      }\n    }\n    stk.last\n  }\n  println("Result: " + evalRPN(Array("2", "1", "+", "3", "*")))\n}',
+      },
+      related: [
+        {
+          name: "Valid Parentheses",
+          href: "/algorithms/stacks/valid-parentheses",
+        },
+        {
+          name: "Min Stack",
+          href: "/algorithms/stacks/min-stack",
+        },
+        {
+          name: "Tree Traversals",
+          href: "/algorithms/trees/traversals",
+        },
+        {
+          name: "Monotonic Stack",
+          href: "/algorithms/stacks/monotonic",
+        },
+      ],
+    },
     {
       name: "Next Greater Element",
       href: "/algorithms/stacks/next-greater",
       type: "Medium",
-
       related: [
-        { name: "Valid Parentheses", href: "/algorithms/stacks/valid-parentheses" },
-        { name: "Min Stack", href: "/algorithms/stacks/min-stack" },
-        { name: "Monotonic Stack", href: "/algorithms/stacks/monotonic" },
-        { name: "Largest Rectangle in Histogram", href: "/algorithms/stacks/histogram" },
+        {
+          name: "Monotonic Stack",
+          href: "/algorithms/stacks/monotonic",
+        },
+        {
+          name: "Largest Rectangle in Histogram",
+          href: "/algorithms/stacks/histogram",
+        },
+        {
+          name: "Sliding Window Maximum",
+          href: "/algorithms/queues/sliding-window-max",
+        },
+        {
+          name: "Min Stack",
+          href: "/algorithms/stacks/min-stack",
+        },
       ],
-
       about: [
-        { tag: "h1", text: "Next Greater Element" },
+        {
+          tag: "h1",
+          text: "Next Greater Element",
+        },
         {
           tag: "p",
           text: "For every element in an array, the Next Greater Element problem asks: what is the first element to its right that is strictly greater than it (or -1/none if no such element exists)? The naive brute-force approach checks every later element for every position, costing O(n²) — a monotonic stack solves it in a single O(n) pass.",
@@ -1529,7 +660,10 @@ fn main() {
           tag: "p",
           text: "The key insight: process elements left to right, maintaining a stack of indices whose 'next greater element' hasn't been found yet. When a new element arrives that's larger than the stack's top, it IS the next-greater-element for every index it pops off the stack — because those popped elements were all waiting for exactly this: the first larger value to their right.",
         },
-        { tag: "h2", text: "When to reach for it" },
+        {
+          tag: "h2",
+          text: "When to reach for it",
+        },
         {
           tag: "ul",
           items: [
@@ -1545,11 +679,13 @@ fn main() {
           text: "The monotonic stack here is decreasing from bottom to top — it only ever holds elements for which a 'next greater' hasn't been found yet, and the moment a bigger element shows up, it resolves (pops) every smaller element still waiting.",
         },
       ],
-
       timeComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Best Case — O(n)",
+          },
           {
             tag: "p",
             text: "Every element must be pushed onto the stack at least once to be considered — there's no shortcut even for the most favourable arrangement, since the algorithm must still confirm each element's next-greater status.",
@@ -1563,7 +699,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case — O(n)",
+          },
           {
             tag: "p",
             text: "This is the key amortised-analysis argument: although there's a nested-looking while-loop inside the main for-loop (popping elements off the stack), every single element is pushed exactly once and popped at most once across the ENTIRE algorithm, regardless of how the pops are distributed across iterations.",
@@ -1578,7 +717,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case — O(n)",
+          },
           {
             tag: "p",
             text: "Even in the input that causes the MOST popping in a single iteration (e.g. a strictly decreasing sequence followed by one large value, which pops everything at once), the total work across the whole algorithm is still bounded by the same amortised argument.",
@@ -1592,11 +734,13 @@ fn main() {
           },
         ],
       },
-
       spaceComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case Space — O(1)" },
+          {
+            tag: "h2",
+            text: "Best Case Space — O(1)",
+          },
           {
             tag: "p",
             text: "If the array is in strictly DECREASING order, every new element immediately becomes the new stack top without ever popping anything, but the stack itself still grows to hold all n elements by the end (with no next-greater found for any of them).",
@@ -1609,7 +753,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "The output array (storing the next-greater result for every position) always requires O(n) space regardless of input order, and the stack itself can grow up to O(n) depending on the specific arrangement.",
@@ -1623,7 +770,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "A strictly decreasing array (before any final large value, if any) causes every element to be pushed without being popped, growing the stack to its maximum possible size.",
@@ -1638,27 +788,20 @@ fn main() {
           },
         ],
       },
-
       pseudoCodeandStepexplanation: [
-        { tag: "h1", text: "Pseudocode & Step-by-Step Explanation" },
+        {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
         {
           tag: "code",
           language: "text",
-          text: `function nextGreaterElement(nums):
-    n ← length(nums)
-    result ← array of size n, filled with −1
-    stackPendingIndex ← empty stack            // stores INDICES, not values
-
-    for i from 0 to n − 1:
-        while stackPendingIndex is not empty and nums[top(stackPendingIndex)] < nums[i]:
-            resolvedIndex ← pop(stackPendingIndex)
-            result[resolvedIndex] ← nums[i]     // nums[i] is the next greater element for resolvedIndex
-
-        push(stackPendingIndex, i)
-
-    return result                               // any index left on the stack has no next greater element`,
+          text: "function nextGreaterElement(nums):\n    n ← length(nums)\n    result ← array of size n, filled with −1\n    stackPendingIndex ← empty stack            // stores INDICES, not values\n\n    for i from 0 to n − 1:\n        while stackPendingIndex is not empty and nums[top(stackPendingIndex)] < nums[i]:\n            resolvedIndex ← pop(stackPendingIndex)\n            result[resolvedIndex] ← nums[i]     // nums[i] is the next greater element for resolvedIndex\n\n        push(stackPendingIndex, i)\n\n    return result                               // any index left on the stack has no next greater element",
         },
-        { tag: "h2", text: "Step-by-step reasoning" },
+        {
+          tag: "h2",
+          text: "Step-by-step reasoning",
+        },
         {
           tag: "ol",
           items: [
@@ -1670,418 +813,61 @@ fn main() {
             "After processing all elements, any index still left on the stack never found a next greater element, correctly leaving its result entry as -1 (the initialised default).",
           ],
         },
-        { tag: "h2", text: "Why it's correct" },
+        {
+          tag: "h2",
+          text: "Why it's correct",
+        },
         {
           tag: "p",
           text: "Stack invariant: at every point, the indices on the stack form a sequence with strictly decreasing values from bottom to top — every element on the stack is genuinely still waiting, because if a larger element had already appeared to its right, it would have been popped and resolved already. When processing nums[i], any index resolvedIndex popped off the stack is correctly resolved because nums[i] is, by construction, the FIRST element to resolvedIndex's right that exceeds nums[resolvedIndex] — every index between resolvedIndex and i (if any) was either already popped before resolvedIndex (meaning it was smaller than something even closer to resolvedIndex, contradicting being 'between' — actually meaning those were already resolved and removed) or simply never violated the monotonic decreasing order, meaning none of them exceeded nums[resolvedIndex] either. This guarantees the very first popping element encountered while scanning left-to-right is indeed the correct, FIRST next-greater element.",
         },
       ],
-
       codes: {
-        "c++": `#include <iostream>
-#include <vector>
-using namespace std;
-
-// For each element in nums, returns the first element to its right that is
-// strictly greater than it, or -1 if no such element exists.
-vector<int> nextGreaterElement(const vector<int>& nums) {
-    int n = (int)nums.size();
-    vector<int> result(n, -1);
-    vector<int> stackPendingIndex; // indices whose next-greater is not yet found
-
-    for (int i = 0; i < n; i++) {
-        // The new value resolves every smaller pending index it beats.
-        while (!stackPendingIndex.empty() && nums[stackPendingIndex.back()] < nums[i]) {
-            int resolvedIndex = stackPendingIndex.back();
-            stackPendingIndex.pop_back();
-            result[resolvedIndex] = nums[i];
-        }
-
-        stackPendingIndex.push_back(i);
-    }
-
-    // Any index still on the stack has no next greater element (stays -1).
-    return result;
-}
-
-int main() {
-    vector<int> nums = {2, 1, 2, 4, 3};
-
-    vector<int> result = nextGreaterElement(nums);
-
-    cout << "Nums:               ";
-    for (int value : nums) cout << value << " ";
-    cout << endl;
-
-    cout << "Next Greater Element: ";
-    for (int value : result) cout << value << " ";
-    cout << endl;
-
-    return 0;
-}
-`,
-        python: `def next_greater_element(nums):
-    """Return, for each element in nums, the first element to its right that
-    is strictly greater than it, or -1 if no such element exists.
-    """
-    n = len(nums)
-    result = [-1] * n
-    pending_index_stack = []  # indices whose next-greater is not yet found
-
-    for i in range(n):
-        # The new value resolves every smaller pending index it beats.
-        while pending_index_stack and nums[pending_index_stack[-1]] < nums[i]:
-            resolved_index = pending_index_stack.pop()
-            result[resolved_index] = nums[i]
-
-        pending_index_stack.append(i)
-
-    # Any index still on the stack has no next greater element (stays -1).
-    return result
-
-
-if __name__ == "__main__":
-    nums = [2, 1, 2, 4, 3]
-
-    result = next_greater_element(nums)
-
-    print("Nums:                ", nums)
-    print("Next Greater Element:", result)
-`,
-        java: `import java.util.ArrayDeque;
-import java.util.Arrays;
-import java.util.Deque;
-
-public class Main {
-
-    // For each element in nums, returns the first element to its right that
-    // is strictly greater than it, or -1 if no such element exists.
-    static int[] nextGreaterElement(int[] nums) {
-        int n = nums.length;
-        int[] result = new int[n];
-        Arrays.fill(result, -1);
-
-        Deque<Integer> stackPendingIndex = new ArrayDeque<>(); // indices whose next-greater is not yet found
-
-        for (int i = 0; i < n; i++) {
-            // The new value resolves every smaller pending index it beats.
-            while (!stackPendingIndex.isEmpty() && nums[stackPendingIndex.peek()] < nums[i]) {
-                int resolvedIndex = stackPendingIndex.pop();
-                result[resolvedIndex] = nums[i];
-            }
-
-            stackPendingIndex.push(i);
-        }
-
-        // Any index still on the stack has no next greater element (stays -1).
-        return result;
-    }
-
-    public static void main(String[] args) {
-        int[] nums = { 2, 1, 2, 4, 3 };
-
-        int[] result = nextGreaterElement(nums);
-
-        System.out.println("Nums:                 " + Arrays.toString(nums));
-        System.out.println("Next Greater Element: " + Arrays.toString(result));
-    }
-}
-`,
-        js: `// For each element in nums, returns the first element to its right that is
-// strictly greater than it, or -1 if no such element exists.
-function nextGreaterElement(nums) {
-    const n = nums.length;
-    const result = new Array(n).fill(-1);
-    const stackPendingIndex = []; // indices whose next-greater is not yet found
-
-    for (let i = 0; i < n; i++) {
-        // The new value resolves every smaller pending index it beats.
-        while (
-            stackPendingIndex.length > 0 &&
-            nums[stackPendingIndex[stackPendingIndex.length - 1]] < nums[i]
-        ) {
-            const resolvedIndex = stackPendingIndex.pop();
-            result[resolvedIndex] = nums[i];
-        }
-
-        stackPendingIndex.push(i);
-    }
-
-    // Any index still on the stack has no next greater element (stays -1).
-    return result;
-}
-
-const nums = [2, 1, 2, 4, 3];
-
-const result = nextGreaterElement(nums);
-
-console.log("Nums:                ", nums);
-console.log("Next Greater Element:", result);
-`,
-        c: `#include <stdio.h>
-
-#define MAX_LENGTH 1024
-
-// For each element in nums, writes into result the first element to its
-// right that is strictly greater than it, or -1 if no such element exists.
-void nextGreaterElement(int* nums, int n, int* result) {
-    int stackPendingIndex[MAX_LENGTH];
-    int stackTop = -1; // index of the top element; -1 means empty
-
-    for (int i = 0; i < n; i++) result[i] = -1;
-
-    for (int i = 0; i < n; i++) {
-        // The new value resolves every smaller pending index it beats.
-        while (stackTop != -1 && nums[stackPendingIndex[stackTop]] < nums[i]) {
-            int resolvedIndex = stackPendingIndex[stackTop];
-            stackTop--; // pop
-            result[resolvedIndex] = nums[i];
-        }
-
-        stackTop++;
-        stackPendingIndex[stackTop] = i;
-    }
-
-    // Any index still on the stack has no next greater element (stays -1).
-}
-
-int main() {
-    int nums[] = {2, 1, 2, 4, 3};
-    int n = 5;
-    int result[5];
-
-    nextGreaterElement(nums, n, result);
-
-    printf("Nums:                 ");
-    for (int i = 0; i < n; i++) printf("%d ", nums[i]);
-    printf("\\n");
-
-    printf("Next Greater Element: ");
-    for (int i = 0; i < n; i++) printf("%d ", result[i]);
-    printf("\\n");
-
-    return 0;
-}
-`,
-        "c#": `using System;
-using System.Collections.Generic;
-
-class Program {
-    // For each element in nums, returns the first element to its right that
-    // is strictly greater than it, or -1 if no such element exists.
-    static int[] NextGreaterElement(int[] nums) {
-        int n = nums.Length;
-        int[] result = new int[n];
-        Array.Fill(result, -1);
-
-        var stackPendingIndex = new Stack<int>(); // indices whose next-greater is not yet found
-
-        for (int i = 0; i < n; i++) {
-            // The new value resolves every smaller pending index it beats.
-            while (stackPendingIndex.Count > 0 && nums[stackPendingIndex.Peek()] < nums[i]) {
-                int resolvedIndex = stackPendingIndex.Pop();
-                result[resolvedIndex] = nums[i];
-            }
-
-            stackPendingIndex.Push(i);
-        }
-
-        // Any index still on the stack has no next greater element (stays -1).
-        return result;
-    }
-
-    static void Main() {
-        int[] nums = { 2, 1, 2, 4, 3 };
-
-        int[] result = NextGreaterElement(nums);
-
-        Console.WriteLine("Nums:                 " + string.Join(" ", nums));
-        Console.WriteLine("Next Greater Element: " + string.Join(" ", result));
-    }
-}
-`,
-        swift: `import Foundation
-
-// For each element in nums, returns the first element to its right that is
-// strictly greater than it, or -1 if no such element exists.
-func nextGreaterElement(_ nums: [Int]) -> [Int] {
-    let n = nums.count
-    var result = Array(repeating: -1, count: n)
-    var stackPendingIndex: [Int] = [] // indices whose next-greater is not yet found
-
-    for i in 0..<n {
-        // The new value resolves every smaller pending index it beats.
-        while let topIndex = stackPendingIndex.last, nums[topIndex] < nums[i] {
-            stackPendingIndex.removeLast()
-            result[topIndex] = nums[i]
-        }
-
-        stackPendingIndex.append(i)
-    }
-
-    // Any index still on the stack has no next greater element (stays -1).
-    return result
-}
-
-let nums = [2, 1, 2, 4, 3]
-
-let result = nextGreaterElement(nums)
-
-print("Nums:                ", nums)
-print("Next Greater Element:", result)
-`,
-        kotlin: `fun nextGreaterElement(nums: IntArray): IntArray {
-    val n = nums.size
-    val result = IntArray(n) { -1 }
-    val stackPendingIndex = ArrayDeque<Int>() // indices whose next-greater is not yet found
-
-    for (i in 0 until n) {
-        // The new value resolves every smaller pending index it beats.
-        while (stackPendingIndex.isNotEmpty() && nums[stackPendingIndex.last()] < nums[i]) {
-            val resolvedIndex = stackPendingIndex.removeLast()
-            result[resolvedIndex] = nums[i]
-        }
-
-        stackPendingIndex.addLast(i)
-    }
-
-    // Any index still on the stack has no next greater element (stays -1).
-    return result
-}
-
-fun main() {
-    val nums = intArrayOf(2, 1, 2, 4, 3)
-
-    val result = nextGreaterElement(nums)
-
-    println("Nums:                 \${nums.joinToString(" ")}")
-    println("Next Greater Element: \${result.joinToString(" ")}")
-}
-`,
-        scala: `object Main extends App {
-    // For each element in nums, returns the first element to its right that
-    // is strictly greater than it, or -1 if no such element exists.
-    def nextGreaterElement(nums: Array[Int]): Array[Int] = {
-        val n = nums.length
-        val result = Array.fill(n)(-1)
-        val stackPendingIndex = scala.collection.mutable.Stack[Int]() // indices whose next-greater is not yet found
-
-        for (i <- 0 until n) {
-            // The new value resolves every smaller pending index it beats.
-            while (stackPendingIndex.nonEmpty && nums(stackPendingIndex.top) < nums(i)) {
-                val resolvedIndex = stackPendingIndex.pop()
-                result(resolvedIndex) = nums(i)
-            }
-
-            stackPendingIndex.push(i)
-        }
-
-        // Any index still on the stack has no next greater element (stays -1).
-        result
-    }
-
-    val nums = Array(2, 1, 2, 4, 3)
-
-    val result = nextGreaterElement(nums)
-
-    println(s"Nums:                 \${nums.mkString(" ")}")
-    println(s"Next Greater Element: \${result.mkString(" ")}")
-}
-`,
-        go: `package main
-
-import "fmt"
-
-// nextGreaterElement returns, for each element in nums, the first element
-// to its right that is strictly greater than it, or -1 if no such element
-// exists.
-func nextGreaterElement(nums []int) []int {
-    n := len(nums)
-    result := make([]int, n)
-    for i := range result {
-        result[i] = -1
-    }
-
-    stackPendingIndex := []int{} // indices whose next-greater is not yet found
-
-    for i := 0; i < n; i++ {
-        // The new value resolves every smaller pending index it beats.
-        for len(stackPendingIndex) > 0 && nums[stackPendingIndex[len(stackPendingIndex)-1]] < nums[i] {
-            resolvedIndex := stackPendingIndex[len(stackPendingIndex)-1]
-            stackPendingIndex = stackPendingIndex[:len(stackPendingIndex)-1]
-            result[resolvedIndex] = nums[i]
-        }
-
-        stackPendingIndex = append(stackPendingIndex, i)
-    }
-
-    // Any index still on the stack has no next greater element (stays -1).
-    return result
-}
-
-func main() {
-    nums := []int{2, 1, 2, 4, 3}
-
-    result := nextGreaterElement(nums)
-
-    fmt.Println("Nums:                ", nums)
-    fmt.Println("Next Greater Element:", result)
-}
-`,
-        rust: `// For each element in nums, returns the first element to its right that is
-// strictly greater than it, or -1 if no such element exists.
-fn next_greater_element(nums: &[i32]) -> Vec<i32> {
-    let n = nums.len();
-    let mut result = vec![-1; n];
-    let mut pending_index_stack: Vec<usize> = Vec::new(); // indices whose next-greater is not yet found
-
-    for i in 0..n {
-        // The new value resolves every smaller pending index it beats.
-        while let Some(&top_index) = pending_index_stack.last() {
-            if nums[top_index] < nums[i] {
-                pending_index_stack.pop();
-                result[top_index] = nums[i];
-            } else {
-                break;
-            }
-        }
-
-        pending_index_stack.push(i);
-    }
-
-    // Any index still on the stack has no next greater element (stays -1).
-    result
-}
-
-fn main() {
-    let nums = vec![2, 1, 2, 4, 3];
-
-    let result = next_greater_element(&nums);
-
-    println!("Nums:                 {:?}", nums);
-    println!("Next Greater Element: {:?}", result);
-}
-`,
+        "c++":
+          '#include <iostream>\n#include <vector>\nusing namespace std;\n\n// For each element in nums, returns the first element to its right that is\n// strictly greater than it, or -1 if no such element exists.\nvector<int> nextGreaterElement(const vector<int>& nums) {\n    int n = (int)nums.size();\n    vector<int> result(n, -1);\n    vector<int> stackPendingIndex; // indices whose next-greater is not yet found\n\n    for (int i = 0; i < n; i++) {\n        // The new value resolves every smaller pending index it beats.\n        while (!stackPendingIndex.empty() && nums[stackPendingIndex.back()] < nums[i]) {\n            int resolvedIndex = stackPendingIndex.back();\n            stackPendingIndex.pop_back();\n            result[resolvedIndex] = nums[i];\n        }\n\n        stackPendingIndex.push_back(i);\n    }\n\n    // Any index still on the stack has no next greater element (stays -1).\n    return result;\n}\n\nint main() {\n    vector<int> nums = {2, 1, 2, 4, 3};\n\n    vector<int> result = nextGreaterElement(nums);\n\n    cout << "Nums:               ";\n    for (int value : nums) cout << value << " ";\n    cout << endl;\n\n    cout << "Next Greater Element: ";\n    for (int value : result) cout << value << " ";\n    cout << endl;\n\n    return 0;\n}\n',
+        python:
+          'def next_greater_element(nums):\n    """Return, for each element in nums, the first element to its right that\n    is strictly greater than it, or -1 if no such element exists.\n    """\n    n = len(nums)\n    result = [-1] * n\n    pending_index_stack = []  # indices whose next-greater is not yet found\n\n    for i in range(n):\n        # The new value resolves every smaller pending index it beats.\n        while pending_index_stack and nums[pending_index_stack[-1]] < nums[i]:\n            resolved_index = pending_index_stack.pop()\n            result[resolved_index] = nums[i]\n\n        pending_index_stack.append(i)\n\n    # Any index still on the stack has no next greater element (stays -1).\n    return result\n\n\nif __name__ == "__main__":\n    nums = [2, 1, 2, 4, 3]\n\n    result = next_greater_element(nums)\n\n    print("Nums:                ", nums)\n    print("Next Greater Element:", result)\n',
+        java: 'import java.util.ArrayDeque;\nimport java.util.Arrays;\nimport java.util.Deque;\n\npublic class Main {\n\n    // For each element in nums, returns the first element to its right that\n    // is strictly greater than it, or -1 if no such element exists.\n    static int[] nextGreaterElement(int[] nums) {\n        int n = nums.length;\n        int[] result = new int[n];\n        Arrays.fill(result, -1);\n\n        Deque<Integer> stackPendingIndex = new ArrayDeque<>(); // indices whose next-greater is not yet found\n\n        for (int i = 0; i < n; i++) {\n            // The new value resolves every smaller pending index it beats.\n            while (!stackPendingIndex.isEmpty() && nums[stackPendingIndex.peek()] < nums[i]) {\n                int resolvedIndex = stackPendingIndex.pop();\n                result[resolvedIndex] = nums[i];\n            }\n\n            stackPendingIndex.push(i);\n        }\n\n        // Any index still on the stack has no next greater element (stays -1).\n        return result;\n    }\n\n    public static void main(String[] args) {\n        int[] nums = { 2, 1, 2, 4, 3 };\n\n        int[] result = nextGreaterElement(nums);\n\n        System.out.println("Nums:                 " + Arrays.toString(nums));\n        System.out.println("Next Greater Element: " + Arrays.toString(result));\n    }\n}\n',
+        js: '// For each element in nums, returns the first element to its right that is\n// strictly greater than it, or -1 if no such element exists.\nfunction nextGreaterElement(nums) {\n    const n = nums.length;\n    const result = new Array(n).fill(-1);\n    const stackPendingIndex = []; // indices whose next-greater is not yet found\n\n    for (let i = 0; i < n; i++) {\n        // The new value resolves every smaller pending index it beats.\n        while (\n            stackPendingIndex.length > 0 &&\n            nums[stackPendingIndex[stackPendingIndex.length - 1]] < nums[i]\n        ) {\n            const resolvedIndex = stackPendingIndex.pop();\n            result[resolvedIndex] = nums[i];\n        }\n\n        stackPendingIndex.push(i);\n    }\n\n    // Any index still on the stack has no next greater element (stays -1).\n    return result;\n}\n\nconst nums = [2, 1, 2, 4, 3];\n\nconst result = nextGreaterElement(nums);\n\nconsole.log("Nums:                ", nums);\nconsole.log("Next Greater Element:", result);\n',
+        c: '#include <stdio.h>\n\n#define MAX_LENGTH 1024\n\n// For each element in nums, writes into result the first element to its\n// right that is strictly greater than it, or -1 if no such element exists.\nvoid nextGreaterElement(int* nums, int n, int* result) {\n    int stackPendingIndex[MAX_LENGTH];\n    int stackTop = -1; // index of the top element; -1 means empty\n\n    for (int i = 0; i < n; i++) result[i] = -1;\n\n    for (int i = 0; i < n; i++) {\n        // The new value resolves every smaller pending index it beats.\n        while (stackTop != -1 && nums[stackPendingIndex[stackTop]] < nums[i]) {\n            int resolvedIndex = stackPendingIndex[stackTop];\n            stackTop--; // pop\n            result[resolvedIndex] = nums[i];\n        }\n\n        stackTop++;\n        stackPendingIndex[stackTop] = i;\n    }\n\n    // Any index still on the stack has no next greater element (stays -1).\n}\n\nint main() {\n    int nums[] = {2, 1, 2, 4, 3};\n    int n = 5;\n    int result[5];\n\n    nextGreaterElement(nums, n, result);\n\n    printf("Nums:                 ");\n    for (int i = 0; i < n; i++) printf("%d ", nums[i]);\n    printf("\\n");\n\n    printf("Next Greater Element: ");\n    for (int i = 0; i < n; i++) printf("%d ", result[i]);\n    printf("\\n");\n\n    return 0;\n}\n',
+        "c#": 'using System;\nusing System.Collections.Generic;\n\nclass Program {\n    // For each element in nums, returns the first element to its right that\n    // is strictly greater than it, or -1 if no such element exists.\n    static int[] NextGreaterElement(int[] nums) {\n        int n = nums.Length;\n        int[] result = new int[n];\n        Array.Fill(result, -1);\n\n        var stackPendingIndex = new Stack<int>(); // indices whose next-greater is not yet found\n\n        for (int i = 0; i < n; i++) {\n            // The new value resolves every smaller pending index it beats.\n            while (stackPendingIndex.Count > 0 && nums[stackPendingIndex.Peek()] < nums[i]) {\n                int resolvedIndex = stackPendingIndex.Pop();\n                result[resolvedIndex] = nums[i];\n            }\n\n            stackPendingIndex.Push(i);\n        }\n\n        // Any index still on the stack has no next greater element (stays -1).\n        return result;\n    }\n\n    static void Main() {\n        int[] nums = { 2, 1, 2, 4, 3 };\n\n        int[] result = NextGreaterElement(nums);\n\n        Console.WriteLine("Nums:                 " + string.Join(" ", nums));\n        Console.WriteLine("Next Greater Element: " + string.Join(" ", result));\n    }\n}\n',
+        swift:
+          'import Foundation\n\n// For each element in nums, returns the first element to its right that is\n// strictly greater than it, or -1 if no such element exists.\nfunc nextGreaterElement(_ nums: [Int]) -> [Int] {\n    let n = nums.count\n    var result = Array(repeating: -1, count: n)\n    var stackPendingIndex: [Int] = [] // indices whose next-greater is not yet found\n\n    for i in 0..<n {\n        // The new value resolves every smaller pending index it beats.\n        while let topIndex = stackPendingIndex.last, nums[topIndex] < nums[i] {\n            stackPendingIndex.removeLast()\n            result[topIndex] = nums[i]\n        }\n\n        stackPendingIndex.append(i)\n    }\n\n    // Any index still on the stack has no next greater element (stays -1).\n    return result\n}\n\nlet nums = [2, 1, 2, 4, 3]\n\nlet result = nextGreaterElement(nums)\n\nprint("Nums:                ", nums)\nprint("Next Greater Element:", result)\n',
+        kotlin:
+          'fun nextGreaterElement(nums: IntArray): IntArray {\n    val n = nums.size\n    val result = IntArray(n) { -1 }\n    val stackPendingIndex = ArrayDeque<Int>() // indices whose next-greater is not yet found\n\n    for (i in 0 until n) {\n        // The new value resolves every smaller pending index it beats.\n        while (stackPendingIndex.isNotEmpty() && nums[stackPendingIndex.last()] < nums[i]) {\n            val resolvedIndex = stackPendingIndex.removeLast()\n            result[resolvedIndex] = nums[i]\n        }\n\n        stackPendingIndex.addLast(i)\n    }\n\n    // Any index still on the stack has no next greater element (stays -1).\n    return result\n}\n\nfun main() {\n    val nums = intArrayOf(2, 1, 2, 4, 3)\n\n    val result = nextGreaterElement(nums)\n\n    println("Nums:                 ${nums.joinToString(" ")}")\n    println("Next Greater Element: ${result.joinToString(" ")}")\n}\n',
+        scala:
+          'object Main extends App {\n    // For each element in nums, returns the first element to its right that\n    // is strictly greater than it, or -1 if no such element exists.\n    def nextGreaterElement(nums: Array[Int]): Array[Int] = {\n        val n = nums.length\n        val result = Array.fill(n)(-1)\n        val stackPendingIndex = scala.collection.mutable.Stack[Int]() // indices whose next-greater is not yet found\n\n        for (i <- 0 until n) {\n            // The new value resolves every smaller pending index it beats.\n            while (stackPendingIndex.nonEmpty && nums(stackPendingIndex.top) < nums(i)) {\n                val resolvedIndex = stackPendingIndex.pop()\n                result(resolvedIndex) = nums(i)\n            }\n\n            stackPendingIndex.push(i)\n        }\n\n        // Any index still on the stack has no next greater element (stays -1).\n        result\n    }\n\n    val nums = Array(2, 1, 2, 4, 3)\n\n    val result = nextGreaterElement(nums)\n\n    println(s"Nums:                 ${nums.mkString(" ")}")\n    println(s"Next Greater Element: ${result.mkString(" ")}")\n}\n',
+        go: 'package main\n\nimport "fmt"\n\n// nextGreaterElement returns, for each element in nums, the first element\n// to its right that is strictly greater than it, or -1 if no such element\n// exists.\nfunc nextGreaterElement(nums []int) []int {\n    n := len(nums)\n    result := make([]int, n)\n    for i := range result {\n        result[i] = -1\n    }\n\n    stackPendingIndex := []int{} // indices whose next-greater is not yet found\n\n    for i := 0; i < n; i++ {\n        // The new value resolves every smaller pending index it beats.\n        for len(stackPendingIndex) > 0 && nums[stackPendingIndex[len(stackPendingIndex)-1]] < nums[i] {\n            resolvedIndex := stackPendingIndex[len(stackPendingIndex)-1]\n            stackPendingIndex = stackPendingIndex[:len(stackPendingIndex)-1]\n            result[resolvedIndex] = nums[i]\n        }\n\n        stackPendingIndex = append(stackPendingIndex, i)\n    }\n\n    // Any index still on the stack has no next greater element (stays -1).\n    return result\n}\n\nfunc main() {\n    nums := []int{2, 1, 2, 4, 3}\n\n    result := nextGreaterElement(nums)\n\n    fmt.Println("Nums:                ", nums)\n    fmt.Println("Next Greater Element:", result)\n}\n',
+        rust: '// For each element in nums, returns the first element to its right that is\n// strictly greater than it, or -1 if no such element exists.\nfn next_greater_element(nums: &[i32]) -> Vec<i32> {\n    let n = nums.len();\n    let mut result = vec![-1; n];\n    let mut pending_index_stack: Vec<usize> = Vec::new(); // indices whose next-greater is not yet found\n\n    for i in 0..n {\n        // The new value resolves every smaller pending index it beats.\n        while let Some(&top_index) = pending_index_stack.last() {\n            if nums[top_index] < nums[i] {\n                pending_index_stack.pop();\n                result[top_index] = nums[i];\n            } else {\n                break;\n            }\n        }\n\n        pending_index_stack.push(i);\n    }\n\n    // Any index still on the stack has no next greater element (stays -1).\n    result\n}\n\nfn main() {\n    let nums = vec![2, 1, 2, 4, 3];\n\n    let result = next_greater_element(&nums);\n\n    println!("Nums:                 {:?}", nums);\n    println!("Next Greater Element: {:?}", result);\n}\n',
       },
     },
-
-    /* ════════════════════════════════════════════════════════════════════
-       4. MONOTONIC STACK
-    ════════════════════════════════════════════════════════════════════ */
     {
       name: "Monotonic Stack",
       href: "/algorithms/stacks/monotonic",
       type: "Medium",
-
       related: [
-        { name: "Valid Parentheses", href: "/algorithms/stacks/valid-parentheses" },
-        { name: "Min Stack", href: "/algorithms/stacks/min-stack" },
-        { name: "Next Greater Element", href: "/algorithms/stacks/next-greater" },
-        { name: "Largest Rectangle in Histogram", href: "/algorithms/stacks/histogram" },
+        {
+          name: "Next Greater Element",
+          href: "/algorithms/stacks/next-greater",
+        },
+        {
+          name: "Largest Rectangle in Histogram",
+          href: "/algorithms/stacks/histogram",
+        },
+        {
+          name: "Sliding Window Maximum",
+          href: "/algorithms/queues/sliding-window-max",
+        },
+        {
+          name: "Valid Parentheses",
+          href: "/algorithms/stacks/valid-parentheses",
+        },
       ],
-
       about: [
-        { tag: "h1", text: "Monotonic Stack" },
+        {
+          tag: "h1",
+          text: "Monotonic Stack",
+        },
         {
           tag: "p",
           text: "A monotonic stack is a stack maintained so that its elements are always in strictly increasing OR strictly decreasing order from bottom to top — enforced by popping any elements that would violate that order before pushing a new one. It's less a single named algorithm and more a general TECHNIQUE that underlies Next Greater Element, Largest Rectangle in Histogram, Trapping Rain Water, and a wide family of 'find the nearest element satisfying some ordering condition' problems.",
@@ -2090,7 +876,10 @@ fn main() {
           tag: "p",
           text: "Its power comes from a simple amortised-analysis fact: even though popping looks like it could create nested-loop O(n²) behaviour, every single element is pushed exactly once and popped AT MOST once across the algorithm's entire run, no matter how the pops are distributed — guaranteeing O(n) total work regardless of how 'busy' any individual iteration's popping looks.",
         },
-        { tag: "h2", text: "When to reach for it" },
+        {
+          tag: "h2",
+          text: "When to reach for it",
+        },
         {
           tag: "ul",
           items: [
@@ -2122,11 +911,13 @@ fn main() {
           text: "The single recurring template across every monotonic stack problem: for each new element, pop everything from the stack that the new element 'invalidates' or 'resolves', processing each popped element exactly once, then push the new element.",
         },
       ],
-
       timeComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Best Case — O(n)",
+          },
           {
             tag: "p",
             text: "Every element must be pushed onto the stack at least once, regardless of how favourable the input arrangement is — there's no structural shortcut to avoid visiting every element.",
@@ -2140,7 +931,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case — O(n)",
+          },
           {
             tag: "p",
             text: "This is the amortised-analysis argument that defines the entire technique: regardless of how pops are distributed across iterations (some iterations might pop many elements, others might pop none), the TOTAL number of pops across the whole algorithm can never exceed the total number of pushes, which is exactly n.",
@@ -2155,7 +949,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case — O(n)",
+          },
           {
             tag: "p",
             text: "Even the input arrangement that concentrates the MOST popping into a single iteration (e.g. a long monotonic run suddenly broken by one extreme value, popping everything at once) doesn't break the O(n) bound, since the amortised argument accounts for ALL pops across the entire run, not per-iteration.",
@@ -2169,19 +966,27 @@ fn main() {
           },
         ],
       },
-
       spaceComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case Space — O(1)" },
+          {
+            tag: "h2",
+            text: "Best Case Space — O(1)",
+          },
           {
             tag: "p",
             text: "If every new element immediately resolves and pops the previous stack top (e.g. a strictly monotonic input matching the 'opposite' direction of what's being tracked), the stack never grows beyond depth 1.",
           },
-          { tag: "ul", items: ["Stack depth stays at most 1 throughout: O(1)"] },
+          {
+            tag: "ul",
+            items: ["Stack depth stays at most 1 throughout: O(1)"],
+          },
         ],
         average: [
-          { tag: "h2", text: "Average Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "For typical input, the stack holds a varying number of 'still waiting to be resolved' elements at any given point, which can range up to O(n) depending on the specific value arrangement.",
@@ -2192,7 +997,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "If the input is already monotonic in the 'wrong' direction (never triggering any pops, e.g. strictly decreasing input when looking for next-greater), every element remains on the stack simultaneously by the end.",
@@ -2206,9 +1014,11 @@ fn main() {
           },
         ],
       },
-
       pseudoCodeandStepexplanation: [
-        { tag: "h1", text: "Pseudocode & Step-by-Step Explanation" },
+        {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
         {
           tag: "p",
           text: "Generic template — finding, for each index, the nearest index to its left with a SMALLER value (a 'previous smaller element' monotonic increasing stack):",
@@ -2216,23 +1026,12 @@ fn main() {
         {
           tag: "code",
           language: "text",
-          text: `function previousSmallerElement(nums):
-    n ← length(nums)
-    result ← array of size n, filled with −1
-    stackCandidateIndex ← empty stack             // increasing stack of indices
-
-    for i from 0 to n − 1:
-        while stackCandidateIndex is not empty and nums[top(stackCandidateIndex)] >= nums[i]:
-            pop(stackCandidateIndex)               // these can never be a "previous smaller" for anything later either
-
-        if stackCandidateIndex is not empty:
-            result[i] ← nums[top(stackCandidateIndex)]
-
-        push(stackCandidateIndex, i)
-
-    return result`,
+          text: 'function previousSmallerElement(nums):\n    n ← length(nums)\n    result ← array of size n, filled with −1\n    stackCandidateIndex ← empty stack             // increasing stack of indices\n\n    for i from 0 to n − 1:\n        while stackCandidateIndex is not empty and nums[top(stackCandidateIndex)] >= nums[i]:\n            pop(stackCandidateIndex)               // these can never be a "previous smaller" for anything later either\n\n        if stackCandidateIndex is not empty:\n            result[i] ← nums[top(stackCandidateIndex)]\n\n        push(stackCandidateIndex, i)\n\n    return result',
         },
-        { tag: "h2", text: "Step-by-step reasoning" },
+        {
+          tag: "h2",
+          text: "Step-by-step reasoning",
+        },
         {
           tag: "ol",
           items: [
@@ -2242,447 +1041,61 @@ fn main() {
             "Record that answer (or leave -1 if the stack is empty, meaning no smaller element exists to the left), then push i onto the stack as a new candidate for future indices.",
           ],
         },
-        { tag: "h2", text: "Why it's correct" },
+        {
+          tag: "h2",
+          text: "Why it's correct",
+        },
         {
           tag: "p",
           text: "The crucial correctness argument is WHY popped elements can be safely discarded forever, not just for the current index: if nums[top(stackCandidateIndex)] ≥ nums[i], then for any future index k > i, nums[i] is BOTH closer to k than the popped element AND at least as small — so the popped element could never be the correct (nearest) answer for k either, since nums[i] would always be preferred. This means discarding it permanently loses no correctness. After this cleanup, the stack's new top (if it exists) is, by the maintained increasing-stack invariant, guaranteed to be both smaller than nums[i] and the closest such index to i's left among all currently-valid candidates — exactly the definition of the previous smaller element.",
         },
       ],
-
       codes: {
-        "c++": `#include <iostream>
-#include <vector>
-using namespace std;
-
-// For each index i, finds the nearest index to its left whose value is
-// strictly smaller than nums[i], using a monotonic (increasing) stack.
-vector<int> previousSmallerElement(const vector<int>& nums) {
-    int n = (int)nums.size();
-    vector<int> result(n, -1);
-    vector<int> stackCandidateIndex; // strictly increasing stack of indices
-
-    for (int i = 0; i < n; i++) {
-        // Discard candidates that can never be a valid answer for i or
-        // anything after it, since nums[i] is closer and at least as small.
-        while (!stackCandidateIndex.empty() && nums[stackCandidateIndex.back()] >= nums[i]) {
-            stackCandidateIndex.pop_back();
-        }
-
-        if (!stackCandidateIndex.empty()) {
-            result[i] = nums[stackCandidateIndex.back()];
-        }
-
-        stackCandidateIndex.push_back(i);
-    }
-
-    return result;
-}
-
-int main() {
-    vector<int> nums = {5, 3, 7, 2, 6, 1, 4};
-
-    vector<int> result = previousSmallerElement(nums);
-
-    cout << "Nums:                    ";
-    for (int value : nums) cout << value << " ";
-    cout << endl;
-
-    cout << "Previous Smaller Element: ";
-    for (int value : result) cout << value << " ";
-    cout << endl;
-
-    return 0;
-}
-`,
-        python: `def previous_smaller_element(nums):
-    """For each index, find the nearest index to its left whose value is
-    strictly smaller than nums[i], using a monotonic (increasing) stack.
-    """
-    n = len(nums)
-    result = [-1] * n
-    candidate_index_stack = []  # strictly increasing stack of indices
-
-    for i in range(n):
-        # Discard candidates that can never be a valid answer for i or
-        # anything after it, since nums[i] is closer and at least as small.
-        while candidate_index_stack and nums[candidate_index_stack[-1]] >= nums[i]:
-            candidate_index_stack.pop()
-
-        if candidate_index_stack:
-            result[i] = nums[candidate_index_stack[-1]]
-
-        candidate_index_stack.append(i)
-
-    return result
-
-
-if __name__ == "__main__":
-    nums = [5, 3, 7, 2, 6, 1, 4]
-
-    result = previous_smaller_element(nums)
-
-    print("Nums:                    ", nums)
-    print("Previous Smaller Element:", result)
-`,
-        java: `import java.util.ArrayDeque;
-import java.util.Arrays;
-import java.util.Deque;
-
-public class Main {
-
-    // For each index, finds the nearest index to its left whose value is
-    // strictly smaller than nums[i], using a monotonic (increasing) stack.
-    static int[] previousSmallerElement(int[] nums) {
-        int n = nums.length;
-        int[] result = new int[n];
-        Arrays.fill(result, -1);
-
-        Deque<Integer> stackCandidateIndex = new ArrayDeque<>(); // strictly increasing stack of indices
-
-        for (int i = 0; i < n; i++) {
-            // Discard candidates that can never be a valid answer for i or
-            // anything after it, since nums[i] is closer and at least as small.
-            while (!stackCandidateIndex.isEmpty() && nums[stackCandidateIndex.peek()] >= nums[i]) {
-                stackCandidateIndex.pop();
-            }
-
-            if (!stackCandidateIndex.isEmpty()) {
-                result[i] = nums[stackCandidateIndex.peek()];
-            }
-
-            stackCandidateIndex.push(i);
-        }
-
-        return result;
-    }
-
-    public static void main(String[] args) {
-        int[] nums = { 5, 3, 7, 2, 6, 1, 4 };
-
-        int[] result = previousSmallerElement(nums);
-
-        System.out.println("Nums:                     " + Arrays.toString(nums));
-        System.out.println("Previous Smaller Element: " + Arrays.toString(result));
-    }
-}
-`,
-        js: `// For each index, finds the nearest index to its left whose value is
-// strictly smaller than nums[i], using a monotonic (increasing) stack.
-function previousSmallerElement(nums) {
-    const n = nums.length;
-    const result = new Array(n).fill(-1);
-    const stackCandidateIndex = []; // strictly increasing stack of indices
-
-    for (let i = 0; i < n; i++) {
-        // Discard candidates that can never be a valid answer for i or
-        // anything after it, since nums[i] is closer and at least as small.
-        while (
-            stackCandidateIndex.length > 0 &&
-            nums[stackCandidateIndex[stackCandidateIndex.length - 1]] >= nums[i]
-        ) {
-            stackCandidateIndex.pop();
-        }
-
-        if (stackCandidateIndex.length > 0) {
-            result[i] = nums[stackCandidateIndex[stackCandidateIndex.length - 1]];
-        }
-
-        stackCandidateIndex.push(i);
-    }
-
-    return result;
-}
-
-const nums = [5, 3, 7, 2, 6, 1, 4];
-
-const result = previousSmallerElement(nums);
-
-console.log("Nums:                    ", nums);
-console.log("Previous Smaller Element:", result);
-`,
-        c: `#include <stdio.h>
-
-#define MAX_LENGTH 1024
-
-// For each index, writes into result the nearest index to its left whose
-// value is strictly smaller than nums[i], using a monotonic (increasing)
-// stack.
-void previousSmallerElement(int* nums, int n, int* result) {
-    int stackCandidateIndex[MAX_LENGTH]; // strictly increasing stack of indices
-    int stackTop = -1; // index of the top element; -1 means empty
-
-    for (int i = 0; i < n; i++) result[i] = -1;
-
-    for (int i = 0; i < n; i++) {
-        // Discard candidates that can never be a valid answer for i or
-        // anything after it, since nums[i] is closer and at least as small.
-        while (stackTop != -1 && nums[stackCandidateIndex[stackTop]] >= nums[i]) {
-            stackTop--; // pop
-        }
-
-        if (stackTop != -1) {
-            result[i] = nums[stackCandidateIndex[stackTop]];
-        }
-
-        stackTop++;
-        stackCandidateIndex[stackTop] = i;
-    }
-}
-
-int main() {
-    int nums[] = {5, 3, 7, 2, 6, 1, 4};
-    int n = 7;
-    int result[7];
-
-    previousSmallerElement(nums, n, result);
-
-    printf("Nums:                     ");
-    for (int i = 0; i < n; i++) printf("%d ", nums[i]);
-    printf("\\n");
-
-    printf("Previous Smaller Element: ");
-    for (int i = 0; i < n; i++) printf("%d ", result[i]);
-    printf("\\n");
-
-    return 0;
-}
-`,
-        "c#": `using System;
-using System.Collections.Generic;
-
-class Program {
-    // For each index, finds the nearest index to its left whose value is
-    // strictly smaller than nums[i], using a monotonic (increasing) stack.
-    static int[] PreviousSmallerElement(int[] nums) {
-        int n = nums.Length;
-        int[] result = new int[n];
-        Array.Fill(result, -1);
-
-        var stackCandidateIndex = new Stack<int>(); // strictly increasing stack of indices
-
-        for (int i = 0; i < n; i++) {
-            // Discard candidates that can never be a valid answer for i or
-            // anything after it, since nums[i] is closer and at least as small.
-            while (stackCandidateIndex.Count > 0 && nums[stackCandidateIndex.Peek()] >= nums[i]) {
-                stackCandidateIndex.Pop();
-            }
-
-            if (stackCandidateIndex.Count > 0) {
-                result[i] = nums[stackCandidateIndex.Peek()];
-            }
-
-            stackCandidateIndex.Push(i);
-        }
-
-        return result;
-    }
-
-    static void Main() {
-        int[] nums = { 5, 3, 7, 2, 6, 1, 4 };
-
-        int[] result = PreviousSmallerElement(nums);
-
-        Console.WriteLine("Nums:                     " + string.Join(" ", nums));
-        Console.WriteLine("Previous Smaller Element: " + string.Join(" ", result));
-    }
-}
-`,
-        swift: `import Foundation
-
-// For each index, finds the nearest index to its left whose value is
-// strictly smaller than nums[i], using a monotonic (increasing) stack.
-func previousSmallerElement(_ nums: [Int]) -> [Int] {
-    let n = nums.count
-    var result = Array(repeating: -1, count: n)
-    var stackCandidateIndex: [Int] = [] // strictly increasing stack of indices
-
-    for i in 0..<n {
-        // Discard candidates that can never be a valid answer for i or
-        // anything after it, since nums[i] is closer and at least as small.
-        while let topIndex = stackCandidateIndex.last, nums[topIndex] >= nums[i] {
-            stackCandidateIndex.removeLast()
-        }
-
-        if let topIndex = stackCandidateIndex.last {
-            result[i] = nums[topIndex]
-        }
-
-        stackCandidateIndex.append(i)
-    }
-
-    return result
-}
-
-let nums = [5, 3, 7, 2, 6, 1, 4]
-
-let result = previousSmallerElement(nums)
-
-print("Nums:                    ", nums)
-print("Previous Smaller Element:", result)
-`,
-        kotlin: `fun previousSmallerElement(nums: IntArray): IntArray {
-    val n = nums.size
-    val result = IntArray(n) { -1 }
-    val stackCandidateIndex = ArrayDeque<Int>() // strictly increasing stack of indices
-
-    for (i in 0 until n) {
-        // Discard candidates that can never be a valid answer for i or
-        // anything after it, since nums[i] is closer and at least as small.
-        while (stackCandidateIndex.isNotEmpty() && nums[stackCandidateIndex.last()] >= nums[i]) {
-            stackCandidateIndex.removeLast()
-        }
-
-        if (stackCandidateIndex.isNotEmpty()) {
-            result[i] = nums[stackCandidateIndex.last()]
-        }
-
-        stackCandidateIndex.addLast(i)
-    }
-
-    return result
-}
-
-fun main() {
-    val nums = intArrayOf(5, 3, 7, 2, 6, 1, 4)
-
-    val result = previousSmallerElement(nums)
-
-    println("Nums:                     \${nums.joinToString(" ")}")
-    println("Previous Smaller Element: \${result.joinToString(" ")}")
-}
-`,
-        scala: `object Main extends App {
-    // For each index, finds the nearest index to its left whose value is
-    // strictly smaller than nums(i), using a monotonic (increasing) stack.
-    def previousSmallerElement(nums: Array[Int]): Array[Int] = {
-        val n = nums.length
-        val result = Array.fill(n)(-1)
-        val stackCandidateIndex = scala.collection.mutable.Stack[Int]() // strictly increasing stack of indices
-
-        for (i <- 0 until n) {
-            // Discard candidates that can never be a valid answer for i or
-            // anything after it, since nums(i) is closer and at least as small.
-            while (stackCandidateIndex.nonEmpty && nums(stackCandidateIndex.top) >= nums(i)) {
-                stackCandidateIndex.pop()
-            }
-
-            if (stackCandidateIndex.nonEmpty) {
-                result(i) = nums(stackCandidateIndex.top)
-            }
-
-            stackCandidateIndex.push(i)
-        }
-
-        result
-    }
-
-    val nums = Array(5, 3, 7, 2, 6, 1, 4)
-
-    val result = previousSmallerElement(nums)
-
-    println(s"Nums:                     \${nums.mkString(" ")}")
-    println(s"Previous Smaller Element: \${result.mkString(" ")}")
-}
-`,
-        go: `package main
-
-import "fmt"
-
-// previousSmallerElement finds, for each index, the nearest index to its
-// left whose value is strictly smaller than nums[i], using a monotonic
-// (increasing) stack.
-func previousSmallerElement(nums []int) []int {
-    n := len(nums)
-    result := make([]int, n)
-    for i := range result {
-        result[i] = -1
-    }
-
-    stackCandidateIndex := []int{} // strictly increasing stack of indices
-
-    for i := 0; i < n; i++ {
-        // Discard candidates that can never be a valid answer for i or
-        // anything after it, since nums[i] is closer and at least as small.
-        for len(stackCandidateIndex) > 0 && nums[stackCandidateIndex[len(stackCandidateIndex)-1]] >= nums[i] {
-            stackCandidateIndex = stackCandidateIndex[:len(stackCandidateIndex)-1]
-        }
-
-        if len(stackCandidateIndex) > 0 {
-            result[i] = nums[stackCandidateIndex[len(stackCandidateIndex)-1]]
-        }
-
-        stackCandidateIndex = append(stackCandidateIndex, i)
-    }
-
-    return result
-}
-
-func main() {
-    nums := []int{5, 3, 7, 2, 6, 1, 4}
-
-    result := previousSmallerElement(nums)
-
-    fmt.Println("Nums:                    ", nums)
-    fmt.Println("Previous Smaller Element:", result)
-}
-`,
-        rust: `// For each index, finds the nearest index to its left whose value is
-// strictly smaller than nums[i], using a monotonic (increasing) stack.
-fn previous_smaller_element(nums: &[i32]) -> Vec<i32> {
-    let n = nums.len();
-    let mut result = vec![-1; n];
-    let mut candidate_index_stack: Vec<usize> = Vec::new(); // strictly increasing stack of indices
-
-    for i in 0..n {
-        // Discard candidates that can never be a valid answer for i or
-        // anything after it, since nums[i] is closer and at least as small.
-        while let Some(&top_index) = candidate_index_stack.last() {
-            if nums[top_index] >= nums[i] {
-                candidate_index_stack.pop();
-            } else {
-                break;
-            }
-        }
-
-        if let Some(&top_index) = candidate_index_stack.last() {
-            result[i] = nums[top_index];
-        }
-
-        candidate_index_stack.push(i);
-    }
-
-    result
-}
-
-fn main() {
-    let nums = vec![5, 3, 7, 2, 6, 1, 4];
-
-    let result = previous_smaller_element(&nums);
-
-    println!("Nums:                     {:?}", nums);
-    println!("Previous Smaller Element: {:?}", result);
-}
-`,
+        "c++":
+          '#include <iostream>\n#include <vector>\nusing namespace std;\n\n// For each index i, finds the nearest index to its left whose value is\n// strictly smaller than nums[i], using a monotonic (increasing) stack.\nvector<int> previousSmallerElement(const vector<int>& nums) {\n    int n = (int)nums.size();\n    vector<int> result(n, -1);\n    vector<int> stackCandidateIndex; // strictly increasing stack of indices\n\n    for (int i = 0; i < n; i++) {\n        // Discard candidates that can never be a valid answer for i or\n        // anything after it, since nums[i] is closer and at least as small.\n        while (!stackCandidateIndex.empty() && nums[stackCandidateIndex.back()] >= nums[i]) {\n            stackCandidateIndex.pop_back();\n        }\n\n        if (!stackCandidateIndex.empty()) {\n            result[i] = nums[stackCandidateIndex.back()];\n        }\n\n        stackCandidateIndex.push_back(i);\n    }\n\n    return result;\n}\n\nint main() {\n    vector<int> nums = {5, 3, 7, 2, 6, 1, 4};\n\n    vector<int> result = previousSmallerElement(nums);\n\n    cout << "Nums:                    ";\n    for (int value : nums) cout << value << " ";\n    cout << endl;\n\n    cout << "Previous Smaller Element: ";\n    for (int value : result) cout << value << " ";\n    cout << endl;\n\n    return 0;\n}\n',
+        python:
+          'def previous_smaller_element(nums):\n    """For each index, find the nearest index to its left whose value is\n    strictly smaller than nums[i], using a monotonic (increasing) stack.\n    """\n    n = len(nums)\n    result = [-1] * n\n    candidate_index_stack = []  # strictly increasing stack of indices\n\n    for i in range(n):\n        # Discard candidates that can never be a valid answer for i or\n        # anything after it, since nums[i] is closer and at least as small.\n        while candidate_index_stack and nums[candidate_index_stack[-1]] >= nums[i]:\n            candidate_index_stack.pop()\n\n        if candidate_index_stack:\n            result[i] = nums[candidate_index_stack[-1]]\n\n        candidate_index_stack.append(i)\n\n    return result\n\n\nif __name__ == "__main__":\n    nums = [5, 3, 7, 2, 6, 1, 4]\n\n    result = previous_smaller_element(nums)\n\n    print("Nums:                    ", nums)\n    print("Previous Smaller Element:", result)\n',
+        java: 'import java.util.ArrayDeque;\nimport java.util.Arrays;\nimport java.util.Deque;\n\npublic class Main {\n\n    // For each index, finds the nearest index to its left whose value is\n    // strictly smaller than nums[i], using a monotonic (increasing) stack.\n    static int[] previousSmallerElement(int[] nums) {\n        int n = nums.length;\n        int[] result = new int[n];\n        Arrays.fill(result, -1);\n\n        Deque<Integer> stackCandidateIndex = new ArrayDeque<>(); // strictly increasing stack of indices\n\n        for (int i = 0; i < n; i++) {\n            // Discard candidates that can never be a valid answer for i or\n            // anything after it, since nums[i] is closer and at least as small.\n            while (!stackCandidateIndex.isEmpty() && nums[stackCandidateIndex.peek()] >= nums[i]) {\n                stackCandidateIndex.pop();\n            }\n\n            if (!stackCandidateIndex.isEmpty()) {\n                result[i] = nums[stackCandidateIndex.peek()];\n            }\n\n            stackCandidateIndex.push(i);\n        }\n\n        return result;\n    }\n\n    public static void main(String[] args) {\n        int[] nums = { 5, 3, 7, 2, 6, 1, 4 };\n\n        int[] result = previousSmallerElement(nums);\n\n        System.out.println("Nums:                     " + Arrays.toString(nums));\n        System.out.println("Previous Smaller Element: " + Arrays.toString(result));\n    }\n}\n',
+        js: '// For each index, finds the nearest index to its left whose value is\n// strictly smaller than nums[i], using a monotonic (increasing) stack.\nfunction previousSmallerElement(nums) {\n    const n = nums.length;\n    const result = new Array(n).fill(-1);\n    const stackCandidateIndex = []; // strictly increasing stack of indices\n\n    for (let i = 0; i < n; i++) {\n        // Discard candidates that can never be a valid answer for i or\n        // anything after it, since nums[i] is closer and at least as small.\n        while (\n            stackCandidateIndex.length > 0 &&\n            nums[stackCandidateIndex[stackCandidateIndex.length - 1]] >= nums[i]\n        ) {\n            stackCandidateIndex.pop();\n        }\n\n        if (stackCandidateIndex.length > 0) {\n            result[i] = nums[stackCandidateIndex[stackCandidateIndex.length - 1]];\n        }\n\n        stackCandidateIndex.push(i);\n    }\n\n    return result;\n}\n\nconst nums = [5, 3, 7, 2, 6, 1, 4];\n\nconst result = previousSmallerElement(nums);\n\nconsole.log("Nums:                    ", nums);\nconsole.log("Previous Smaller Element:", result);\n',
+        c: '#include <stdio.h>\n\n#define MAX_LENGTH 1024\n\n// For each index, writes into result the nearest index to its left whose\n// value is strictly smaller than nums[i], using a monotonic (increasing)\n// stack.\nvoid previousSmallerElement(int* nums, int n, int* result) {\n    int stackCandidateIndex[MAX_LENGTH]; // strictly increasing stack of indices\n    int stackTop = -1; // index of the top element; -1 means empty\n\n    for (int i = 0; i < n; i++) result[i] = -1;\n\n    for (int i = 0; i < n; i++) {\n        // Discard candidates that can never be a valid answer for i or\n        // anything after it, since nums[i] is closer and at least as small.\n        while (stackTop != -1 && nums[stackCandidateIndex[stackTop]] >= nums[i]) {\n            stackTop--; // pop\n        }\n\n        if (stackTop != -1) {\n            result[i] = nums[stackCandidateIndex[stackTop]];\n        }\n\n        stackTop++;\n        stackCandidateIndex[stackTop] = i;\n    }\n}\n\nint main() {\n    int nums[] = {5, 3, 7, 2, 6, 1, 4};\n    int n = 7;\n    int result[7];\n\n    previousSmallerElement(nums, n, result);\n\n    printf("Nums:                     ");\n    for (int i = 0; i < n; i++) printf("%d ", nums[i]);\n    printf("\\n");\n\n    printf("Previous Smaller Element: ");\n    for (int i = 0; i < n; i++) printf("%d ", result[i]);\n    printf("\\n");\n\n    return 0;\n}\n',
+        "c#": 'using System;\nusing System.Collections.Generic;\n\nclass Program {\n    // For each index, finds the nearest index to its left whose value is\n    // strictly smaller than nums[i], using a monotonic (increasing) stack.\n    static int[] PreviousSmallerElement(int[] nums) {\n        int n = nums.Length;\n        int[] result = new int[n];\n        Array.Fill(result, -1);\n\n        var stackCandidateIndex = new Stack<int>(); // strictly increasing stack of indices\n\n        for (int i = 0; i < n; i++) {\n            // Discard candidates that can never be a valid answer for i or\n            // anything after it, since nums[i] is closer and at least as small.\n            while (stackCandidateIndex.Count > 0 && nums[stackCandidateIndex.Peek()] >= nums[i]) {\n                stackCandidateIndex.Pop();\n            }\n\n            if (stackCandidateIndex.Count > 0) {\n                result[i] = nums[stackCandidateIndex.Peek()];\n            }\n\n            stackCandidateIndex.Push(i);\n        }\n\n        return result;\n    }\n\n    static void Main() {\n        int[] nums = { 5, 3, 7, 2, 6, 1, 4 };\n\n        int[] result = PreviousSmallerElement(nums);\n\n        Console.WriteLine("Nums:                     " + string.Join(" ", nums));\n        Console.WriteLine("Previous Smaller Element: " + string.Join(" ", result));\n    }\n}\n',
+        swift:
+          'import Foundation\n\n// For each index, finds the nearest index to its left whose value is\n// strictly smaller than nums[i], using a monotonic (increasing) stack.\nfunc previousSmallerElement(_ nums: [Int]) -> [Int] {\n    let n = nums.count\n    var result = Array(repeating: -1, count: n)\n    var stackCandidateIndex: [Int] = [] // strictly increasing stack of indices\n\n    for i in 0..<n {\n        // Discard candidates that can never be a valid answer for i or\n        // anything after it, since nums[i] is closer and at least as small.\n        while let topIndex = stackCandidateIndex.last, nums[topIndex] >= nums[i] {\n            stackCandidateIndex.removeLast()\n        }\n\n        if let topIndex = stackCandidateIndex.last {\n            result[i] = nums[topIndex]\n        }\n\n        stackCandidateIndex.append(i)\n    }\n\n    return result\n}\n\nlet nums = [5, 3, 7, 2, 6, 1, 4]\n\nlet result = previousSmallerElement(nums)\n\nprint("Nums:                    ", nums)\nprint("Previous Smaller Element:", result)\n',
+        kotlin:
+          'fun previousSmallerElement(nums: IntArray): IntArray {\n    val n = nums.size\n    val result = IntArray(n) { -1 }\n    val stackCandidateIndex = ArrayDeque<Int>() // strictly increasing stack of indices\n\n    for (i in 0 until n) {\n        // Discard candidates that can never be a valid answer for i or\n        // anything after it, since nums[i] is closer and at least as small.\n        while (stackCandidateIndex.isNotEmpty() && nums[stackCandidateIndex.last()] >= nums[i]) {\n            stackCandidateIndex.removeLast()\n        }\n\n        if (stackCandidateIndex.isNotEmpty()) {\n            result[i] = nums[stackCandidateIndex.last()]\n        }\n\n        stackCandidateIndex.addLast(i)\n    }\n\n    return result\n}\n\nfun main() {\n    val nums = intArrayOf(5, 3, 7, 2, 6, 1, 4)\n\n    val result = previousSmallerElement(nums)\n\n    println("Nums:                     ${nums.joinToString(" ")}")\n    println("Previous Smaller Element: ${result.joinToString(" ")}")\n}\n',
+        scala:
+          'object Main extends App {\n    // For each index, finds the nearest index to its left whose value is\n    // strictly smaller than nums(i), using a monotonic (increasing) stack.\n    def previousSmallerElement(nums: Array[Int]): Array[Int] = {\n        val n = nums.length\n        val result = Array.fill(n)(-1)\n        val stackCandidateIndex = scala.collection.mutable.Stack[Int]() // strictly increasing stack of indices\n\n        for (i <- 0 until n) {\n            // Discard candidates that can never be a valid answer for i or\n            // anything after it, since nums(i) is closer and at least as small.\n            while (stackCandidateIndex.nonEmpty && nums(stackCandidateIndex.top) >= nums(i)) {\n                stackCandidateIndex.pop()\n            }\n\n            if (stackCandidateIndex.nonEmpty) {\n                result(i) = nums(stackCandidateIndex.top)\n            }\n\n            stackCandidateIndex.push(i)\n        }\n\n        result\n    }\n\n    val nums = Array(5, 3, 7, 2, 6, 1, 4)\n\n    val result = previousSmallerElement(nums)\n\n    println(s"Nums:                     ${nums.mkString(" ")}")\n    println(s"Previous Smaller Element: ${result.mkString(" ")}")\n}\n',
+        go: 'package main\n\nimport "fmt"\n\n// previousSmallerElement finds, for each index, the nearest index to its\n// left whose value is strictly smaller than nums[i], using a monotonic\n// (increasing) stack.\nfunc previousSmallerElement(nums []int) []int {\n    n := len(nums)\n    result := make([]int, n)\n    for i := range result {\n        result[i] = -1\n    }\n\n    stackCandidateIndex := []int{} // strictly increasing stack of indices\n\n    for i := 0; i < n; i++ {\n        // Discard candidates that can never be a valid answer for i or\n        // anything after it, since nums[i] is closer and at least as small.\n        for len(stackCandidateIndex) > 0 && nums[stackCandidateIndex[len(stackCandidateIndex)-1]] >= nums[i] {\n            stackCandidateIndex = stackCandidateIndex[:len(stackCandidateIndex)-1]\n        }\n\n        if len(stackCandidateIndex) > 0 {\n            result[i] = nums[stackCandidateIndex[len(stackCandidateIndex)-1]]\n        }\n\n        stackCandidateIndex = append(stackCandidateIndex, i)\n    }\n\n    return result\n}\n\nfunc main() {\n    nums := []int{5, 3, 7, 2, 6, 1, 4}\n\n    result := previousSmallerElement(nums)\n\n    fmt.Println("Nums:                    ", nums)\n    fmt.Println("Previous Smaller Element:", result)\n}\n',
+        rust: '// For each index, finds the nearest index to its left whose value is\n// strictly smaller than nums[i], using a monotonic (increasing) stack.\nfn previous_smaller_element(nums: &[i32]) -> Vec<i32> {\n    let n = nums.len();\n    let mut result = vec![-1; n];\n    let mut candidate_index_stack: Vec<usize> = Vec::new(); // strictly increasing stack of indices\n\n    for i in 0..n {\n        // Discard candidates that can never be a valid answer for i or\n        // anything after it, since nums[i] is closer and at least as small.\n        while let Some(&top_index) = candidate_index_stack.last() {\n            if nums[top_index] >= nums[i] {\n                candidate_index_stack.pop();\n            } else {\n                break;\n            }\n        }\n\n        if let Some(&top_index) = candidate_index_stack.last() {\n            result[i] = nums[top_index];\n        }\n\n        candidate_index_stack.push(i);\n    }\n\n    result\n}\n\nfn main() {\n    let nums = vec![5, 3, 7, 2, 6, 1, 4];\n\n    let result = previous_smaller_element(&nums);\n\n    println!("Nums:                     {:?}", nums);\n    println!("Previous Smaller Element: {:?}", result);\n}\n',
       },
     },
-
-    /* ════════════════════════════════════════════════════════════════════
-       5. LARGEST RECTANGLE IN HISTOGRAM
-    ════════════════════════════════════════════════════════════════════ */
     {
       name: "Largest Rectangle in Histogram",
       href: "/algorithms/stacks/histogram",
       type: "Hard",
-
       related: [
-        { name: "Valid Parentheses", href: "/algorithms/stacks/valid-parentheses" },
-        { name: "Min Stack", href: "/algorithms/stacks/min-stack" },
-        { name: "Next Greater Element", href: "/algorithms/stacks/next-greater" },
-        { name: "Monotonic Stack", href: "/algorithms/stacks/monotonic" },
+        {
+          name: "Monotonic Stack",
+          href: "/algorithms/stacks/monotonic",
+        },
+        {
+          name: "Next Greater Element",
+          href: "/algorithms/stacks/next-greater",
+        },
+        {
+          name: "Sliding Window Maximum",
+          href: "/algorithms/queues/sliding-window-max",
+        },
+        {
+          name: "Two Pointers",
+          href: "/algorithms/arrays/two-pointers",
+        },
       ],
-
       about: [
-        { tag: "h1", text: "Largest Rectangle in Histogram" },
+        {
+          tag: "h1",
+          text: "Largest Rectangle in Histogram",
+        },
         {
           tag: "p",
           text: "Given an array representing the heights of adjacent bars in a histogram (each bar has width 1), this problem asks for the area of the largest rectangle that can be formed using one or more contiguous bars. The rectangle's height is constrained by the SHORTEST bar within its chosen contiguous range, since a rectangle can't extend above any bar shorter than itself within its span.",
@@ -2691,7 +1104,10 @@ fn main() {
           tag: "p",
           text: "The brute-force approach checks every possible contiguous range and finds its limiting (minimum) height, costing O(n²) or worse. The monotonic stack solution achieves O(n) by recognising that for every bar, the maximum rectangle USING THAT BAR AS THE LIMITING HEIGHT is fully determined by how far it can extend left and right before hitting a SHORTER bar — exactly a 'previous smaller element' and 'next smaller element' query for every position.",
         },
-        { tag: "h2", text: "When to reach for it" },
+        {
+          tag: "h2",
+          text: "When to reach for it",
+        },
         {
           tag: "ul",
           items: [
@@ -2707,11 +1123,13 @@ fn main() {
           text: "A common trick to avoid special-casing leftover bars still on the stack at the end: append a sentinel bar of height 0 to the end of the input — this guarantees every remaining bar on the stack gets popped and processed during the final iterations, with no separate cleanup loop needed.",
         },
       ],
-
       timeComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Best Case — O(n)",
+          },
           {
             tag: "p",
             text: "Every bar must be pushed onto the stack at least once to be considered as a potential limiting height for some rectangle — there's no shortcut even for the most favourable height arrangement.",
@@ -2725,7 +1143,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case — O(n)",
+          },
           {
             tag: "p",
             text: "Identical amortised argument to the general monotonic stack pattern: every bar is pushed exactly once and popped at most once across the entire algorithm, regardless of how pops are distributed across iterations.",
@@ -2740,7 +1161,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case — O(n)",
+          },
           {
             tag: "p",
             text: "Even the input arrangement causing the most popping in a single iteration (e.g. a strictly increasing sequence of heights followed by a single very short bar, popping everything at once) doesn't break the amortised O(n) bound.",
@@ -2754,11 +1178,13 @@ fn main() {
           },
         ],
       },
-
       spaceComplexityCalculation: {
         notation: "O(n)",
         best: [
-          { tag: "h2", text: "Best Case Space — O(1)" },
+          {
+            tag: "h2",
+            text: "Best Case Space — O(1)",
+          },
           {
             tag: "p",
             text: "If heights are strictly decreasing, every new bar immediately triggers processing of the previous bar (since it's now shorter than what came before), keeping the stack from growing significantly.",
@@ -2771,7 +1197,10 @@ fn main() {
           },
         ],
         average: [
-          { tag: "h2", text: "Average Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "For typical height arrangements, the stack holds a varying number of 'still relevant' bar indices at any point, which can range up to O(n) depending on the specific height pattern.",
@@ -2784,7 +1213,10 @@ fn main() {
           },
         ],
         worst: [
-          { tag: "h2", text: "Worst Case Space — O(n)" },
+          {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
           {
             tag: "p",
             text: "If heights are strictly increasing (a 'staircase' shape), every bar remains on the stack simultaneously until the very end, since no shorter bar ever appears to trigger popping.",
@@ -2798,30 +1230,20 @@ fn main() {
           },
         ],
       },
-
       pseudoCodeandStepexplanation: [
-        { tag: "h1", text: "Pseudocode & Step-by-Step Explanation" },
+        {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
         {
           tag: "code",
           language: "text",
-          text: `function largestRectangleArea(heights):
-    stackBarIndex ← empty stack               // increasing stack of indices
-    maxArea ← 0
-    extendedHeights ← heights + [0]            // sentinel: forces final cleanup
-
-    for i from 0 to length(extendedHeights) − 1:
-        while stackBarIndex is not empty and extendedHeights[top(stackBarIndex)] > extendedHeights[i]:
-            barHeight ← extendedHeights[pop(stackBarIndex)]
-            // width = distance between the new stack top (exclusive)
-            // and current index i (exclusive)
-            barWidth ← i if stackBarIndex is empty else i − top(stackBarIndex) − 1
-            maxArea ← max(maxArea, barHeight * barWidth)
-
-        push(stackBarIndex, i)
-
-    return maxArea`,
+          text: "function largestRectangleArea(heights):\n    stackBarIndex ← empty stack               // increasing stack of indices\n    maxArea ← 0\n    extendedHeights ← heights + [0]            // sentinel: forces final cleanup\n\n    for i from 0 to length(extendedHeights) − 1:\n        while stackBarIndex is not empty and extendedHeights[top(stackBarIndex)] > extendedHeights[i]:\n            barHeight ← extendedHeights[pop(stackBarIndex)]\n            // width = distance between the new stack top (exclusive)\n            // and current index i (exclusive)\n            barWidth ← i if stackBarIndex is empty else i − top(stackBarIndex) − 1\n            maxArea ← max(maxArea, barHeight * barWidth)\n\n        push(stackBarIndex, i)\n\n    return maxArea",
         },
-        { tag: "h2", text: "Step-by-step reasoning" },
+        {
+          tag: "h2",
+          text: "Step-by-step reasoning",
+        },
         {
           tag: "ol",
           items: [
@@ -2832,414 +1254,32 @@ fn main() {
             "After processing all (real) bars, append a sentinel height-0 bar to force every remaining bar on the stack to be popped and processed, since a height-0 bar is guaranteed shorter than anything still waiting.",
           ],
         },
-        { tag: "h2", text: "Why it's correct" },
+        {
+          tag: "h2",
+          text: "Why it's correct",
+        },
         {
           tag: "p",
           text: "For each bar, the largest rectangle using that bar as the limiting (minimum) height extends exactly as far left as the nearest strictly-shorter bar to its left, and exactly as far right as the nearest strictly-shorter bar to its right — any further in either direction would include a shorter bar, which would make THAT bar (not the original) the true limiting height instead. The monotonic stack correctly identifies both boundaries simultaneously: when a bar is popped because a new shorter bar i arrived, i is by construction its nearest-strictly-shorter-bar-to-the-right (the first one encountered while scanning rightward), and the new stack top after popping is, by the maintained increasing-stack invariant, its nearest-strictly-shorter-bar-to-the-left. Since every bar is eventually popped exactly once (guaranteed by the height-0 sentinel) and its true maximal rectangle is computed at exactly that moment, the algorithm is guaranteed to consider the optimal rectangle for every possible limiting bar, and therefore finds the true global maximum.",
         },
       ],
-
       codes: {
-        "c++": `#include <iostream>
-#include <vector>
-using namespace std;
-
-// Returns the area of the largest rectangle that can be formed from
-// contiguous bars in the histogram represented by heights.
-int largestRectangleArea(const vector<int>& heights) {
-    vector<int> stackBarIndex; // strictly increasing stack of indices
-    int maxArea = 0;
-
-    // Iterate one step past the real bars; the implicit height-0 "bar" at
-    // index == heights.size() forces every remaining stack entry to be
-    // popped and processed, with no separate cleanup loop needed.
-    for (int i = 0; i <= (int)heights.size(); i++) {
-        int currentHeight = (i == (int)heights.size()) ? 0 : heights[i];
-
-        while (!stackBarIndex.empty() && heights[stackBarIndex.back()] > currentHeight) {
-            int barHeight = heights[stackBarIndex.back()];
-            stackBarIndex.pop_back();
-
-            int barWidth = stackBarIndex.empty() ? i : i - stackBarIndex.back() - 1;
-            maxArea = max(maxArea, barHeight * barWidth);
-        }
-
-        stackBarIndex.push_back(i);
-    }
-
-    return maxArea;
-}
-
-int main() {
-    vector<int> heights = {2, 1, 5, 6, 2, 3};
-
-    int result = largestRectangleArea(heights);
-    cout << "Largest Rectangle Area: " << result << endl;
-
-    return 0;
-}
-`,
-        python: `def largest_rectangle_area(heights):
-    """Return the area of the largest rectangle that can be formed from
-    contiguous bars in the histogram represented by heights.
-    """
-    bar_index_stack = []  # strictly increasing stack of indices
-    max_area = 0
-
-    # Iterate one step past the real bars; the implicit height-0 "bar" at
-    # index == len(heights) forces every remaining stack entry to be popped
-    # and processed, with no separate cleanup loop needed.
-    for i in range(len(heights) + 1):
-        current_height = 0 if i == len(heights) else heights[i]
-
-        while bar_index_stack and heights[bar_index_stack[-1]] > current_height:
-            bar_height = heights[bar_index_stack.pop()]
-            bar_width = i if not bar_index_stack else i - bar_index_stack[-1] - 1
-            max_area = max(max_area, bar_height * bar_width)
-
-        bar_index_stack.append(i)
-
-    return max_area
-
-
-if __name__ == "__main__":
-    heights = [2, 1, 5, 6, 2, 3]
-
-    result = largest_rectangle_area(heights)
-    print(f"Largest Rectangle Area: {result}")
-`,
-        java: `import java.util.ArrayDeque;
-import java.util.Deque;
-
-public class Main {
-
-    // Returns the area of the largest rectangle that can be formed from
-    // contiguous bars in the histogram represented by heights.
-    static int largestRectangleArea(int[] heights) {
-        Deque<Integer> stackBarIndex = new ArrayDeque<>(); // strictly increasing stack of indices
-        int maxArea = 0;
-
-        // Iterate one step past the real bars; the implicit height-0 "bar"
-        // at index == heights.length forces every remaining stack entry to
-        // be popped and processed, with no separate cleanup loop needed.
-        for (int i = 0; i <= heights.length; i++) {
-            int currentHeight = (i == heights.length) ? 0 : heights[i];
-
-            while (!stackBarIndex.isEmpty() && heights[stackBarIndex.peek()] > currentHeight) {
-                int barHeight = heights[stackBarIndex.pop()];
-                int barWidth = stackBarIndex.isEmpty() ? i : i - stackBarIndex.peek() - 1;
-                maxArea = Math.max(maxArea, barHeight * barWidth);
-            }
-
-            stackBarIndex.push(i);
-        }
-
-        return maxArea;
-    }
-
-    public static void main(String[] args) {
-        int[] heights = { 2, 1, 5, 6, 2, 3 };
-
-        int result = largestRectangleArea(heights);
-        System.out.println("Largest Rectangle Area: " + result);
-    }
-}
-`,
-        js: `// Returns the area of the largest rectangle that can be formed from
-// contiguous bars in the histogram represented by heights.
-function largestRectangleArea(heights) {
-    const stackBarIndex = []; // strictly increasing stack of indices
-    let maxArea = 0;
-
-    // Iterate one step past the real bars; the implicit height-0 "bar" at
-    // index == heights.length forces every remaining stack entry to be
-    // popped and processed, with no separate cleanup loop needed.
-    for (let i = 0; i <= heights.length; i++) {
-        const currentHeight = i === heights.length ? 0 : heights[i];
-
-        while (
-            stackBarIndex.length > 0 &&
-            heights[stackBarIndex[stackBarIndex.length - 1]] > currentHeight
-        ) {
-            const barHeight = heights[stackBarIndex.pop()];
-            const barWidth =
-                stackBarIndex.length === 0 ? i : i - stackBarIndex[stackBarIndex.length - 1] - 1;
-            maxArea = Math.max(maxArea, barHeight * barWidth);
-        }
-
-        stackBarIndex.push(i);
-    }
-
-    return maxArea;
-}
-
-const heights = [2, 1, 5, 6, 2, 3];
-
-const result = largestRectangleArea(heights);
-console.log(\`Largest Rectangle Area: \${result}\`);
-`,
-        c: `#include <stdio.h>
-
-#define MAX_LENGTH 1024
-
-// Returns the area of the largest rectangle that can be formed from
-// contiguous bars in the histogram represented by heights.
-int largestRectangleArea(int* heights, int n) {
-    int stackBarIndex[MAX_LENGTH + 1]; // strictly increasing stack of indices
-    int stackTop = -1; // index of the top element; -1 means empty
-    int maxArea = 0;
-
-    // Iterate one step past the real bars; the implicit height-0 "bar" at
-    // index == n forces every remaining stack entry to be popped and
-    // processed, with no separate cleanup loop needed.
-    for (int i = 0; i <= n; i++) {
-        int currentHeight = (i == n) ? 0 : heights[i];
-
-        while (stackTop != -1 && heights[stackBarIndex[stackTop]] > currentHeight) {
-            int barHeight = heights[stackBarIndex[stackTop]];
-            stackTop--; // pop
-
-            int barWidth = (stackTop == -1) ? i : i - stackBarIndex[stackTop] - 1;
-            int area = barHeight * barWidth;
-            if (area > maxArea) maxArea = area;
-        }
-
-        stackTop++;
-        stackBarIndex[stackTop] = i;
-    }
-
-    return maxArea;
-}
-
-int main() {
-    int heights[] = {2, 1, 5, 6, 2, 3};
-    int n = 6;
-
-    int result = largestRectangleArea(heights, n);
-    printf("Largest Rectangle Area: %d\\n", result);
-
-    return 0;
-}
-`,
-        "c#": `using System;
-using System.Collections.Generic;
-
-class Program {
-    // Returns the area of the largest rectangle that can be formed from
-    // contiguous bars in the histogram represented by heights.
-    static int LargestRectangleArea(int[] heights) {
-        var stackBarIndex = new Stack<int>(); // strictly increasing stack of indices
-        int maxArea = 0;
-
-        // Iterate one step past the real bars; the implicit height-0 "bar"
-        // at index == heights.Length forces every remaining stack entry to
-        // be popped and processed, with no separate cleanup loop needed.
-        for (int i = 0; i <= heights.Length; i++) {
-            int currentHeight = (i == heights.Length) ? 0 : heights[i];
-
-            while (stackBarIndex.Count > 0 && heights[stackBarIndex.Peek()] > currentHeight) {
-                int barHeight = heights[stackBarIndex.Pop()];
-                int barWidth = stackBarIndex.Count == 0 ? i : i - stackBarIndex.Peek() - 1;
-                maxArea = Math.Max(maxArea, barHeight * barWidth);
-            }
-
-            stackBarIndex.Push(i);
-        }
-
-        return maxArea;
-    }
-
-    static void Main() {
-        int[] heights = { 2, 1, 5, 6, 2, 3 };
-
-        int result = LargestRectangleArea(heights);
-        Console.WriteLine($"Largest Rectangle Area: {result}");
-    }
-}
-`,
-        swift: `import Foundation
-
-// Returns the area of the largest rectangle that can be formed from
-// contiguous bars in the histogram represented by heights.
-func largestRectangleArea(_ heights: [Int]) -> Int {
-    var stackBarIndex: [Int] = [] // strictly increasing stack of indices
-    var maxArea = 0
-
-    // Iterate one step past the real bars; the implicit height-0 "bar" at
-    // index == heights.count forces every remaining stack entry to be
-    // popped and processed, with no separate cleanup loop needed.
-    for i in 0...heights.count {
-        let currentHeight = (i == heights.count) ? 0 : heights[i]
-
-        while let topIndex = stackBarIndex.last, heights[topIndex] > currentHeight {
-            let barHeight = heights[topIndex]
-            stackBarIndex.removeLast()
-
-            let barWidth = stackBarIndex.isEmpty ? i : i - stackBarIndex.last! - 1
-            maxArea = max(maxArea, barHeight * barWidth)
-        }
-
-        stackBarIndex.append(i)
-    }
-
-    return maxArea
-}
-
-let heights = [2, 1, 5, 6, 2, 3]
-
-let result = largestRectangleArea(heights)
-print("Largest Rectangle Area: \\(result)")
-`,
-        kotlin: `fun largestRectangleArea(heights: IntArray): Int {
-    val stackBarIndex = ArrayDeque<Int>() // strictly increasing stack of indices
-    var maxArea = 0
-
-    // Iterate one step past the real bars; the implicit height-0 "bar" at
-    // index == heights.size forces every remaining stack entry to be
-    // popped and processed, with no separate cleanup loop needed.
-    for (i in 0..heights.size) {
-        val currentHeight = if (i == heights.size) 0 else heights[i]
-
-        while (stackBarIndex.isNotEmpty() && heights[stackBarIndex.last()] > currentHeight) {
-            val barHeight = heights[stackBarIndex.removeLast()]
-            val barWidth = if (stackBarIndex.isEmpty()) i else i - stackBarIndex.last() - 1
-            maxArea = maxOf(maxArea, barHeight * barWidth)
-        }
-
-        stackBarIndex.addLast(i)
-    }
-
-    return maxArea
-}
-
-fun main() {
-    val heights = intArrayOf(2, 1, 5, 6, 2, 3)
-
-    val result = largestRectangleArea(heights)
-    println("Largest Rectangle Area: $result")
-}
-`,
-        scala: `object Main extends App {
-    // Returns the area of the largest rectangle that can be formed from
-    // contiguous bars in the histogram represented by heights.
-    def largestRectangleArea(heights: Array[Int]): Int = {
-        val stackBarIndex = scala.collection.mutable.Stack[Int]() // strictly increasing stack of indices
-        var maxArea = 0
-
-        // Iterate one step past the real bars; the implicit height-0 "bar"
-        // at index == heights.length forces every remaining stack entry to
-        // be popped and processed, with no separate cleanup loop needed.
-        for (i <- 0 to heights.length) {
-            val currentHeight = if (i == heights.length) 0 else heights(i)
-
-            while (stackBarIndex.nonEmpty && heights(stackBarIndex.top) > currentHeight) {
-                val barHeight = heights(stackBarIndex.pop())
-                val barWidth = if (stackBarIndex.isEmpty) i else i - stackBarIndex.top - 1
-                maxArea = math.max(maxArea, barHeight * barWidth)
-            }
-
-            stackBarIndex.push(i)
-        }
-
-        maxArea
-    }
-
-    val heights = Array(2, 1, 5, 6, 2, 3)
-
-    val result = largestRectangleArea(heights)
-    println(s"Largest Rectangle Area: $result")
-}
-`,
-        go: `package main
-
-import "fmt"
-
-// largestRectangleArea returns the area of the largest rectangle that can
-// be formed from contiguous bars in the histogram represented by heights.
-func largestRectangleArea(heights []int) int {
-    stackBarIndex := []int{} // strictly increasing stack of indices
-    maxArea := 0
-    n := len(heights)
-
-    // Iterate one step past the real bars; the implicit height-0 "bar" at
-    // index == n forces every remaining stack entry to be popped and
-    // processed, with no separate cleanup loop needed.
-    for i := 0; i <= n; i++ {
-        currentHeight := 0
-        if i < n {
-            currentHeight = heights[i]
-        }
-
-        for len(stackBarIndex) > 0 && heights[stackBarIndex[len(stackBarIndex)-1]] > currentHeight {
-            barHeight := heights[stackBarIndex[len(stackBarIndex)-1]]
-            stackBarIndex = stackBarIndex[:len(stackBarIndex)-1]
-
-            barWidth := i
-            if len(stackBarIndex) > 0 {
-                barWidth = i - stackBarIndex[len(stackBarIndex)-1] - 1
-            }
-
-            area := barHeight * barWidth
-            if area > maxArea {
-                maxArea = area
-            }
-        }
-
-        stackBarIndex = append(stackBarIndex, i)
-    }
-
-    return maxArea
-}
-
-func main() {
-    heights := []int{2, 1, 5, 6, 2, 3}
-
-    result := largestRectangleArea(heights)
-    fmt.Printf("Largest Rectangle Area: %d\\n", result)
-}
-`,
-        rust: `// Returns the area of the largest rectangle that can be formed from
-// contiguous bars in the histogram represented by heights.
-fn largest_rectangle_area(heights: &[i32]) -> i32 {
-    let mut bar_index_stack: Vec<usize> = Vec::new(); // strictly increasing stack of indices
-    let mut max_area = 0;
-    let n = heights.len();
-
-    // Iterate one step past the real bars; the implicit height-0 "bar" at
-    // index == n forces every remaining stack entry to be popped and
-    // processed, with no separate cleanup loop needed.
-    for i in 0..=n {
-        let current_height = if i == n { 0 } else { heights[i] };
-
-        while let Some(&top_index) = bar_index_stack.last() {
-            if heights[top_index] > current_height {
-                let bar_height = heights[top_index];
-                bar_index_stack.pop();
-
-                let bar_width = match bar_index_stack.last() {
-                    Some(&newTopIndex) => (i - newTopIndex - 1) as i32,
-                    None => i as i32,
-                };
-
-                max_area = max_area.max(bar_height * bar_width);
-            } else {
-                break;
-            }
-        }
-
-        bar_index_stack.push(i);
-    }
-
-    max_area
-}
-
-fn main() {
-    let heights = vec![2, 1, 5, 6, 2, 3];
-
-    let result = largest_rectangle_area(&heights);
-    println!("Largest Rectangle Area: {}", result);
-}
-`,
+        "c++":
+          '#include <iostream>\n#include <vector>\nusing namespace std;\n\n// Returns the area of the largest rectangle that can be formed from\n// contiguous bars in the histogram represented by heights.\nint largestRectangleArea(const vector<int>& heights) {\n    vector<int> stackBarIndex; // strictly increasing stack of indices\n    int maxArea = 0;\n\n    // Iterate one step past the real bars; the implicit height-0 "bar" at\n    // index == heights.size() forces every remaining stack entry to be\n    // popped and processed, with no separate cleanup loop needed.\n    for (int i = 0; i <= (int)heights.size(); i++) {\n        int currentHeight = (i == (int)heights.size()) ? 0 : heights[i];\n\n        while (!stackBarIndex.empty() && heights[stackBarIndex.back()] > currentHeight) {\n            int barHeight = heights[stackBarIndex.back()];\n            stackBarIndex.pop_back();\n\n            int barWidth = stackBarIndex.empty() ? i : i - stackBarIndex.back() - 1;\n            maxArea = max(maxArea, barHeight * barWidth);\n        }\n\n        stackBarIndex.push_back(i);\n    }\n\n    return maxArea;\n}\n\nint main() {\n    vector<int> heights = {2, 1, 5, 6, 2, 3};\n\n    int result = largestRectangleArea(heights);\n    cout << "Largest Rectangle Area: " << result << endl;\n\n    return 0;\n}\n',
+        python:
+          'def largest_rectangle_area(heights):\n    """Return the area of the largest rectangle that can be formed from\n    contiguous bars in the histogram represented by heights.\n    """\n    bar_index_stack = []  # strictly increasing stack of indices\n    max_area = 0\n\n    # Iterate one step past the real bars; the implicit height-0 "bar" at\n    # index == len(heights) forces every remaining stack entry to be popped\n    # and processed, with no separate cleanup loop needed.\n    for i in range(len(heights) + 1):\n        current_height = 0 if i == len(heights) else heights[i]\n\n        while bar_index_stack and heights[bar_index_stack[-1]] > current_height:\n            bar_height = heights[bar_index_stack.pop()]\n            bar_width = i if not bar_index_stack else i - bar_index_stack[-1] - 1\n            max_area = max(max_area, bar_height * bar_width)\n\n        bar_index_stack.append(i)\n\n    return max_area\n\n\nif __name__ == "__main__":\n    heights = [2, 1, 5, 6, 2, 3]\n\n    result = largest_rectangle_area(heights)\n    print(f"Largest Rectangle Area: {result}")\n',
+        java: 'import java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class Main {\n\n    // Returns the area of the largest rectangle that can be formed from\n    // contiguous bars in the histogram represented by heights.\n    static int largestRectangleArea(int[] heights) {\n        Deque<Integer> stackBarIndex = new ArrayDeque<>(); // strictly increasing stack of indices\n        int maxArea = 0;\n\n        // Iterate one step past the real bars; the implicit height-0 "bar"\n        // at index == heights.length forces every remaining stack entry to\n        // be popped and processed, with no separate cleanup loop needed.\n        for (int i = 0; i <= heights.length; i++) {\n            int currentHeight = (i == heights.length) ? 0 : heights[i];\n\n            while (!stackBarIndex.isEmpty() && heights[stackBarIndex.peek()] > currentHeight) {\n                int barHeight = heights[stackBarIndex.pop()];\n                int barWidth = stackBarIndex.isEmpty() ? i : i - stackBarIndex.peek() - 1;\n                maxArea = Math.max(maxArea, barHeight * barWidth);\n            }\n\n            stackBarIndex.push(i);\n        }\n\n        return maxArea;\n    }\n\n    public static void main(String[] args) {\n        int[] heights = { 2, 1, 5, 6, 2, 3 };\n\n        int result = largestRectangleArea(heights);\n        System.out.println("Largest Rectangle Area: " + result);\n    }\n}\n',
+        js: '// Returns the area of the largest rectangle that can be formed from\n// contiguous bars in the histogram represented by heights.\nfunction largestRectangleArea(heights) {\n    const stackBarIndex = []; // strictly increasing stack of indices\n    let maxArea = 0;\n\n    // Iterate one step past the real bars; the implicit height-0 "bar" at\n    // index == heights.length forces every remaining stack entry to be\n    // popped and processed, with no separate cleanup loop needed.\n    for (let i = 0; i <= heights.length; i++) {\n        const currentHeight = i === heights.length ? 0 : heights[i];\n\n        while (\n            stackBarIndex.length > 0 &&\n            heights[stackBarIndex[stackBarIndex.length - 1]] > currentHeight\n        ) {\n            const barHeight = heights[stackBarIndex.pop()];\n            const barWidth =\n                stackBarIndex.length === 0 ? i : i - stackBarIndex[stackBarIndex.length - 1] - 1;\n            maxArea = Math.max(maxArea, barHeight * barWidth);\n        }\n\n        stackBarIndex.push(i);\n    }\n\n    return maxArea;\n}\n\nconst heights = [2, 1, 5, 6, 2, 3];\n\nconst result = largestRectangleArea(heights);\nconsole.log(`Largest Rectangle Area: ${result}`);\n',
+        c: '#include <stdio.h>\n\n#define MAX_LENGTH 1024\n\n// Returns the area of the largest rectangle that can be formed from\n// contiguous bars in the histogram represented by heights.\nint largestRectangleArea(int* heights, int n) {\n    int stackBarIndex[MAX_LENGTH + 1]; // strictly increasing stack of indices\n    int stackTop = -1; // index of the top element; -1 means empty\n    int maxArea = 0;\n\n    // Iterate one step past the real bars; the implicit height-0 "bar" at\n    // index == n forces every remaining stack entry to be popped and\n    // processed, with no separate cleanup loop needed.\n    for (int i = 0; i <= n; i++) {\n        int currentHeight = (i == n) ? 0 : heights[i];\n\n        while (stackTop != -1 && heights[stackBarIndex[stackTop]] > currentHeight) {\n            int barHeight = heights[stackBarIndex[stackTop]];\n            stackTop--; // pop\n\n            int barWidth = (stackTop == -1) ? i : i - stackBarIndex[stackTop] - 1;\n            int area = barHeight * barWidth;\n            if (area > maxArea) maxArea = area;\n        }\n\n        stackTop++;\n        stackBarIndex[stackTop] = i;\n    }\n\n    return maxArea;\n}\n\nint main() {\n    int heights[] = {2, 1, 5, 6, 2, 3};\n    int n = 6;\n\n    int result = largestRectangleArea(heights, n);\n    printf("Largest Rectangle Area: %d\\n", result);\n\n    return 0;\n}\n',
+        "c#": 'using System;\nusing System.Collections.Generic;\n\nclass Program {\n    // Returns the area of the largest rectangle that can be formed from\n    // contiguous bars in the histogram represented by heights.\n    static int LargestRectangleArea(int[] heights) {\n        var stackBarIndex = new Stack<int>(); // strictly increasing stack of indices\n        int maxArea = 0;\n\n        // Iterate one step past the real bars; the implicit height-0 "bar"\n        // at index == heights.Length forces every remaining stack entry to\n        // be popped and processed, with no separate cleanup loop needed.\n        for (int i = 0; i <= heights.Length; i++) {\n            int currentHeight = (i == heights.Length) ? 0 : heights[i];\n\n            while (stackBarIndex.Count > 0 && heights[stackBarIndex.Peek()] > currentHeight) {\n                int barHeight = heights[stackBarIndex.Pop()];\n                int barWidth = stackBarIndex.Count == 0 ? i : i - stackBarIndex.Peek() - 1;\n                maxArea = Math.Max(maxArea, barHeight * barWidth);\n            }\n\n            stackBarIndex.Push(i);\n        }\n\n        return maxArea;\n    }\n\n    static void Main() {\n        int[] heights = { 2, 1, 5, 6, 2, 3 };\n\n        int result = LargestRectangleArea(heights);\n        Console.WriteLine($"Largest Rectangle Area: {result}");\n    }\n}\n',
+        swift:
+          'import Foundation\n\n// Returns the area of the largest rectangle that can be formed from\n// contiguous bars in the histogram represented by heights.\nfunc largestRectangleArea(_ heights: [Int]) -> Int {\n    var stackBarIndex: [Int] = [] // strictly increasing stack of indices\n    var maxArea = 0\n\n    // Iterate one step past the real bars; the implicit height-0 "bar" at\n    // index == heights.count forces every remaining stack entry to be\n    // popped and processed, with no separate cleanup loop needed.\n    for i in 0...heights.count {\n        let currentHeight = (i == heights.count) ? 0 : heights[i]\n\n        while let topIndex = stackBarIndex.last, heights[topIndex] > currentHeight {\n            let barHeight = heights[topIndex]\n            stackBarIndex.removeLast()\n\n            let barWidth = stackBarIndex.isEmpty ? i : i - stackBarIndex.last! - 1\n            maxArea = max(maxArea, barHeight * barWidth)\n        }\n\n        stackBarIndex.append(i)\n    }\n\n    return maxArea\n}\n\nlet heights = [2, 1, 5, 6, 2, 3]\n\nlet result = largestRectangleArea(heights)\nprint("Largest Rectangle Area: \\(result)")\n',
+        kotlin:
+          'fun largestRectangleArea(heights: IntArray): Int {\n    val stackBarIndex = ArrayDeque<Int>() // strictly increasing stack of indices\n    var maxArea = 0\n\n    // Iterate one step past the real bars; the implicit height-0 "bar" at\n    // index == heights.size forces every remaining stack entry to be\n    // popped and processed, with no separate cleanup loop needed.\n    for (i in 0..heights.size) {\n        val currentHeight = if (i == heights.size) 0 else heights[i]\n\n        while (stackBarIndex.isNotEmpty() && heights[stackBarIndex.last()] > currentHeight) {\n            val barHeight = heights[stackBarIndex.removeLast()]\n            val barWidth = if (stackBarIndex.isEmpty()) i else i - stackBarIndex.last() - 1\n            maxArea = maxOf(maxArea, barHeight * barWidth)\n        }\n\n        stackBarIndex.addLast(i)\n    }\n\n    return maxArea\n}\n\nfun main() {\n    val heights = intArrayOf(2, 1, 5, 6, 2, 3)\n\n    val result = largestRectangleArea(heights)\n    println("Largest Rectangle Area: $result")\n}\n',
+        scala:
+          'object Main extends App {\n    // Returns the area of the largest rectangle that can be formed from\n    // contiguous bars in the histogram represented by heights.\n    def largestRectangleArea(heights: Array[Int]): Int = {\n        val stackBarIndex = scala.collection.mutable.Stack[Int]() // strictly increasing stack of indices\n        var maxArea = 0\n\n        // Iterate one step past the real bars; the implicit height-0 "bar"\n        // at index == heights.length forces every remaining stack entry to\n        // be popped and processed, with no separate cleanup loop needed.\n        for (i <- 0 to heights.length) {\n            val currentHeight = if (i == heights.length) 0 else heights(i)\n\n            while (stackBarIndex.nonEmpty && heights(stackBarIndex.top) > currentHeight) {\n                val barHeight = heights(stackBarIndex.pop())\n                val barWidth = if (stackBarIndex.isEmpty) i else i - stackBarIndex.top - 1\n                maxArea = math.max(maxArea, barHeight * barWidth)\n            }\n\n            stackBarIndex.push(i)\n        }\n\n        maxArea\n    }\n\n    val heights = Array(2, 1, 5, 6, 2, 3)\n\n    val result = largestRectangleArea(heights)\n    println(s"Largest Rectangle Area: $result")\n}\n',
+        go: 'package main\n\nimport "fmt"\n\n// largestRectangleArea returns the area of the largest rectangle that can\n// be formed from contiguous bars in the histogram represented by heights.\nfunc largestRectangleArea(heights []int) int {\n    stackBarIndex := []int{} // strictly increasing stack of indices\n    maxArea := 0\n    n := len(heights)\n\n    // Iterate one step past the real bars; the implicit height-0 "bar" at\n    // index == n forces every remaining stack entry to be popped and\n    // processed, with no separate cleanup loop needed.\n    for i := 0; i <= n; i++ {\n        currentHeight := 0\n        if i < n {\n            currentHeight = heights[i]\n        }\n\n        for len(stackBarIndex) > 0 && heights[stackBarIndex[len(stackBarIndex)-1]] > currentHeight {\n            barHeight := heights[stackBarIndex[len(stackBarIndex)-1]]\n            stackBarIndex = stackBarIndex[:len(stackBarIndex)-1]\n\n            barWidth := i\n            if len(stackBarIndex) > 0 {\n                barWidth = i - stackBarIndex[len(stackBarIndex)-1] - 1\n            }\n\n            area := barHeight * barWidth\n            if area > maxArea {\n                maxArea = area\n            }\n        }\n\n        stackBarIndex = append(stackBarIndex, i)\n    }\n\n    return maxArea\n}\n\nfunc main() {\n    heights := []int{2, 1, 5, 6, 2, 3}\n\n    result := largestRectangleArea(heights)\n    fmt.Printf("Largest Rectangle Area: %d\\n", result)\n}\n',
+        rust: '// Returns the area of the largest rectangle that can be formed from\n// contiguous bars in the histogram represented by heights.\nfn largest_rectangle_area(heights: &[i32]) -> i32 {\n    let mut bar_index_stack: Vec<usize> = Vec::new(); // strictly increasing stack of indices\n    let mut max_area = 0;\n    let n = heights.len();\n\n    // Iterate one step past the real bars; the implicit height-0 "bar" at\n    // index == n forces every remaining stack entry to be popped and\n    // processed, with no separate cleanup loop needed.\n    for i in 0..=n {\n        let current_height = if i == n { 0 } else { heights[i] };\n\n        while let Some(&top_index) = bar_index_stack.last() {\n            if heights[top_index] > current_height {\n                let bar_height = heights[top_index];\n                bar_index_stack.pop();\n\n                let bar_width = match bar_index_stack.last() {\n                    Some(&newTopIndex) => (i - newTopIndex - 1) as i32,\n                    None => i as i32,\n                };\n\n                max_area = max_area.max(bar_height * bar_width);\n            } else {\n                break;\n            }\n        }\n\n        bar_index_stack.push(i);\n    }\n\n    max_area\n}\n\nfn main() {\n    let heights = vec![2, 1, 5, 6, 2, 3];\n\n    let result = largest_rectangle_area(&heights);\n    println!("Largest Rectangle Area: {}", result);\n}\n',
       },
     },
   ],

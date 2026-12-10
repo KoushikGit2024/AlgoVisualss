@@ -53,8 +53,13 @@ export function detectArraysAndMaps(
     // ── 3. STRING ───────────────────────────────────────────────────────
     if (typeof val === "string") {
       const typeStr = vars[key]?.type || "";
-      if ((val === "[Function]" || val === "[Lambda]") && !typeStr.includes("string") && !typeStr.includes("char")) return;
-      
+      if (
+        (val === "[Function]" || val === "[Lambda]") &&
+        !typeStr.includes("string") &&
+        !typeStr.includes("char")
+      )
+        return;
+
       // Explicitly ignore variables typed as char
       if (typeStr === "char" || typeStr === "const char") return;
       const { pointers, usedKeys: ptrKeys } = collectIndexPointers(
@@ -65,13 +70,25 @@ export function detectArraysAndMaps(
         ["i", "j", "k", "left", "right", "mid", "curr", "ptr"],
       );
       const usedKeys = [key, ...ptrKeys];
-      const { reads, writes } = extractEventIndices(currentEvent, key, false);
+      const { reads, writes, compares, swaps } = extractEventIndices(
+        currentEvent,
+        key,
+        false,
+        val.length,
+      );
       usedKeys.forEach((k) => consumedKeys.add(k));
       visualizers.push({
         id: key,
         type: "string",
         usedKeys,
-        props: { value: val, pointers, readIndices: reads, writeIndices: writes },
+        props: {
+          value: val,
+          pointers,
+          readIndices: reads,
+          writeIndices: writes,
+          compareIndices: compares,
+          swapIndices: swaps,
+        },
       });
       return;
     }
@@ -138,22 +155,36 @@ export function detectArraysAndMaps(
         if (foundPair) break;
       }
 
-      const { reads, writes } = extractEventIndices(currentEvent, key, true);
+      const { reads, writes, compares, swaps } = extractEventIndices(currentEvent, key, true);
       usedKeys.forEach((k) => consumedKeys.add(k));
       visualizers.push({
         id: key,
         type: "matrix",
         usedKeys,
-        props: { value: val, pointers, readIndices: reads, writeIndices: writes },
+        props: {
+          value: val,
+          pointers,
+          readIndices: reads,
+          writeIndices: writes,
+          compareIndices: compares,
+          swapIndices: swaps,
+        },
       });
       return;
     }
 
     // ── 5. BITSET ───────────────────────────────────────────────────────
-    if (
-      isFlatArray(val) &&
-      (val as any[]).every((v) => typeof v === "boolean" || v === 0 || v === 1)
-    ) {
+    const isDeclaredBitset =
+      vars[key]?.rawType === "bitset" ||
+      String(vars[key]?.type ?? "")
+        .toLowerCase()
+        .includes("bitset") ||
+      (isFlatArray(val) &&
+        (val as any[]).length > 0 &&
+        ((val as any[]).every((v) => typeof v === "boolean") ||
+          ((key.toLowerCase().includes("bit") || key.toLowerCase().includes("mask")) &&
+            (val as any[]).every((v) => v === 0 || v === 1))));
+    if (isDeclaredBitset && Array.isArray(val)) {
       const { pointers, usedKeys: ptrKeys } = collectIndexPointers(
         keys,
         vars,
@@ -162,28 +193,47 @@ export function detectArraysAndMaps(
         ["i", "j", "k", "left", "right", "mid", "curr", "ptr"],
       );
       const usedKeys = [key, ...ptrKeys];
-      const { reads, writes } = extractEventIndices(currentEvent, key, false);
+      const { reads, writes, compares, swaps } = extractEventIndices(
+        currentEvent,
+        key,
+        false,
+        val.length,
+      );
       usedKeys.forEach((k) => consumedKeys.add(k));
       visualizers.push({
         id: key,
-        type: "array",
+        type: "bitset",
         usedKeys,
-        props: { value: val, pointers, readIndices: reads, writeIndices: writes },
+        props: {
+          value: val,
+          pointers,
+          readIndices: reads,
+          writeIndices: writes,
+          compareIndices: compares,
+          swapIndices: swaps,
+        },
       });
       return;
     }
 
     // ── 6. 1D ARRAY (or generic container) ──────────────────────────────
     if (Array.isArray(val) || val.__type === "container") {
+      const arrElements = Array.isArray(val) ? val : val.data;
       const { pointers, usedKeys: ptrKeys } = collectIndexPointers(
         keys,
         vars,
         key,
         pointerContext,
         ["i", "j", "k", "left", "right", "mid", "curr", "ptr"],
+        arrElements,
       );
       const usedKeys = [key, ...ptrKeys];
-      const { reads, writes } = extractEventIndices(currentEvent, key, false);
+      const { reads, writes, compares, swaps } = extractEventIndices(
+        currentEvent,
+        key,
+        false,
+        Array.isArray(val) ? val.length : 0,
+      );
       usedKeys.forEach((k) => consumedKeys.add(k));
 
       let arrayType: any = "array";
@@ -199,7 +249,14 @@ export function detectArraysAndMaps(
         id: key,
         type: arrayType,
         usedKeys,
-        props: { value: val, pointers, readIndices: reads, writeIndices: writes },
+        props: {
+          value: val,
+          pointers,
+          readIndices: reads,
+          writeIndices: writes,
+          compareIndices: compares,
+          swapIndices: swaps,
+        },
       });
       return;
     }

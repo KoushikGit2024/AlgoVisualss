@@ -77,10 +77,10 @@ To visualize array algorithms, recursive call stacks, and constructors.
 | `call_expression` | Calling a function | `sort(arr, 0, n-1)` | ✅ |
 | `argument_list` | Passed arguments in a call | `(arr, 0, n-1)` | ✅ |
 | `parameter_list` | Defined parameters | `(int arr[], int l)` | ✅ |
-| `field_initializer_list`| Constructor initializers | `: count(0)` | ✅ |
-| `lambda_expression` | Anonymous functions | `[]() { ... }` | ❌ (Not supported) |
-| `capture_list` | Lambda closure arguments | `[x, &y]` | ❌ (Not supported) |
-| `trailing_return_type` | Auto return typing | `-> int` | ❌ (Not supported) |
+| `field_initializer_list`| Member & base-class initializers | `: Base(a, b), count(0)` | ✅ (Includes base-class ctor delegation) |
+| `lambda_expression` | Anonymous functions | `[&](int a, int b) { ... }` | ✅ (With `[=]` / `[&]` / `[&x]` captures) |
+| `capture_list` | Lambda closure arguments | `[x, &y]` | ✅ (Live by-ref & by-value captures) |
+| `trailing_return_type` | Auto return typing | `-> int` | ✅ (Functions & lambdas) |
 
 ## 6. Memory & Pointers (Trees, Graphs, Linked Lists)
 Crucial for navigating trees and dynamically allocating nodes.
@@ -110,7 +110,7 @@ How DSA nodes and graphs are wrapped in code, plus namespaces and macros.
 | `throw_statement` | Throwing an exception | `throw "Error";` | ✅ |
 | `namespace_definition` | Scoped code blocks | `namespace MyAlgo { }` | ❌ (Ignored) |
 | `using_declaration` | Namespace imports | `using namespace std;` | ❌ (Ignored) |
-| `base_class_clause` | Class inheritance | `: public BaseTree` | ❌ (Ignored) |
+| `base_class_clause` | Class inheritance | `: public Employee` | ✅ (Inherited fields, virtual dispatch, `Base::method()`) |
 | `preproc_include` | Header inclusion | `#include <vector>` | ❌ (Ignored) |
 | `preproc_def` | Macros | `#define MAX 100` | ❌ (Ignored) |
 
@@ -119,11 +119,11 @@ Visualizing advanced paradigms like unpacking variables, template constraints, o
 
 | Tree-Sitter Node | Meaning in AST | C++ Syntax Example | Supported |
 | :--- | :--- | :--- | :---: |
-| `structured_binding_declarator`| Unpacking tuple/struct | `auto [x, y] = point;` | ❌ (Not supported) |
-| `fold_expression` | Variadic template folds | `(... + args)` | ❌ (Not supported) |
-| `concept_definition` | C++20 Concepts | `concept Eq = ...` | ❌ (Not supported) |
-| `requires_clause` | Template requirements | `requires (T a)` | ❌ (Not supported) |
-| `requires_expression` | Expression requirements | `requires { a.run(); }`| ❌ (Not supported) |
+| `structured_binding_declarator`| Unpacking tuple/struct | `auto [x, y] = point;` | ✅ (Pairs, tuples, maps, structs & range-for) |
+| `fold_expression` | Variadic template folds | `(... + args)` | ✅ (Unary & binary left/right folds) |
+| `concept_definition` | C++20 Concepts | `concept Eq = ...` | ✅ (Parsed safely) |
+| `requires_clause` | Template requirements | `requires (T a)` | ✅ (Parsed safely) |
+| `requires_expression` | Expression requirements | `requires { a.run(); }`| ✅ (Evaluates cleanly) |
 | `co_await_expression` | Coroutine await | `co_await task;` | ❌ (Not supported) |
 | `co_yield_expression` | Coroutine yield | `co_yield val;` | ❌ (Not supported) |
 | `co_return_statement` | Coroutine return | `co_return;` | ❌ (Not supported) |
@@ -140,7 +140,7 @@ Tracking strings distinctly from normal code.
 | `raw_string_literal` | Raw string | `R"(...)"` | ✅ (Added support) |
 | `concatenated_string` | Adjacent strings | `"Hello " "World"` | ✅ (Added support) |
 | `escape_sequence` | String escapes | `\n`, `\t` | ✅ (Parsed internally) |
-| `user_defined_literal`| Custom suffixes | `10s`, `3.14_rad` | ❌ (Not supported) |
+| `user_defined_literal`| Custom suffixes | `10s`, `3.14_rad` | ✅ (`operator"" _suffix` dispatch) |
 
 ## 10. Attributes, Metadata & Casts
 Compiler instructions and advanced Type introspections.
@@ -151,25 +151,25 @@ Compiler instructions and advanced Type introspections.
 | `attribute` | Specific tag | `nodiscard` | ✅ (Parsed, ignored) |
 | `attribute_declaration`| Standalone attribute | `[[maybe_unused]];` | ✅ (Parsed, ignored) |
 | `type_trait` | Compiler built-ins | `__is_trivial(T)` | ❌ (Not supported) |
-| `typeid_expression` | Type info extraction | `typeid(x)` | ❌ (Not supported) |
-| `noexcept_expression` | Exception guarantee | `noexcept(x + y)` | ❌ (Not supported) |
+| `typeid_expression` | Type info extraction | `typeid(x)` | ✅ (Runtime & polymorphic `.name()`) |
+| `noexcept_expression` | Exception guarantee | `noexcept(x + y)` | ✅ (Evaluated without side effects) |
 
 ## 11. Advanced Operators, Layouts, & Pointers to Members
 Deep memory layouts and overloaded syntax.
 
 | Tree-Sitter Node | Meaning in AST | C++ Syntax Example | Supported |
 | :--- | :--- | :--- | :---: |
-| `operator_name` | Overloaded operators | `operator++` | ❌ (Not supported) |
-| `pointer_to_member_declarator`| Ptr to class member | `int Class::*ptr` | ❌ (Not supported) |
-| `pointer_to_member_expression`| Access via member ptr | `obj.*ptr` | ❌ (Not supported) |
-| `bitfield_clause` | Memory bitfields | `int flags : 4;` | ❌ (Ignored) |
+| `operator_name` | Overloaded operators | `operator+`, `operator==`, `operator<` | ✅ (Struct/class operator overloading) |
+| `pointer_to_member_declarator`| Ptr to class member | `int Class::*ptr` | ✅ (`&Class::member` binding) |
+| `pointer_to_member_expression`| Access via member ptr | `obj.*ptr` | ✅ (`obj.*pm` and `ptr->*pm`) |
+| `bitfield_clause` | Memory bitfields | `int flags : 4;` | ✅ (Masked to declared bit width) |
 
 ## 12. Declarator Edge Cases
 Nodes used by Tree-Sitter to resolve C++ ambiguities.
 
 | Tree-Sitter Node | Meaning in AST | C++ Syntax Example | Supported |
 | :--- | :--- | :--- | :---: |
-| `parenthesized_declarator` | Wrapped declarators | `int (*func_ptr)(int)`| ❌ (Not supported) |
+| `parenthesized_declarator` | Wrapped declarators | `int (*func_ptr)(int)`| ✅ (Function-pointer vars & params) |
 | `abstract_reference_declarator`| Nameless reference | `static_cast<int&&>` | ✅ (Bypassed) |
 | `abstract_pointer_declarator` | Nameless pointer | `static_cast<int*>` | ✅ (Bypassed) |
 
@@ -180,10 +180,10 @@ Nodes detailing variadic pointers, attributes, and compiler-level storage qualif
 | :--- | :--- | :--- | :---: |
 | `type_qualifier` | Const/volatile tags | `const int` | ✅ (Parsed, ignored) |
 | `storage_class_specifier` | Memory storage | `static`, `extern` | ✅ (Parsed, ignored) |
-| `variadic_declarator` | Variadic args | `Args... args` | ❌ (Not supported) |
-| `variadic_reference_declarator`| Variadic ref args | `Args&&... args`| ❌ (Not supported) |
-| `virtual_function_specifier` | Virtual method | `virtual void f() = 0;`| ❌ (Ignored) |
-| `friend_declaration` | Friend class/func | `friend class A;` | ❌ (Ignored) |
+| `variadic_declarator` | Variadic args | `Args... args` | ✅ (Parameter pack binding) |
+| `variadic_reference_declarator`| Variadic ref args | `Args&&... args`| ✅ (Parameter pack binding) |
+| `virtual_function_specifier` | Virtual / override methods | `virtual void work() const override` | ✅ (Runtime polymorphic dispatch) |
+| `friend_declaration` | Friend class/func | `friend class A;` | ✅ (Parsed, ignored safely) |
 | `ms_declspec_modifier` | MSVC declspec | `__declspec(dllexport)`| ❌ (Not supported) |
 | `ms_call_modifier` | MSVC calling conv | `__cdecl`, `__stdcall` | ❌ (Not supported) |
 
@@ -194,8 +194,8 @@ Concepts, optional parameters, and lambda captures.
 | :--- | :--- | :--- | :---: |
 | `parameter_declaration` | Standard parameter | `(int x)` | ✅ |
 | `optional_parameter_declaration`| Default argument | `(int x = 5)` | ✅ |
-| `variadic_parameter_declaration`| Variadic templates | `(Args... args)` | ❌ (Not supported) |
-| `lambda_capture_specifier`| Lambda captures | `[=, &x]` | ❌ (Not supported) |
+| `variadic_parameter_declaration`| Variadic templates | `(Args... args)` | ✅ (Variadic pack + `sizeof...(args)`) |
+| `lambda_capture_specifier`| Lambda captures | `[=, &x]` | ✅ |
 | `requirement_seq` | Requirements block | `requires { ... }` | ❌ (Not supported) |
 | `simple_requirement` | Concept rule | `sizeof(T) > 4;` | ❌ (Not supported) |
 | `compound_requirement` | Strict concept rule | `{ a.run() } -> T;` | ❌ (Not supported) |
@@ -209,9 +209,9 @@ Parsing templates, dependent types, and auto.
 | :--- | :--- | :--- | :---: |
 | `template_type` | Template types | `vector<int>` | ✅ |
 | `auto_type` | Auto deduction | `auto x = 5;` | ✅ (Treated dynamically) |
-| `dependent_type` | Unresolved type | `typename T::type` | ❌ (Not supported) |
-| `dependent_identifier`| Unresolved name | `t.template f()` | ❌ (Not supported) |
-| `decltype` | Type deduction | `decltype(x)` | ❌ (Not supported) |
+| `dependent_type` | Unresolved type | `typename T::type` | ✅ (Unwrapped dynamically) |
+| `dependent_identifier`| Unresolved name | `t.template f()` | ✅ (Unwrapped dynamically) |
+| `decltype` | Type deduction | `decltype(x)` | ✅ (Dynamic type deduction) |
 
 ## 16. Statements & Class Composition
 Specific layout components of structures and blocks.
@@ -220,9 +220,9 @@ Specific layout components of structures and blocks.
 | :--- | :--- | :--- | :---: |
 | `declaration_list` | Body of struct/class | `{ int x; }` | ✅ |
 | `init_statement` | Initializer blocks | `for(int i=0; ...)` | ✅ |
-| `default_method_clause`| Explicit default | `= default;` | ❌ (Not supported) |
-| `delete_method_clause` | Explicit delete | `= delete;` | ❌ (Not supported) |
-| `static_assert_declaration`| Compile-time assert| `static_assert(true);`| ❌ (Not supported) |
+| `default_method_clause`| Explicit default | `= default;` | ✅ (Synthesized default ctor/dtor/method) |
+| `delete_method_clause` | Explicit delete | `= delete;` | ✅ (Raises compile error on invocation) |
+| `static_assert_declaration`| Compile-time assert| `static_assert(true);`| ✅ |
 
 ## 17. Expanded Preprocessor Directives
 Tree-sitter maps C preprocessor commands distinctly into the AST.
@@ -248,7 +248,7 @@ Nodes that evaluate to a value and dictate primary execution.
 | `conditional_expression`| Ternary operator | `a > b ? a : b` | ✅ |
 | `comma_expression` | Chaining expressions | `a = 1, b = 2` | ✅ |
 | `sizeof_expression` | Size byte fetching | `sizeof(int)` | ✅ |
-| `alignof_expression` | Alignment bytes | `alignof(MyStruct)` | ❌ (Not supported) |
+| `alignof_expression` | Alignment bytes | `alignof(MyStruct)` | ✅ (Standard x86-64 alignment) |
 
 ## 19. Literals and Constants
 The raw data values hardcoded into the source.
@@ -259,7 +259,7 @@ The raw data values hardcoded into the source.
 | `char_literal` | Character values | `'A'`, `'\n'` | ✅ |
 | `string_literal` | String values | `"Hello"` | ✅ |
 | `raw_string_literal` | Raw string literals | `R"(...)"` | ✅ |
-| `user_defined_literal` | Custom suffixes | `10_km` | ❌ (Not supported) |
+| `user_defined_literal` | Custom suffixes | `10_km` | ✅ (`operator"" _suffix` dispatch) |
 | `escape_sequence` | String formatting | `\n`, `\t` | ✅ |
 | `true` | Boolean true | `true` | ✅ |
 | `false` | Boolean false | `false` | ✅ |
@@ -285,9 +285,9 @@ Used when resolving generic types in DSA (like a `Node<T>`).
 | :--- | :--- | :--- | :---: |
 | `template_declaration` | Template wrapper | `template <typename T>`| ✅ |
 | `template_argument_list`| Supplied types | `<int, float>` | ✅ |
-| `template_instantiation`| Explicit instancing | `template class vec;` | ❌ (Not supported) |
+| `template_instantiation`| Explicit instancing | `template class vec;` | ✅ (Parsed safely) |
 | `type_parameter_declaration`| Defining generic | `typename T` | ❌ (Ignored) |
-| `variadic_type_parameter_declaration`| Variadic generic | `typename... Args` | ❌ (Not supported) |
+| `variadic_type_parameter_declaration`| Variadic generic | `typename... Args` | ✅ (Supported with variadic packs) |
 | `template_template_parameter_declaration`| Template of templates | `template <typename> class C` | ❌ (Not supported) |
 
 ## 22. Comments & System Strings
@@ -311,9 +311,9 @@ Internal lambda closure nodes.
 
 | Tree-Sitter Node | Meaning in AST | C++ Syntax Example | Supported |
 | :--- | :--- | :--- | :---: |
-| `lambda_default_capture`| Capture default | `[=]` or `[&]` | ❌ (Not supported) |
-| `lambda_capture_specifier`| Specific capture | `[x, &y]` | ❌ (Not supported) |
-| `trailing_return_type` | Return type arrow | `-> bool` | ❌ (Not supported) |
+| `lambda_default_capture`| Capture default | `[=]` or `[&]` | ✅ |
+| `lambda_capture_specifier`| Specific capture | `[x, &y]` | ✅ (Live by-ref & by-value captures) |
+| `trailing_return_type` | Return type arrow | `-> bool` | ✅ (Functions & lambdas) |
 
 ## 25. Enumerations & Constants
 State tracking structures.
@@ -330,9 +330,9 @@ Deep object-oriented C++ patterns.
 
 | Tree-Sitter Node | Meaning in AST | C++ Syntax Example | Supported |
 | :--- | :--- | :--- | :---: |
-| `destructor_name` | Destructors | `~Node` | ❌ (Not supported) |
-| `operator_cast` | Custom casting | `operator bool()` | ❌ (Not supported) |
-| `spaceship_operator` | C++20 comparator | `<=>` | ❌ (Not supported) |
+| `destructor_name` | Destructors | `~Node` | ✅ (RAII scope-exit & `delete` hierarchy) |
+| `operator_cast` | Custom casting | `operator bool()` | ✅ (Conditions, `!obj`, & `static_cast<T>`) |
+| `spaceship_operator` | C++20 comparator | `<=>` | ✅ (Three-way `<=>` returning `-1/0/1`) |
 
 ## 27. Obscure Type Definitions & Qualifiers
 Namespaces, aliases, and memory alignment tools.
@@ -340,7 +340,7 @@ Namespaces, aliases, and memory alignment tools.
 | Tree-Sitter Node | Meaning in AST | C++ Syntax Example | Supported |
 | :--- | :--- | :--- | :---: |
 | `namespace_alias_definition`| Renaming namespaces| `namespace ds = std;` | ❌ (Ignored) |
-| `placeholder_type_specifier`| Auto/decltype types| `decltype(auto)` | ❌ (Not supported) |
+| `placeholder_type_specifier`| Auto/decltype types| `decltype(auto)` | ✅ (Dynamic deduction) |
 
 ## 28. Anonymous Nodes (The Hidden Tokens)
 Tree-sitter also outputs literal string punctuation without node names (e.g., `";"`, `","`, `"."`, `"->"`, `"{"`, `"}"`, `"["`, `"]"`, `"("`, `")"`, `"::"`). 
@@ -386,7 +386,7 @@ Valid but antiquated C structures.
 | :--- | :--- | :--- | :---: |
 | `union_specifier` | Shared memory structs| `union { int x; }` | ✅ (Ignored safely) |
 | `old_style_function_definition`| K&R C functions| `int main(argc)` | ✅ (Ignored safely) |
-| `bitfield_clause` | Bit packing | `int x : 4;` | ❌ (Not supported) |
+| `bitfield_clause` | Bit packing | `int x : 4;` | ✅ (Masked to declared bit width) |
 
 ## 33. Scope Resolution Operators
 Namespaces and static member access.
@@ -462,3 +462,26 @@ Variadic type templates.
 | Tree-Sitter Node | Meaning in AST | C++ Syntax Example | Supported |
 | :--- | :--- | :--- | :---: |
 | `type_parameter_pack_expansion` | Variadic types | `Values... args` | ✅ (Bypassed) |
+---
+
+## Recently Added C++17/20 & STL Support (Full-Fix Release)
+
+- **Preprocessor**: Line-preserving object-like `#define`, function-like `#define MACRO(a, b)`, `#undef`, and `#ifdef` / `#ifndef` / `#else` / `#endif`.
+- **C++17 / C++20 Syntax**: `if (init; cond)` init-statements, aggregate & designated struct initializers (`Pt p = { .x = 1, .y = 2 }`), `using` type aliases (`alias_declaration`), `const`/`static`/`inline`/`constexpr` qualifiers, empty `;` statements, `static_assert(...)`, `delete` / `delete[]`, and 64-bit safe `<<` / `>>` shifts (`1LL << 40`).
+- **Core Semantics**: Arity- and type-aware function overloading, struct operator overloading (`operator+`, `operator==`, `operator<`, etc.), live by-reference `[&]` / `[&x]` lambda captures, subscript element reference parameters (`void f(int& x)` called with `arr[i]`), and named function pointers passed as comparators (`sort(v.begin(), v.end(), cmp)`).
+- **Iterators & STL**: Unified iterators (`begin`, `end`, `cbegin`, `cend`, `rbegin`, `rend`) with pointer arithmetic (`it + n`, `it - n`, `it1 - it2`, `++it`, `--it`, `*it`, `it->first`, `it->second`), sub-range `sort`/`reverse` (`sort(v.begin() + 1, v.end() - 1)`), `std::bitset<N>` bitwise operators, `std::stringstream` (`<<`, `>>`, `str()`, `getline`), `std::multiset`, `std::optional` (`nullopt`, `has_value`, `value`, `value_or`, `emplace`), and `std::tuple` (`make_tuple`, `std::get<N>`).
+
+### Latest Runtime, OOP & Visualization Events
+- **OOP Inheritance & Polymorphism**: Single/multi-level class inheritance (`: public Base`), base-class constructor initializer delegation (`Derived(a, b) : Base(a)`), `virtual` / `override` dynamic method dispatch on `Base*` pointers (`vector<Employee*>`, `emp->work()`), and explicit base-class calls (`Employee::display()`).
+- **Interactive Terminal Input (`cin` / `getline` / `scanf`)**: Pauses execution on demand via `InputNeededSignal` and prompts in a live terminal-style popup (with Submit, Skip, and Cancel controls) alongside optional pre-filled `stdin`.
+- **Live `COMPARE` & `SWAP` Visualizer Events**:
+  - Relational comparisons (`<`, `<=`, `>`, `>=`, `==`, `!=`) on data-structure elements, node fields, or container endpoints (`arr[i] > arr[j]`, `grid[r][c]`, `s[l] != s[r]`, `curr->val < target`, `stk.top()`, `q.front()`) emit `EventType.COMPARE` without spamming plain loop counters (`i < n`).
+  - `std::swap(...)` emits `EventType.SWAP` for 1D/2D arrays, in-place `std::string` character swaps (`swap(s[l], s[r])`), struct/node fields (`swap(a->val, b->val)`), and variables — driving live comparison/swap highlights and `SortBars` counters.
+- **Templates, Specializations & Functors (`templateUtils.ts`)**:
+  - Namespace-qualified & templated class instantiation (`Utilities::DynamicArray<Employee>`, `Utilities::Box<int>`), full specializations (`template<> class Box<string>`), and partial specializations (`template<typename T> class Box<T*>`).
+  - Non-type template parameters & multi-dimensional template arrays (`template<typename T, size_t Rows, size_t Cols> class Matrix`, `T data[Rows][Cols]`), `T()` default-value construction, static methods on templated classes (`Utilities::Statistics<int>::sum(v)`), and template-template functor comparators (`SortedCollection<int, Utilities::Greater>` with `operator()` in `std::sort`).
+  - Custom iterable classes (`begin()`/`end()`) in range-based `for` loops and custom `operator[]` subscript dispatch.
+- **Smart Pointers, Polymorphic Casts, Stream Formatting & `<type_traits>`**:
+  - `std::unique_ptr<T>` / `std::shared_ptr<T>` ownership unwrapping (`unique_ptr<Box<Employee>> p(new Box<Employee>(...))`), runtime inheritance-checked `dynamic_cast<Target*>`, inline `friend ostream& operator<<`, and RAII virtual destructors on scope exit, `delete`, and container `.clear()`.
+  - Recursive nested aggregate struct initialization (`Location = {0, "Name", {"Building", "Street", "City", 799046}}`).
+  - `<iomanip>` & stream manipulators (`setw`, `setfill`, `left`, `right`, `fixed`, `defaultfloat`, `setprecision`, `hex`, `oct`, `dec`, `boolalpha`, `noboolalpha`) and `<type_traits>` (`is_integral`, `is_floating_point`, `is_arithmetic`, `is_pointer`, `is_reference`, `is_const`, `is_class`, `is_same`, `is_void`, `is_signed`, `is_unsigned`, plus `_v` forms).

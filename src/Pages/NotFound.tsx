@@ -1,3 +1,4 @@
+import SEO from "../components/SEO";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 
@@ -101,6 +102,11 @@ export default function NotFound() {
         transition={{ duration: 0.4 }}
         className="relative"
       >
+        <SEO
+          title="Page Not Found"
+          description="The page you are looking for does not exist on AlgoVisuals."
+          noindex
+        />
         <BrokenPath />
       </motion.div>
 
@@ -114,7 +120,7 @@ export default function NotFound() {
         Node unreachable · 404
       </motion.span>
 
-      <motion.h2
+      <motion.h1
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.58 }}
@@ -122,7 +128,7 @@ export default function NotFound() {
         style={{ color: "var(--text)" }}
       >
         Page not found
-      </motion.h2>
+      </motion.h1>
 
       <motion.p
         initial={{ opacity: 0, y: 10 }}

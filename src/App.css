@@ -13,6 +13,7 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-success: var(--success);
+  --color-failure: var(--failure);
 
   /* Radius scale */
   --radius-sm: 4px;
@@ -45,17 +46,17 @@
 :root,
 [data-theme="light"] {
   /* Backgrounds */
-  --bg: #f5f4ff; /* Warm lavender white */
+  --bg: #f7f7fc; /* Crisp soft lavender-white */
   --surface: #ffffff;
-  --surface-2: #f0effe; /* Card tint */
+  --surface-2: #f0effa; /* Subtle elevated card tint */
 
   /* Text */
-  --text: #1a1523;
-  --muted: #6b6787;
+  --text: #161326;
+  --muted: #5a5575;
 
   /* Borders */
-  --border: #e2deff;
-  --border-2: #cfc9ff; /* Slightly stronger border */
+  --border: #e2e0f2;
+  --border-2: #cbc6e8; /* Slightly stronger border */
 
   /* Accent palette */
   --accent: #6366f1; /* Indigo */
@@ -100,12 +101,12 @@
   --surface-2: #1a1630; /* Card bg */
 
   /* Text */
-  --text: #ede9ff;
-  --muted: #8878b0;
+  --text: #f1eeff;
+  --muted: #9c92bd;
 
   /* Borders */
-  --border: #2a2445;
-  --border-2: #352b5a;
+  --border: #26213d;
+  --border-2: #3a3260;
 
   /* Accent palette — slightly brighter for dark bg */
   --accent: #818cf8; /* Soft indigo */
@@ -243,7 +244,7 @@ a {
 .nav-pill-active {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
 }
 
 /* Sidebar item hover */
@@ -295,6 +296,18 @@ a {
 /* Firefox */
 .styled-scrollbar {
   scrollbar-width: auto;
+}
+
+/* Hide visible scrollbars on the windows container itself while keeping scroll enabled */
+.windows-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.windows-no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* ─── Ocean Theme (Deep Slate/Blue) ─────────────────────────────────────────── */
@@ -375,11 +388,11 @@ a {
 [data-theme="solarized-dark"] {
   --bg: #002b36;
   --surface: #073642;
-  --surface-2: #586e75;
+  --surface-2: #0d4554;
   --text: #eee8d5;
-  --muted: #aab9b9;
-  --border: #073642;
-  --border-2: #586e75;
+  --muted: #93a1a1;
+  --border: #145060;
+  --border-2: #246678;
   --accent: #268bd2;
   --accent-2: #2aa198;
   --accent-3: #b58900;
@@ -447,13 +460,13 @@ a {
 
 /* ─── Ocean Theme (Light Slate/Blue) ────────────────────────────────────────── */
 [data-theme="ocean-light"] {
-  --bg: #e0f2fe;
-  --surface: #f0f9ff;
-  --surface-2: #bae6fd;
+  --bg: #f0f7ff;
+  --surface: #ffffff;
+  --surface-2: #e2effd;
   --text: #0f172a;
-  --muted: #334155;
-  --border: #94a3b8;
-  --border-2: #64748b;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --border-2: #94a3b8;
   --accent: #0284c7;
   --accent-2: #4f46e5;
   --accent-3: #0d9488;
@@ -486,16 +499,16 @@ a {
 [data-theme="monokai-light"] {
   --bg: #f9f8f5;
   --surface: #ffffff;
-  --surface-2: #e6e5df;
+  --surface-2: #efeee8;
   --text: #272822;
-  --muted: #75715e;
-  --border: #c4c3bc;
-  --border-2: #a6a59e;
+  --muted: #5c5848;
+  --border: #d8d6ce;
+  --border-2: #b5b3a8;
   --accent: #d81a5d;
-  --accent-2: #0082a8;
-  --accent-3: #d67000;
-  --success: #a6e22e;
-  --failure: #f92672;
+  --accent-2: #007ea7;
+  --accent-3: #c46200;
+  --success: #4d8a14;
+  --failure: #d81a5d;
   --glow: rgba(249, 38, 114, 0.15);
   --glow-soft: rgba(249, 38, 114, 0.05);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -504,19 +517,19 @@ a {
   --bar: #ae81ff;
   --grid-line: rgba(249, 38, 114, 0.06);
   --nav-bg: rgba(249, 248, 245, 0.85);
-  --ds-read: #ae81ff;
-  --ds-write: #a6e22e;
-  --ds-graph: #f92672;
-  --ds-tree: #a6e22e;
-  --ds-trie: #e6db74;
-  --ds-matrix: #66d9ef;
-  --ds-array: #fd971f;
-  --ds-queue: #66d9ef;
-  --ds-stack: #f92672;
-  --ds-string: #e6db74;
-  --ds-map: #a6e22e;
-  --ds-bitset: #66d9ef;
-  --ds-scalar: #ae81ff;
+  --ds-read: #7c4dff;
+  --ds-write: #4d8a14;
+  --ds-graph: #d81a5d;
+  --ds-tree: #4d8a14;
+  --ds-trie: #a37b00;
+  --ds-matrix: #007ea7;
+  --ds-array: #c46200;
+  --ds-queue: #007ea7;
+  --ds-stack: #d81a5d;
+  --ds-string: #a37b00;
+  --ds-map: #4d8a14;
+  --ds-bitset: #007ea7;
+  --ds-scalar: #7c4dff;
 }
 
 /* ─── Solarized Light Theme ────────────────────────────────────────────────── */
@@ -559,16 +572,16 @@ a {
 /* ─── Nord Theme (Light) ───────────────────────────────────────────────────── */
 [data-theme="nord-light"] {
   --bg: #eceff4;
-  --surface: #e5e9f0;
-  --surface-2: #d8dee9;
+  --surface: #ffffff;
+  --surface-2: #e5e9f0;
   --text: #2e3440;
   --muted: #4c566a;
-  --border: #c0c8d6;
+  --border: #cbd3e0;
   --border-2: #81a1c1;
-  --accent: #5e81ac;
+  --accent: #4c72a3;
   --accent-2: #3b6ea5;
   --accent-3: #2d527c;
-  --success: #a3be8c;
+  --success: #4c7a34;
   --failure: #bf616a;
   --glow: rgba(94, 129, 172, 0.15);
   --glow-soft: rgba(94, 129, 172, 0.05);
@@ -704,13 +717,13 @@ a {
 }
 
 [data-theme="tokyo-night-light"] {
-  --bg: #d5d6db;
-  --surface: #e1e2e7;
-  --surface-2: #c4c8d4;
-  --text: #3760bf;
-  --muted: #848cb5;
-  --border: #b4b8c5;
-  --border-2: #8c92a6;
+  --bg: #eef0f6;
+  --surface: #ffffff;
+  --surface-2: #e2e5ef;
+  --text: #1f2335;
+  --muted: #565f89;
+  --border: #cfd4e2;
+  --border-2: #9aa2be;
   --accent: #2e7de9;
   --accent-2: #485e30;
   --accent-3: #8f5e15;

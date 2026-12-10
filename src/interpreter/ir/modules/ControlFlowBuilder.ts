@@ -32,7 +32,7 @@ export function wrapInBlock(n: SyntaxNode, builder: IRBuilder): IRBlock {
   };
 }
 
-export function buildIfStatement(node: SyntaxNode, builder: IRBuilder): IRIfStatement {
+export function buildIfStatement(node: SyntaxNode, builder: IRBuilder): IRIfStatement | IRBlock {
   const conditionNode = node.namedChildren.find(
     (c: any) => c.type === "condition_clause" || c.type === "parenthesized_expression",
   );
@@ -42,15 +42,39 @@ export function buildIfStatement(node: SyntaxNode, builder: IRBuilder): IRIfStat
   const alternateNode = elseClause?.namedChildren[0];
   if (!conditionNode || !consequentNode)
     throw new Error(`Syntax Error at line ${node.startPosition.row + 1}: Malformed if statement.`);
+
+  const initNode =
+    (typeof (node as any).childForFieldName === "function"
+      ? (node as any).childForFieldName("initializer")
+      : null) ??
+    (conditionNode.type === "condition_clause" && conditionNode.namedChildren.length >= 2
+      ? conditionNode.namedChildren[0]
+      : null);
+
   const conditionExpr =
-    conditionNode.type === "condition_clause" ? conditionNode.namedChildren[0] : conditionNode;
-  return {
+    conditionNode.type === "condition_clause"
+      ? conditionNode.namedChildren[conditionNode.namedChildren.length - 1]
+      : conditionNode;
+
+  const ifStmt: IRIfStatement = {
     kind: "IfStatement",
     line: node.startPosition.row + 1,
     condition: builder.buildExpression(conditionExpr),
     consequent: wrapInBlock(consequentNode, builder),
     alternate: alternateNode ? wrapInBlock(alternateNode, builder) : undefined,
   };
+
+  if (initNode) {
+    const unwrappedInit = initNode.type === "init_statement" ? initNode.namedChildren[0] : initNode;
+    const initStmt = unwrappedInit ? buildStatement(unwrappedInit, builder) : [];
+    const initArr = Array.isArray(initStmt) ? initStmt : [initStmt];
+    return {
+      kind: "Block",
+      line: node.startPosition.row + 1,
+      statements: [...initArr, ifStmt],
+    };
+  }
+  return ifStmt;
 }
 
 export function buildWhileStatement(node: SyntaxNode, builder: IRBuilder): IRWhileStatement {

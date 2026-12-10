@@ -12,10 +12,20 @@ export function handleStdIo(
 ): CppValue | undefined {
   if (fn === "printf" || fn === "fprintf") {
     const rawArgs = callNode.arguments.map((a: any) => currentEvaluator.evaluate(a));
-    const fmtStr = String(rawArgs[0] ?? "");
-    let argIdx = 1;
-    const formatted = fmtStr.replace(/%[-+0 #]*\d*(?:\.\d+)?[diouxXeEfgGscpn%lh]/g, (match) =>
-      match === "%%" ? "%" : String(rawArgs[argIdx++] ?? ""),
+    const startIdx = fn === "fprintf" ? 1 : 0;
+    const fmtStr = String(rawArgs[startIdx] ?? "");
+    let argIdx = startIdx + 1;
+    const formatted = fmtStr.replace(
+      /%[-+0 #]*\d*(?:\.\d+)?(?:hh|ll|[hljzLt])?([diouxXeEfgGscpn%])/g,
+      (match, spec) => {
+        if (match === "%%") return "%";
+        const val = rawArgs[argIdx++];
+        if (spec === "f" || spec === "F") {
+          const precMatch = match.match(/\.(\d+)/);
+          if (precMatch && typeof val === "number") return val.toFixed(parseInt(precMatch[1], 10));
+        }
+        return String(val ?? "");
+      },
     );
     ctx.eventEmitter.emit(callNode.line, EventType.WRITE, { output: formatted });
     return 0;

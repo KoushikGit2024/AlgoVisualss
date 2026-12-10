@@ -1,6 +1,7 @@
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
 import { DynamicPrimitive } from "./DynamicPrimitive";
+import { getPointerRanges, safeStringify } from "./visualizerUtils";
 
 export interface D1ArrayProps {
   value: (number | string)[];
@@ -32,35 +33,7 @@ const D1Array = ({
   // 1. Bulletproof validation
   const safeValue = Array.isArray(value) ? value : [];
 
-  // Auto-detect ranges from pointer pairs
-  const rangePointerPairs = [
-    ["left", "right"],
-    ["l", "r"],
-    ["start", "end"],
-    ["low", "high"],
-    ["first", "last"],
-  ];
-
-  const effectiveRanges = [...highLightRange];
-
-  if (pointers && pointers.length > 0) {
-    rangePointerPairs.forEach(([startName, endName]) => {
-      const startPtrs = pointers.filter(
-        (p) => p.name.toLowerCase() === startName || p.name.toLowerCase().endsWith(`_${startName}`),
-      );
-      const endPtrs = pointers.filter(
-        (p) => p.name.toLowerCase() === endName || p.name.toLowerCase().endsWith(`_${endName}`),
-      );
-
-      startPtrs.forEach((start) => {
-        endPtrs.forEach((end) => {
-          if (start.index <= end.index) {
-            effectiveRanges.push([start.index, end.index]);
-          }
-        });
-      });
-    });
-  }
+  const effectiveRanges = getPointerRanges(pointers, highLightRange);
 
   const isInRange = (idx: number) => {
     if (effectiveRanges.length === 0) return false;
@@ -84,7 +57,7 @@ const D1Array = ({
 
   if (safeValue.length === 0) {
     return (
-      <div className="w-full flex items-center justify-center p-4">
+      <div className="w-full flex items-center justify-center p-2">
         <span className="text-muted text-[10px] font-mono border border-dashed border-border rounded p-2">
           Awaiting valid 1D Array initialization...
         </span>
@@ -94,14 +67,34 @@ const D1Array = ({
 
   return (
     <div
-      className="overflow-auto styled-scrollbar w-full h-full relative grid"
+      role="img"
+      aria-label="1D Array visualization"
+      className="w-max min-w-full relative grid"
       style={{ placeItems: "safe center" }}
     >
       <motion.div
         variants={containerVariants}
         initial="hidden"
         animate="show"
-        className="flex items-center justify-center gap-0.75 relative w-max px-8 py-16"
+        className={`flex items-center justify-center gap-0.75 relative w-max pt-2 ${pointers.length > 0 ? "px-6" : "px-3"}`}
+        style={{
+          paddingBottom:
+            pointers.length > 0
+              ? 18 +
+                Math.max(
+                  1,
+                  ...Array.from(
+                    pointers
+                      .reduce(
+                        (m, p) => m.set(p.index, (m.get(p.index) ?? 0) + 1),
+                        new Map<number, number>(),
+                      )
+                      .values(),
+                  ),
+                ) *
+                  24
+              : 8,
+        }}
       >
         <AnimatePresence mode="popLayout">
           {/* CRITICAL: Mapping over safeValue, never value */}
@@ -185,7 +178,7 @@ const D1Array = ({
             }
 
             const isComplex = typeof val === "object" && val !== null;
-            const safeValToDisplay = isComplex ? JSON.stringify(val) : String(val);
+            const safeValToDisplay = safeStringify(val);
             const valLen = safeValToDisplay.length;
             const fontSizeClass =
               valLen > 4
@@ -267,7 +260,7 @@ const D1Array = ({
                                 damping: 25,
                                 mass: 0.8,
                               }}
-                              className="text-[9px] font-mono font-bold bg-surface-2 text-accent-3 px-1 rounded border border-accent-3/30 whitespace-nowrap"
+                              className="text-[10px] font-mono font-bold leading-none bg-text text-bg px-1.5 py-0.5 rounded-sm border border-accent-3 shadow-sm whitespace-nowrap"
                             >
                               {ptr.name}
                             </motion.span>

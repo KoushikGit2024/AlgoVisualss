@@ -4,14 +4,27 @@ import ALGODATA from '../src/Pages/algorithms/data/AlgoData';
 
 const DOMAIN = 'https://algovisuals-na1c.onrender.com';
 
-function generateSitemap() {
-  const staticRoutes = [
-    '/',
-    '/algorithms',
-    '/visualizer',
-    '/editor',
-  ];
+function extractVisualizerRoutes(): string[] {
+  const routes: string[] = [];
+  const platformDataPath = path.resolve(
+    process.cwd(),
+    'src/Pages/visualizer/data/PlatformData.tsx'
+  );
+  if (!fs.existsSync(platformDataPath)) return routes;
 
+  const content = fs.readFileSync(platformDataPath, 'utf-8');
+  const hrefRegex = /href:\s*["'](\/visualizer[^"']+)["']/g;
+  let match: RegExpExecArray | null;
+  while ((match = hrefRegex.exec(content)) !== null) {
+    routes.push(match[1]);
+  }
+  return routes;
+}
+
+function generateSitemap(): string {
+  const lastmod = new Date().toISOString().split('T')[0];
+
+  const staticRoutes = ['/', '/algorithms', '/visualizer', '/editor'];
   const dynamicRoutes: string[] = [];
 
   ALGODATA.forEach((category: any) => {
@@ -27,47 +40,65 @@ function generateSitemap() {
     }
   });
 
-  const allRoutes = [...staticRoutes, ...dynamicRoutes];
+  const visualizerRoutes = extractVisualizerRoutes();
+  const allRoutes = Array.from(
+    new Set([...staticRoutes, ...dynamicRoutes, ...visualizerRoutes])
+  );
 
-  const sitemapContent = `<?xml version="1.0" encoding="UTF-8"?>
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${allRoutes
-  .map(
-    (route) => `  <url>
+  .map((route) => {
+    const priority =
+      route === '/'
+        ? '1.0'
+        : staticRoutes.includes(route)
+          ? '0.9'
+          : route.split('/').filter(Boolean).length <= 2
+            ? '0.8'
+            : '0.7';
+    return `  <url>
     <loc>${DOMAIN}${route}</loc>
+    <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>${route === '/' ? '1.0' : '0.8'}</priority>
-  </url>`
-  )
+    <priority>${priority}</priority>
+  </url>`;
+  })
   .join('\n')}
-</urlset>`;
-
-  return sitemapContent;
+</urlset>
+`;
 }
 
-function generateRobots() {
+function generateRobots(): string {
   return `User-agent: *
 Allow: /
 
-Host: ${DOMAIN}
 Sitemap: ${DOMAIN}/sitemap.xml
 `;
 }
 
+function writeSeoFiles(targetDir: string, sitemap: string, robots: string) {
+  if (!fs.existsSync(targetDir)) {
+    fs.mkdirSync(targetDir, { recursive: true });
+  }
+  fs.writeFileSync(path.join(targetDir, 'sitemap.xml'), sitemap, 'utf-8');
+  fs.writeFileSync(path.join(targetDir, 'robots.txt'), robots, 'utf-8');
+}
+
 function main() {
+  const sitemap = generateSitemap();
+  const robots = generateRobots();
+
+  const publicPath = path.resolve(process.cwd(), 'public');
   const distPath = path.resolve(process.cwd(), 'dist');
-  
-  if (!fs.existsSync(distPath)) {
-    fs.mkdirSync(distPath, { recursive: true });
+
+  writeSeoFiles(publicPath, sitemap, robots);
+  if (fs.existsSync(distPath)) {
+    writeSeoFiles(distPath, sitemap, robots);
   }
 
-  const sitemapPath = path.join(distPath, 'sitemap.xml');
-  const robotsPath = path.join(distPath, 'robots.txt');
-
-  fs.writeFileSync(sitemapPath, generateSitemap(), 'utf-8');
-  fs.writeFileSync(robotsPath, generateRobots(), 'utf-8');
-
-  console.log('Generated sitemap.xml and robots.txt successfully.');
+  const urlCount = (sitemap.match(/<url>/g) || []).length;
+  console.log(`Generated sitemap.xml (${urlCount} URLs) and robots.txt successfully.`);
 }
 
 main();

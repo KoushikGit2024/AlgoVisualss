@@ -1,6 +1,7 @@
-import React,{ useState, useRef, useEffect } from "react";
+import { safeGetItem } from "../../../lib/safeStorage";
+import React, { useState, useRef, useEffect } from "react";
 import { cn } from "../../../lib/utils";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Lightbulb,
   AlertTriangle,
@@ -79,13 +80,16 @@ const renderTableCell = (cellText: string) => {
     if (match.index > lastIndex) {
       parts.push(cellText.substring(lastIndex, match.index));
     }
-    
+
     parts.push(
-      <span key={match.index} className="font-medium text-accent group-hover:text-accent-2 transition-colors">
+      <span
+        key={match.index}
+        className="font-medium text-accent group-hover:text-accent-2 transition-colors"
+      >
         {match[1]}
-      </span>
+      </span>,
     );
-    
+
     lastIndex = match.index + match[0].length;
   }
 
@@ -95,7 +99,13 @@ const renderTableCell = (cellText: string) => {
 
   if (parts.length === 0) return cellText;
 
-  return <>{parts.map((part, i) => <React.Fragment key={i}>{part}</React.Fragment>)}</>;
+  return (
+    <>
+      {parts.map((part, i) => (
+        <React.Fragment key={i}>{part}</React.Fragment>
+      ))}
+    </>
+  );
 };
 
 const ClickableTableRow = ({ row }: { row: string[] }) => {
@@ -221,10 +231,7 @@ export const renderNodes = (nodes: ContentBlock, isInsideCard = false) => {
       /* ── Paragraph ─────────────────────────────────────────────────── */
       case "p":
         return (
-          <p
-            key={index}
-            className="text-[0.8125em] leading-relaxed text-muted mb-3 last:mb-0"
-          >
+          <p key={index} className="text-[0.8125em] leading-relaxed text-muted mb-3 last:mb-0">
             {node.text}
           </p>
         );
@@ -366,11 +373,7 @@ export const renderNodes = (nodes: ContentBlock, isInsideCard = false) => {
           >
             <div className={cn(`${c.iconClass} shrink-0 mt-0.5`)}>{c.icon}</div>
             <div>
-              <span
-                className={cn(
-                  `${c.labelClass} font-mono text-[0.625em] tracking-widest mr-2`,
-                )}
-              >
+              <span className={cn(`${c.labelClass} font-mono text-[0.625em] tracking-widest mr-2`)}>
                 {c.label}
               </span>
               <span className="text-[0.78125em] leading-relaxed">{node.text}</span>
@@ -473,12 +476,12 @@ const ComplexityCard = ({
 /* ─── Main component ───────────────────────────────────────────────────────── */
 const DocParser = ({ data }: { data: any }) => {
   const [fontSize, setFontSize] = useState<"sm" | "md" | "lg">(
-    () => (localStorage.getItem("appFontSize") as "sm" | "md" | "lg") || "md"
+    () => (safeGetItem("appFontSize") as "sm" | "md" | "lg") || "md",
   );
 
   useEffect(() => {
     const handleFontSizeChange = () => {
-      setFontSize((localStorage.getItem("appFontSize") as "sm" | "md" | "lg") || "md");
+      setFontSize((safeGetItem("appFontSize") as "sm" | "md" | "lg") || "md");
     };
     window.addEventListener("font-size-change", handleFontSizeChange);
     return () => window.removeEventListener("font-size-change", handleFontSizeChange);
@@ -500,8 +503,10 @@ const DocParser = ({ data }: { data: any }) => {
   if (Array.isArray(data.items)) {
     const topic = data as TopicItem;
     return (
-      <div className="w-full h-full overflow-y-auto styled-scrollbar bg-bg" style={{ fontSize: baseFontSize }}>
-        <article className="w-full max-w-[1200px] mx-auto px-6 py-8 pb-16">{renderNodes(topic.about)}</article>
+      <div className="w-full bg-bg" style={{ fontSize: baseFontSize }}>
+        <article className="w-full max-w-[1400px] mx-auto px-6 lg:px-10 py-8 pb-16">
+          {renderNodes(topic.about)}
+        </article>
       </div>
     );
   }
@@ -510,8 +515,8 @@ const DocParser = ({ data }: { data: any }) => {
   const sub = data as AlgorithmItem;
 
   return (
-    <div className="w-full h-full overflow-y-auto styled-scrollbar bg-bg" style={{ fontSize: baseFontSize }}>
-      <article className="w-full max-w-[1200px] mx-auto px-5 py-6 pb-16 flex flex-col gap-7">
+    <div className="w-full bg-bg" style={{ fontSize: baseFontSize }}>
+      <article className="w-full max-w-[1400px] mx-auto px-5 lg:px-10 py-6 pb-16 flex flex-col gap-7">
         <section>
           {sub.about && sub.about.length > 0 && sub.about[0].tag === "h1" ? (
             <div className="flex items-center justify-between mb-3 pb-2 border-b border-border mt-6 first:mt-0">
@@ -599,13 +604,13 @@ const DocParser = ({ data }: { data: any }) => {
             </div>
             <div className="p-4 flex flex-wrap gap-3">
               {sub.related.map((rel, i) => (
-                <a
+                <Link
                   key={i}
-                  href={rel.href}
+                  to={rel.href}
                   className="font-mono text-[0.8125em] text-accent hover:text-accent-2 transition-colors border border-border rounded px-3 py-1.5 bg-surface-2/50 hover:bg-surface-2"
                 >
                   {rel.name}
-                </a>
+                </Link>
               ))}
             </div>
           </section>
@@ -616,4 +621,3 @@ const DocParser = ({ data }: { data: any }) => {
 };
 
 export default DocParser;
-

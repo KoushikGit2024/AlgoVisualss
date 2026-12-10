@@ -1,3 +1,4 @@
+import { safeGetItem } from "../../lib/safeStorage";
 import { useRef, useEffect, useState, memo } from "react";
 import { Copy, Check } from "lucide-react";
 import Editor from "@monaco-editor/react";
@@ -21,7 +22,7 @@ const CodeEditor = ({
 
   const [copied, setCopied] = useState(false);
   const [editorFontSize, setEditorFontSize] = useState(() => {
-    const f = localStorage.getItem("appFontSize") || "md";
+    const f = safeGetItem("appFontSize") || "md";
     if (f === "sm") return 11;
     if (f === "lg") return 18;
     return 14;
@@ -29,7 +30,7 @@ const CodeEditor = ({
 
   useEffect(() => {
     const handleFontSizeChange = () => {
-      const f = localStorage.getItem("appFontSize") || "md";
+      const f = safeGetItem("appFontSize") || "md";
       if (f === "sm") setEditorFontSize(11);
       else if (f === "lg") setEditorFontSize(18);
       else setEditorFontSize(14);
@@ -38,10 +39,19 @@ const CodeEditor = ({
     return () => window.removeEventListener("font-size-change", handleFontSizeChange);
   }, []);
 
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   const handleCopy = () => {
-    navigator.clipboard.writeText(code);
+    navigator.clipboard?.writeText(code).catch(() => {});
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
   const applyDynamicTheme = (monaco: any) => {

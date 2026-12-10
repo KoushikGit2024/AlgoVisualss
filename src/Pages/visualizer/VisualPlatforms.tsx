@@ -13,23 +13,24 @@ export default function VisualPlatforms() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-(--bg,#0D0B14) text-(--text,#F8FAFC) font-['Syne',system-ui,sans-serif] relative overflow-x-hidden">
+    <div className="min-h-full bg-(--bg,#0D0B14) text-(--text,#F8FAFC) font-['Syne',system-ui,sans-serif] relative overflow-x-hidden">
       <SEO
         title="Visualizer Profiles"
         description="Select an algorithmic platform to visualize and trace C++ code execution step-by-step."
+        canonical="https://algovisuals-na1c.onrender.com/visualizer"
       />
       {/* Background */}
-      <div className="relative z-10 max-w-7xl mx-auto px-5 pt-8 pb-16 md:px-7 md:pt-12 md:pb-25">
+      <div className="relative z-10 w-full max-w-[1680px] mx-auto px-5 pt-8 pb-16 sm:px-8 lg:px-10 sm:pt-10">
         {/* ── Header ── */}
         <header
           className="mb-12"
           style={{ animation: "vpHdr 0.55s cubic-bezier(0.2,0,0,1) forwards" }}
         >
           <div className="inline-flex items-center gap-2.5 font-['JetBrains_Mono','Fira_Code',monospace] text-[10px] text-(--accent,#818CF8) uppercase tracking-[0.2em] mb-4">
-            <span 
-              className="w-1.5 h-1.5 rounded-full bg-(--accent,#818CF8) shrink-0 shadow-[0_0_8px_rgba(129,140,248,0.6)]" 
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-(--accent,#818CF8) shrink-0 shadow-[0_0_8px_var(--accent)]"
               style={{ animation: "vpBlink 2s ease-in-out infinite" }}
-              aria-hidden="true" 
+              aria-hidden="true"
             />
             Live Platform Index
           </div>
@@ -53,7 +54,7 @@ export default function VisualPlatforms() {
         </header>
 
         {/* ── Grid ── */}
-        <div className="grid grid-cols-1 md:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3 md:gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5">
           {PLATFORMDATA.map((platform, i) => (
             <PlatformCard
               key={platform.href}
@@ -112,15 +113,15 @@ function PlatformCard({
       {/* Tags List */}
       {!platform.featured && (
         <div className="flex gap-1.5 mb-3">
-          <span className="font-['JetBrains_Mono','Fira_Code',monospace] text-[9px] uppercase tracking-[0.12em] text-[#d38634] border border-[rgba(187,62,4,0.3)] bg-[rgba(52,211,153,0.05)] py-0.75 px-2 rounded">
-            Under Developement
+          <span className="font-['JetBrains_Mono','Fira_Code',monospace] text-[9px] uppercase tracking-[0.12em] text-amber-500 border border-amber-500/30 bg-amber-500/10 py-0.75 px-2 rounded">
+            Under Development
           </span>
         </div>
       )}
 
       {/* Name with Dynamic Underline */}
       <div className="mb-2">
-        <h2 className="text-[20px ] font-bold text-(--text,#F8FAFC) tracking-[-0.02em] leading-[1.2] relative inline-block">
+        <h2 className="text-[20px] font-bold text-(--text,#F8FAFC) tracking-[-0.02em] leading-[1.2] relative inline-block">
           {platform.name}
           <span className="absolute left-0 -bottom-0.5 w-full h-0.5 bg-(--brand-color) origin-right scale-x-0 transition-transform duration-300 ease-in-out group-hover:scale-x-100 group-hover:origin-left" />
         </h2>
@@ -136,14 +137,14 @@ function PlatformCard({
         {platform.stats.map((stat: string) => (
           <div
             key={stat}
-            className="flex items-center gap-2.5 text-[12.5px] text-(--muted,#94A3B8) transition-colors duration-300 ease-in-out group-hover:text-[rgba(248,250,252,0.85)]"
+            className="flex items-center gap-2.5 text-[12.5px] text-(--muted,#94A3B8) transition-colors duration-300 ease-in-out group-hover:text-(--text)"
           >
             <svg
               width="14"
               height="14"
               viewBox="0 0 24 24"
               fill="none"
-              className="text-(--border,#2A2445) transition-colors duration-300 ease-in-out group-hover:text-(--brand-color)"
+              className="text-(--muted)/60 transition-colors duration-300 ease-in-out group-hover:text-(--brand-color)"
             >
               <path
                 d="M20 6L9 17L4 12"

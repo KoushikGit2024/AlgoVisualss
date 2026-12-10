@@ -1,3 +1,4 @@
+import { safeGetItem, safeSetItem } from "../../lib/safeStorage";
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Settings, Monitor, Moon, Sun } from "lucide-react";
@@ -36,15 +37,14 @@ export function NavbarSettingsDropdown({
   setThemeDropdownOpen,
 }: NavbarSettingsDropdownProps) {
   const [fontSize, setFontSize] = useState<"sm" | "md" | "lg">(
-    () => (localStorage.getItem("appFontSize") as "sm" | "md" | "lg") || "md",
+    () => (safeGetItem("appFontSize") as "sm" | "md" | "lg") || "md",
   );
 
   useEffect(() => {
     const root = document.documentElement;
-    if (fontSize === "sm") root.style.fontSize = "12px";
-    else if (fontSize === "lg") root.style.fontSize = "20px";
-    else root.style.fontSize = "16px";
-    localStorage.setItem("appFontSize", fontSize);
+    root.style.fontSize = "";
+    root.setAttribute("data-font-size", fontSize);
+    safeSetItem("appFontSize", fontSize);
     window.dispatchEvent(new Event("font-size-change"));
   }, [fontSize]);
 
@@ -52,7 +52,7 @@ export function NavbarSettingsDropdown({
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setThemeDropdownOpen(!themeDropdownOpen)}
-        className="flex items-center justify-center w-[38px] h-[38px] rounded-[10px] border border-(--border) bg-transparent text-(--muted) cursor-pointer transition-all duration-200 ease-in-out hover:text-(--muted) hover:border-(--border) hover:bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] hover:-translate-y-px hover:shadow-[0_4px_12px_color-mix(in_srgb,var(--accent)_10%,transparent)] active:translate-y-px"
+        className="flex items-center justify-center w-[38px] h-[38px] rounded-md border border-(--border) bg-transparent text-(--muted) cursor-pointer transition-all duration-200 ease-in-out hover:text-(--text) hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))] hover:bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] hover:-translate-y-px hover:shadow-[0_4px_12px_color-mix(in_srgb,var(--accent)_10%,transparent)] active:translate-y-px"
         aria-label="Settings"
       >
         <Settings size={18} />
@@ -65,7 +65,7 @@ export function NavbarSettingsDropdown({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="absolute right-0 mt-2 w-72 rounded-lg bg-(--surface) border border-(--border) shadow-[0_12px_40px_rgba(0,0,0,0.15)] overflow-hidden origin-top-right z-50 flex flex-col"
+            className="absolute right-0 mt-2 w-72 rounded-md bg-(--surface) border border-(--border) shadow-[0_12px_40px_rgba(0,0,0,0.15)] overflow-hidden origin-top-right z-50 flex flex-col"
           >
             <div className="px-4 py-3 border-b border-(--border) bg-(--surface-2)">
               <span className="text-[12px] font-bold uppercase tracking-wider text-(--text)">
@@ -79,16 +79,16 @@ export function NavbarSettingsDropdown({
                 <span className="text-[11px] font-bold text-(--muted) uppercase tracking-wider">
                   Appearance
                 </span>
-                <div className="flex bg-(--surface-2) p-1 rounded-lg border border-(--border)">
+                <div className="flex bg-(--surface-2) p-1 rounded-md border border-(--border)">
                   {(["light", "dark", "system"] as const).map((t) => (
                     <button
                       key={t}
                       onClick={() => setTheme(t)}
                       className={cn(
-                        "flex flex-1 justify-center items-center gap-1.5 px-2 py-1.5 rounded-md text-xs font-medium transition-colors capitalize",
+                        "flex flex-1 justify-center items-center gap-1.5 px-2 py-1.5 rounded-sm text-xs font-medium transition-colors capitalize",
                         theme === t
                           ? "bg-(--surface) text-(--accent) shadow-sm border border-(--border)"
-                          : "text-(--muted) hover:text-(--text) border border-transparent"
+                          : "text-(--muted) hover:text-(--text) border border-transparent",
                       )}
                     >
                       <ThemeIcon theme={t} size={14} />
@@ -117,7 +117,7 @@ export function NavbarSettingsDropdown({
                   <button
                     onClick={() => setFontSize("sm")}
                     className={cn(
-                      "flex-1 py-1.5 rounded-md border text-[12px] transition-all",
+                      "flex-1 py-1.5 rounded-sm border text-[12px] transition-all",
                       fontSize === "sm"
                         ? "bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] border-(--accent) text-(--accent) font-semibold"
                         : "bg-(--surface-2) border-(--border) text-(--text) font-medium hover:border-(--accent) hover:text-(--accent)",
@@ -128,7 +128,7 @@ export function NavbarSettingsDropdown({
                   <button
                     onClick={() => setFontSize("md")}
                     className={cn(
-                      "flex-1 py-1.5 rounded-md border text-[12px] transition-all",
+                      "flex-1 py-1.5 rounded-sm border text-[12px] transition-all",
                       fontSize === "md"
                         ? "bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] border-(--accent) text-(--accent) font-semibold"
                         : "bg-(--surface-2) border-(--border) text-(--text) font-medium hover:border-(--accent) hover:text-(--accent)",
@@ -139,7 +139,7 @@ export function NavbarSettingsDropdown({
                   <button
                     onClick={() => setFontSize("lg")}
                     className={cn(
-                      "flex-1 py-1.5 rounded-md border text-[12px] transition-all",
+                      "flex-1 py-1.5 rounded-sm border text-[12px] transition-all",
                       fontSize === "lg"
                         ? "bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] border-(--accent) text-(--accent) font-semibold"
                         : "bg-(--surface-2) border-(--border) text-(--text) font-medium hover:border-(--accent) hover:text-(--accent)",

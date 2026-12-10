@@ -26,6 +26,28 @@ export function getDeclaratorName(node: SyntaxNode): string {
     return node.child(0) ? getDeclaratorName(node.child(0)!) : "unknown";
   }
 
+  if (node.type === "parenthesized_declarator") {
+    if (node.namedChildren.length > 0) return getDeclaratorName(node.namedChildren[0]);
+    return node.child(1) ? getDeclaratorName(node.child(1)!) : "unknown";
+  }
+
+  if (node.type === "structured_binding_declarator") {
+    const names = node.namedChildren.map((c) => c.text.trim()).filter(Boolean);
+    return `[${names.join(", ")}]`;
+  }
+
+  if (node.type === "qualified_identifier") {
+    const ptrDecl = node.namedChildren.find(
+      (c) => c.type === "pointer_type_declarator" || c.type === "pointer_declarator",
+    );
+    if (ptrDecl) return getDeclaratorName(ptrDecl);
+  }
+
+  if (node.type === "pointer_type_declarator") {
+    if (node.namedChildren.length > 0) return getDeclaratorName(node.namedChildren[0]);
+    return node.child(1) ? getDeclaratorName(node.child(1)!) : "unknown";
+  }
+
   return node.text || "unknown";
 }
 
@@ -33,7 +55,38 @@ export function buildVariableDeclaration(
   node: SyntaxNode,
   builder: IRBuilder,
 ): IRVariableDeclaration[] {
-  const typeNode = node.child(0);
+  const TYPE_NODE_KINDS = new Set([
+    "primitive_type",
+    "sized_type_specifier",
+    "template_type",
+    "type_identifier",
+    "qualified_identifier",
+    "scoped_type_identifier",
+    "struct_specifier",
+    "class_specifier",
+    "enum_specifier",
+    "placeholder_type_specifier",
+    "decltype",
+    "auto",
+  ]);
+  const typeNode =
+    node.namedChildren.find((c) => TYPE_NODE_KINDS.has(c.type)) ??
+    node.children.find(
+      (c) =>
+        c.type !== "type_qualifier" &&
+        c.type !== "storage_class_specifier" &&
+        ![
+          "const",
+          "static",
+          "volatile",
+          "constexpr",
+          "inline",
+          "extern",
+          "mutable",
+          "register",
+        ].includes(c.text),
+    ) ??
+    node.child(0);
   if (!typeNode) {
     throw new Error(
       `Compilation Error at line ${node.startPosition.row + 1}: Malformed variable declaration — missing type node.`,
@@ -46,15 +99,19 @@ export function buildVariableDeclaration(
 
   const declarators = node.namedChildren.filter(
     (c) =>
+      c !== typeNode &&
       c.type !== "primitive_type" &&
       c.type !== "type_identifier" &&
       c.type !== "sized_type_specifier" &&
       c.type !== "template_type" &&
+      c.type !== "scoped_type_identifier" &&
       c.type !== "type_qualifier" &&
       c.type !== "storage_class_specifier" &&
       c.type !== "struct_specifier" &&
+      c.type !== "class_specifier" &&
       c.type !== "enum_specifier" &&
-      c.type !== "placeholder_type_specifier",
+      c.type !== "placeholder_type_specifier" &&
+      c.type !== "decltype",
   );
 
   const targetDeclarators = declarators.length > 0 ? declarators : node.namedChildren.slice(1);
@@ -208,6 +265,16 @@ export function buildVariableDeclaration(
       declaratorNode.type === "init_declarator"
         ? (declaratorNode.child(0) as SyntaxNode)
         : declaratorNode;
+    if (
+      (currDecl?.type === "function_declarator" &&
+        currDecl.namedChildren[0]?.type === "parenthesized_declarator") ||
+      (currDecl?.type === "qualified_identifier" &&
+        currDecl.namedChildren.some(
+          (c) => c.type === "pointer_type_declarator" || c.type === "pointer_declarator",
+        ))
+    ) {
+      actualType = "auto";
+    }
     while (
       currDecl &&
       (currDecl.type === "pointer_declarator" ||
@@ -223,9 +290,10 @@ export function buildVariableDeclaration(
       } else if (currDecl.type === "array_declarator") {
         actualType += "[]";
         const sizeNodes = (currDecl as any).namedChildren?.filter(
-          (c: any) => c.type === "number_literal" || c.type === "identifier"
+          (c: any) => c.type === "number_literal" || c.type === "identifier",
         );
-        const sizeNode = sizeNodes && sizeNodes.length > 0 ? sizeNodes[sizeNodes.length - 1] : undefined;
+        const sizeNode =
+          sizeNodes && sizeNodes.length > 0 ? sizeNodes[sizeNodes.length - 1] : undefined;
         if (sizeNode && sizeNode.type !== "array_declarator") {
           try {
             const sizeExpr = builder.buildExpression(sizeNode);

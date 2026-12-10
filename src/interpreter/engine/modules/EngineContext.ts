@@ -10,6 +10,7 @@ import type { ScopeManager } from "../../runtime/ScopeManager";
 
 export interface EngineContext {
   functions: Map<string, IRFunctionDeclaration>;
+  functionOverloads?: Map<string, IRFunctionDeclaration[]>;
   classBlueprints: Map<string, IRStructDeclaration>;
   enumBlueprints: Map<string, IREnumDeclaration>;
   typeAliases: Map<string, string>;
@@ -19,5 +20,9 @@ export interface EngineContext {
   breakpoints: Breakpoint[];
   globalScopeManager: ScopeManager | null;
   lambdaCounter: number;
-  provideInput: () => CppValue | undefined;
+  provideInput: (meta?: {
+    variable?: string;
+    varType?: string;
+    line?: number;
+  }) => CppValue | undefined;
 }

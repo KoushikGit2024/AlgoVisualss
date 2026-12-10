@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
-import ALGODATA from "./data/AlgoData";
+import { Link } from "react-router-dom";
+import ALGO_INDEX from "./data/algoIndex";
 import "./AlgoDirector.css";
 import { cn } from "../../lib/utils";
 import SEO from "../../components/SEO";
 import { CategoryIcon } from "../../components/icons";
 
 /* ─── Complexity filter config ──────────────────────────────────────────────── */
-type Algorithm = (typeof ALGODATA)[number];
+type Algorithm = (typeof ALGO_INDEX)[number];
 const FILTERS = [
   { label: "All", test: () => true },
   { label: "O(1)", test: (a: Algorithm) => a.complexity && a.complexity.startsWith("O(1)") },
@@ -38,7 +39,7 @@ export default function AlgoDirector() {
 
   const currentFilter = FILTERS.find((f) => f.label === activeFilter) ?? FILTERS[0];
 
-  const filtered = ALGODATA.filter((a) => {
+  const filtered = ALGO_INDEX.filter((a) => {
     const matchSearch =
       !query ||
       a.name.toLowerCase().includes(query.toLowerCase()) ||
@@ -46,11 +47,11 @@ export default function AlgoDirector() {
     return matchSearch && currentFilter.test(a);
   });
 
-  const totalPatterns = ALGODATA.reduce((s, a) => s + (a.items?.length || 0), 0);
+  const totalPatterns = ALGO_INDEX.reduce((s, a) => s + (a.items?.length || 0), 0);
   const filteredPatt = filtered.reduce((s, a) => s + (a.items?.length || 0), 0);
 
   return (
-    <div className="min-h-screen bg-(--bg,#0D0B14) text-(--text,#EDE9FF) font-['Syne',system-ui,sans-serif] relative overflow-x-hidden">
+    <div className="min-h-full bg-(--bg,#0D0B14) text-(--text,#EDE9FF) font-['Syne',system-ui,sans-serif] relative overflow-x-hidden">
       <SEO
         title="Algorithm Reference Index"
         description="Explore our comprehensive library of algorithms and data structures. Filter by complexity and discover patterns."
@@ -69,9 +70,9 @@ export default function AlgoDirector() {
         }}
       />
       {/* Background Grid Pattern */}
-      <div className="fixed inset-0 pointer-events-none z-0 bg-[radial-gradient(circle,rgba(129,140,248,0.055)_1px,transparent_1px)] bg-size-[28px_28px]" />
+      <div className="fixed inset-0 pointer-events-none z-0 bg-[radial-gradient(circle,var(--grid-line)_1px,transparent_1px)] bg-size-[28px_28px]" />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4.5 pt-8 pb-16 sm:px-7 sm:pt-12 sm:pb-25">
+      <div className="relative z-10 w-full max-w-[1680px] mx-auto px-5 pt-8 pb-16 sm:px-8 lg:px-10 sm:pt-10">
         {/* ── Header ── */}
         <header
           className="mb-10"
@@ -101,14 +102,14 @@ export default function AlgoDirector() {
             style={{ animation: "adFade 0.5s ease 0.25s both" }}
           >
             <div className="font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] sm:text-[12px] text-(--muted,#6B6487) px-3 sm:px-4.5 border-r border-(--border,#2A2445) first:pl-0">
-              <strong className="text-(--text,#EDE9FF) font-medium">{ALGODATA.length}</strong>{" "}
+              <strong className="text-(--text,#EDE9FF) font-medium">{ALGO_INDEX.length}</strong>{" "}
               topics
             </div>
             <div className="font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] sm:text-[12px] text-(--muted,#6B6487) px-3 sm:px-4.5 border-r border-(--border,#2A2445)">
               <strong className="text-(--text,#EDE9FF) font-medium">{totalPatterns}</strong>{" "}
               patterns
             </div>
-            <div className="font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] sm:text-[12px] text-(--muted,#6B6487)] px-3 sm:px-4.5">
+            <div className="font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] sm:text-[12px] text-(--muted,#6B6487) px-3 sm:px-4.5">
               v2.1
             </div>
           </div>
@@ -127,7 +128,7 @@ export default function AlgoDirector() {
               /
             </span>
             <input
-              className="w-full py-3.25 pr-4 pl-10 bg-(--surface,#13101F) border border-(--border,#2A2445) rounded-[10px] text-(--text,#EDE9FF) font-['JetBrains_Mono','Fira_Code',monospace] text-[13.5px] outline-none transition-[border-color,box-shadow] duration-200 caret-(--accent,#818CF8) placeholder:text-[rgba(107,100,135,0.5)] focus:border-(--accent,#818CF8) focus:shadow-[0_0_0_3px_rgba(129,140,248,0.08)]"
+              className="w-full py-3.25 pr-4 pl-10 bg-(--surface,#13101F) border border-(--border,#2A2445) rounded-[10px] text-(--text,#EDE9FF) font-['JetBrains_Mono','Fira_Code',monospace] text-[13.5px] outline-none transition-[border-color,box-shadow] duration-200 caret-(--accent,#818CF8) placeholder:text-(--muted)/60 focus:border-(--accent,#818CF8) focus:shadow-[0_0_0_3px_var(--glow)]"
               placeholder="search topics and patterns…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -142,7 +143,7 @@ export default function AlgoDirector() {
                 className={cn(
                   `font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] px-3.5 py-1.25 rounded-[7px] border bg-transparent cursor-pointer transition-colors duration-150 tracking-[0.04em] hover:border-(--accent,#818CF8) hover:text-(--accent,#818CF8) ${
                     activeFilter === f.label
-                      ? "bg-[rgba(129,140,248,0.10)] border-(--accent,#818CF8) text-(--accent,#818CF8)"
+                      ? "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] border-(--accent,#818CF8) text-(--accent,#818CF8)"
                       : "border-(--border,#2A2445) text-(--muted,#6B6487)"
                   }`,
                 )}
@@ -156,7 +157,7 @@ export default function AlgoDirector() {
         </div>
 
         <div
-          className="flex items-center justify-between mb-4.5 font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] text-[rgba(107,100,135,0.6)] tracking-[0.06em]"
+          className="flex items-center justify-between mb-4.5 font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] text-(--muted) tracking-[0.06em]"
           style={{ animation: "adFade 0.4s ease both" }}
           aria-live="polite"
         >
@@ -167,9 +168,9 @@ export default function AlgoDirector() {
         </div>
 
         {/* ── Grid ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-3.5 sm:gap-4">
           {filtered.length === 0 ? (
-            <div className="col-span-full py-22.5 text-center text-[rgba(107,100,135,0.4)]">
+            <div className="col-span-full py-22.5 text-center text-(--muted)/70">
               <span className="text-[38px] block mb-3.5 opacity-40" aria-hidden="true">
                 ◌
               </span>
@@ -199,9 +200,9 @@ function AlgoCard({ algo, index, mounted }: AlgoCardProps) {
   const patternCount = algo.items?.length || 0;
 
   return (
-    <a
-      href={algo.href}
-      className="group relative flex flex-col h-full bg-(--surface,#13101F) border border-(--border,#2A2445) rounded-xl py-5.5 px-6 cursor-pointer overflow-hidden opacity-0 no-underline transition-all duration-[0.22s] ease-in-out hover:border-[rgba(129,140,248,0.25)] hover:bg-(--surface-2,#1A1630) hover:-translate-y-0.75 hover:shadow-[0_18px_52px_rgba(0,0,0,0.38)]"
+    <Link
+      to={algo.href}
+      className="group relative flex flex-col h-full bg-(--surface,#13101F) border border-(--border,#2A2445) rounded-xl py-5.5 px-6 cursor-pointer overflow-hidden opacity-0 no-underline transition-all duration-[0.22s] ease-in-out hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--border))] hover:bg-(--surface-2,#1A1630) hover:-translate-y-0.75 hover:shadow-(--shadow-lg)"
       style={{
         animation: mounted
           ? `adCard 0.45s cubic-bezier(0.2,0,0,1) ${index * 42}ms forwards`
@@ -215,14 +216,14 @@ function AlgoCard({ algo, index, mounted }: AlgoCardProps) {
 
       {/* Background Number */}
       <span
-        className="absolute -bottom-1.5 right-2.5 font-['Syne',system-ui,sans-serif] font-extrabold text-[72px] text-[rgba(129,140,248,0.04)] leading-none pointer-events-none select-none transition-colors duration-[0.22s] ease-in-out group-hover:text-[rgba(129,140,248,0.065)]"
+        className="absolute -bottom-1.5 right-2.5 font-['Syne',system-ui,sans-serif] font-extrabold text-[72px] text-[color-mix(in_srgb,var(--accent)_7%,transparent)] leading-none pointer-events-none select-none transition-colors duration-[0.22s] ease-in-out group-hover:text-[color-mix(in_srgb,var(--accent)_12%,transparent)]"
         aria-hidden="true"
       >
         {patternCount}
       </span>
 
       <span
-        className="absolute top-4.5 right-4.5 font-['JetBrains_Mono','Fira_Code',monospace] text-[10px] text-(--border,#2A2445) tracking-[0.06em] transition-colors duration-[0.22s] ease-in-out group-hover:text-[rgba(129,140,248,0.35)]"
+        className="absolute top-4.5 right-4.5 font-['JetBrains_Mono','Fira_Code',monospace] text-[10px] text-(--muted)/55 tracking-[0.06em] transition-colors duration-[0.22s] ease-in-out group-hover:text-(--accent)"
         aria-hidden="true"
       >
         {String(index + 1).padStart(2, "0")}
@@ -240,7 +241,7 @@ function AlgoCard({ algo, index, mounted }: AlgoCardProps) {
 
       {!algo.featured && (
         <div className="flex gap-1.5 mb-3">
-          <span className="font-['JetBrains_Mono','Fira_Code',monospace] text-[9px] uppercase tracking-[0.12em] text-(--accent,#818CF8) border border-[rgba(129,140,248,0.25)] py-0.5 px-2 rounded-sm">
+          <span className="font-['JetBrains_Mono','Fira_Code',monospace] text-[9px] uppercase tracking-[0.12em] text-(--accent,#818CF8) border border-[color-mix(in_srgb,var(--accent)_35%,transparent)] py-0.5 px-2 rounded-sm">
             Under Development
           </span>
         </div>
@@ -254,15 +255,15 @@ function AlgoCard({ algo, index, mounted }: AlgoCardProps) {
         </h2>
       </div>
 
-      <p className="text-[12.5px] text-(--muted,#6B6487) leading-[1.65] mb-4.5 grow transition-colors duration-[0.22s] ease-in-out group-hover:text-[rgba(173,165,195,0.85)]">
+      <p className="text-[12.5px] text-(--muted,#6B6487) leading-[1.65] mb-4.5 grow transition-colors duration-[0.22s] ease-in-out group-hover:text-(--text)">
         {algo.desc}
       </p>
 
-      <div className="flex items-center justify-between border-t border-(--border,#2A2445) pt-3.5 transition-colors duration-[0.22s] ease-in-out group-hover:border-[rgba(129,140,248,0.12)]">
-        <code className="font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] text-(--success,#34D399) bg-(--success-muted,#34D39907) border border-(--success-muted,#34D3990F) py-0.75 px-2.25 rounded-[0.3125rem] tracking-[0.02em]">
+      <div className="flex items-center justify-between border-t border-(--border,#2A2445) pt-3.5 transition-colors duration-[0.22s] ease-in-out group-hover:border-[color-mix(in_srgb,var(--accent)_25%,var(--border))]">
+        <code className="font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] text-(--success,#34D399) bg-[color-mix(in_srgb,var(--success)_10%,transparent)] border border-[color-mix(in_srgb,var(--success)_25%,transparent)] py-0.75 px-2.25 rounded-[0.3125rem] tracking-[0.02em]">
           {algo.complexity}
         </code>
-        <span className="font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] text-(--muted,#6B6487) flex items-center gap-1.5 transition-colors duration-[0.22s] ease-in-out group-hover:text-(--muted,#6B6487)">
+        <span className="font-['JetBrains_Mono','Fira_Code',monospace] text-[11px] text-(--muted,#6B6487) flex items-center gap-1.5 transition-colors duration-[0.22s] ease-in-out group-hover:text-(--text,#EDE9FF)">
           <span
             className="w-0.75 h-0.75 rounded-full bg-(--border,#2A2445) transition-colors duration-[0.22s] ease-in-out group-hover:bg-(--accent,#818CF8)"
             aria-hidden="true"
@@ -270,6 +271,6 @@ function AlgoCard({ algo, index, mounted }: AlgoCardProps) {
           {patternCount} patterns
         </span>
       </div>
-    </a>
+    </Link>
   );
 }

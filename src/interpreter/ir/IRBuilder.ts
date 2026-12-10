@@ -1,3 +1,4 @@
+export { preprocessCppSource } from "./modules/Preprocessor";
 import type {
   IRProgram,
   IRFunctionDeclaration,
@@ -44,15 +45,67 @@ export class IRBuilder {
     const aliases: IRTypeAlias[] = [];
     const globals: IRVariableDeclaration[] = [];
 
-    const processNode = (child: SyntaxNode) => {
+    const extractTemplateParams = (tplList: SyntaxNode | undefined): string[] => {
+      if (!tplList) return [];
+      const params: string[] = [];
+      for (const pNode of tplList.namedChildren) {
+        if (
+          pNode.type === "type_parameter_declaration" ||
+          pNode.type === "optional_type_parameter_declaration"
+        ) {
+          const id = pNode.namedChildren.find(
+            (x) => x.type === "type_identifier" || x.type === "identifier",
+          );
+          if (id) params.push(id.text.trim());
+        } else if (
+          pNode.type === "parameter_declaration" ||
+          pNode.type === "optional_parameter_declaration"
+        ) {
+          const id = pNode.namedChildren.find((x) => x.type === "identifier");
+          if (id) params.push(id.text.trim());
+        } else if (pNode.type === "template_template_parameter_declaration") {
+          const innerTypeParam = pNode.namedChildren.find(
+            (x) =>
+              x.type === "type_parameter_declaration" ||
+              x.type === "optional_type_parameter_declaration",
+          );
+          const id =
+            innerTypeParam?.namedChildren.find(
+              (x) => x.type === "type_identifier" || x.type === "identifier",
+            ) ??
+            pNode.namedChildren.find(
+              (x) => x.type === "type_identifier" || x.type === "identifier",
+            );
+          if (id) params.push(id.text.trim());
+        } else if (pNode.type === "variadic_type_parameter_declaration") {
+          const id = pNode.namedChildren.find(
+            (x) => x.type === "type_identifier" || x.type === "identifier",
+          );
+          if (id) params.push(id.text.trim());
+        }
+      }
+      return params;
+    };
+
+    const processNode = (child: SyntaxNode, templateParams?: string[]) => {
       try {
         switch (child.type) {
-          case "template_declaration":
+          case "template_declaration": {
+            const tplList = child.namedChildren.find((c) => c.type === "template_parameter_list");
+            const tParams = extractTemplateParams(tplList);
             for (const c of child.namedChildren) {
-              if (c.type !== "template_parameter_list") {
-                processNode(c);
+              if (
+                c.type !== "template_parameter_list" &&
+                c.type !== "requires_clause" &&
+                c.type !== "concept_definition"
+              ) {
+                processNode(c, tParams);
               }
             }
+            break;
+          }
+          case "concept_definition":
+          case "template_instantiation":
             break;
           case "namespace_definition": {
             const body = child.namedChildren.find((c) => c.type === "declaration_list");
@@ -68,7 +121,7 @@ export class IRBuilder {
             break;
           case "struct_specifier":
           case "class_specifier":
-            structs.push(this.buildStructDeclaration(child));
+            structs.push(this.buildStructDeclaration(child, templateParams));
             break;
           case "enum_specifier":
           case "scoped_enum_specifier":
@@ -85,7 +138,7 @@ export class IRBuilder {
               (c) => c.type === "struct_specifier" || c.type === "class_specifier",
             );
             const enumSpec = child.namedChildren.find((c) => c.type === "enum_specifier");
-            if (structSpec) structs.push(this.buildStructDeclaration(structSpec));
+            if (structSpec) structs.push(this.buildStructDeclaration(structSpec, templateParams));
             else if (enumSpec) enums.push(this.buildEnumDeclaration(enumSpec));
             else {
               try {
@@ -117,8 +170,8 @@ export class IRBuilder {
   public buildFunctionDeclaration(node: SyntaxNode) {
     return buildFunctionDeclaration(node, this);
   }
-  public buildStructDeclaration(node: SyntaxNode) {
-    return buildStructDeclaration(node, this);
+  public buildStructDeclaration(node: SyntaxNode, templateParams?: string[]) {
+    return buildStructDeclaration(node, this, templateParams);
   }
   public buildEnumDeclaration(node: SyntaxNode) {
     return buildEnumDeclaration(node, this);

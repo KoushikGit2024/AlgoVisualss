@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { safeStringify } from "./visualizerUtils";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
 
@@ -102,7 +104,15 @@ const D2Array = ({
     show: { opacity: 1, scale: 1, transition: { type: "spring", stiffness: 300, damping: 20 } },
   };
 
+  const [heatmap, setHeatmap] = useState(false);
   const safeValue = Array.isArray(value) ? value : [];
+  const flatNums = safeValue
+    .flat()
+    .map((v) => Number(v))
+    .filter((n) => !Number.isNaN(n));
+  const heatMin = flatNums.length > 0 ? Math.min(...flatNums) : 0;
+  const heatMax = flatNums.length > 0 ? Math.max(...flatNums) : 1;
+  const heatSpan = heatMax - heatMin || 1;
   let numCols = 0;
   for (const row of safeValue) {
     const len = Array.isArray(row) ? row.length : typeof row === "string" ? row.length : 0;
@@ -123,14 +133,26 @@ const D2Array = ({
 
   return (
     <div
-      className="overflow-auto styled-scrollbar w-full h-full relative grid"
+      role="img"
+      aria-label="2D Array / Matrix visualization"
+      className="w-max min-w-full relative grid"
       style={{ placeItems: "safe center" }}
     >
+      {flatNums.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setHeatmap((h) => !h)}
+          aria-pressed={heatmap}
+          className="absolute top-1 right-1 z-30 px-1.5 py-0.5 rounded font-mono text-[9px] border border-border bg-surface/90 text-muted hover:text-accent hover:border-accent transition-colors cursor-pointer"
+        >
+          {heatmap ? "Heatmap: ON" : "Heatmap: OFF"}
+        </button>
+      )}
       <motion.div
         variants={gridVariants}
         initial="hidden"
         animate="show"
-        className="flex flex-col gap-1 w-max relative px-8 py-12"
+        className={`flex flex-col gap-1 w-max relative pl-3 ${flatNums.length > 0 ? "pt-7" : "pt-2"} ${pointers.length > 0 ? "pr-10 pb-4" : "pr-3 pb-2"}`}
       >
         {/* Column Indices */}
         <div className="flex items-center gap-1.5 mb-0.5">
@@ -238,8 +260,7 @@ const D2Array = ({
                     borderClass = "border-border-2";
                   }
 
-                  const safeValToDisplay =
-                    typeof val === "object" ? JSON.stringify(val) : String(val);
+                  const safeValToDisplay = safeStringify(val);
                   const valLen = safeValToDisplay.length;
                   const fontSizeClass =
                     valLen > 4
@@ -262,6 +283,20 @@ const D2Array = ({
                         initial={false}
                         animate={{ scale: activeScale, zIndex: activeZIndex }}
                         transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                        style={
+                          heatmap &&
+                          !isWrite &&
+                          !isRead &&
+                          !isFound &&
+                          !isSwap &&
+                          !Number.isNaN(Number(val))
+                            ? {
+                                backgroundColor: `color-mix(in srgb, var(--accent) ${Math.round(
+                                  10 + ((Number(val) - heatMin) / heatSpan) * 40,
+                                )}%, var(--surface))`,
+                              }
+                            : undefined
+                        }
                         className={cn(`
                           w-full aspect-square px-1 flex items-center justify-center font-mono font-medium 
                           rounded-sm border transition-colors duration-200 shrink-0
@@ -302,9 +337,9 @@ const D2Array = ({
                                 damping: 25,
                                 mass: 0.8,
                               }}
-                              className="bg-accent-3 text-white shadow-md border border-bg rounded px-1 py-px flex items-center justify-center"
+                              className="bg-text text-bg shadow-md border border-accent-3 rounded-sm px-1.5 py-0.5 flex items-center justify-center"
                             >
-                              <span className="text-[8px] font-mono font-bold leading-none uppercase tracking-wider">
+                              <span className="text-[9px] font-mono font-bold leading-none tracking-wide whitespace-nowrap">
                                 {ptr.name}
                               </span>
                             </motion.div>

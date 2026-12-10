@@ -1,3 +1,4 @@
+import { safeStringify } from "./visualizerUtils";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
 
@@ -51,7 +52,7 @@ const Stack = ({
 
   if (safeValue.length === 0) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center p-4">
+      <div className="w-full flex flex-col items-center justify-center p-2">
         {/* Empty Stack Bucket */}
         <div className="w-24 h-32 border-x-2 border-b-2 border-dashed border-border/50 bg-surface-2/10 rounded-b-md flex items-end justify-center pb-4 relative">
           <span className="absolute -top-6 text-[10px] font-mono text-muted uppercase tracking-widest flex flex-col items-center">
@@ -66,12 +67,14 @@ const Stack = ({
 
   return (
     <div
-      className="overflow-auto styled-scrollbar w-full h-full relative grid"
+      role="img"
+      aria-label="Stack visualization"
+      className="w-max min-w-full relative grid"
       style={{ placeItems: "safe center" }}
     >
-      <div className="px-12 py-16 w-max h-max">
+      <div className={`pl-8 pt-9 pb-4 w-max h-max ${pointers.length > 0 ? "pr-24" : "pr-8"}`}>
         {/* ─── Stack Bucket Container ─── */}
-        <div className="relative flex flex-col items-center min-h-37.5">
+        <div className="relative flex flex-col items-center min-h-20">
           {/* The Open-Top Bucket Visual */}
           <div className="absolute -inset-y-3 -inset-x-4 border-x-2 border-b-2 border-dashed border-border/50 bg-surface-2/10 rounded-b-md pointer-events-none" />
 
@@ -166,8 +169,7 @@ const Stack = ({
                   activeZIndex = 5;
                 }
 
-                const safeValToDisplay =
-                  typeof val === "object" ? JSON.stringify(val) : String(val);
+                const safeValToDisplay = safeStringify(val);
 
                 return (
                   <motion.div
@@ -207,7 +209,7 @@ const Stack = ({
                             >
                               <path d="M12 19V5M5 12l7-7 7 7" />
                             </svg>
-                            <span className="text-[9px] font-mono font-bold bg-surface-2 text-accent-3 px-1.5 py-px rounded border border-accent-3/30 truncate max-w-15">
+                            <span className="text-[10px] font-mono font-bold leading-none bg-text text-bg px-1.5 py-0.5 rounded-sm border border-accent-3 shadow-sm whitespace-nowrap">
                               {ptr.name}
                             </span>
                           </motion.div>

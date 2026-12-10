@@ -18,7 +18,7 @@ import SEO from "../components/SEO";
 // ─── Main Landing Page Component (Unchanged) ──────────────────────────────────
 export default function HomePage() {
   return (
-    <div className="relative flex flex-col flex-1 items-center bg-(--bg) overflow-hidden selection:bg-[color-mix(in_srgb,var(--accent)_20%,transparent)] selection:text-(--text)">
+    <div className="relative flex flex-col w-full items-center bg-(--bg) overflow-x-hidden selection:bg-[color-mix(in_srgb,var(--accent)_20%,transparent)] selection:text-(--text)">
       <SEO
         title="Interactive Algorithm & C++ Code Visualizer"
         description="Interactive DSA visualizer and algorithm simulator. Master Data Structures and Algorithms with real-time C++ code execution, step-by-step animations, dynamic memory tracking, and modern dark UI. Explore sorting, graphs, trees, and dynamic programming."
@@ -34,7 +34,13 @@ export default function HomePage() {
           applicationSubCategory: "ProgrammingEnvironment",
           operatingSystem: "All",
           browserRequirements: "Requires JavaScript",
-          keywords: "DSA visualizer, Data structures visualizer, Algorithm visualizer, Algorithm animation, Interactive DSA visualizer, Code execution visualizer, modern DSA dashboard, dark algorithm visualizer, algorithm simulator, step-by-step algorithm UI, tree visualization, graph algorithm animation, C++ code visualizer, React algorithm visualizer, advanced algorithm visualizer, program execution visualization",
+          offers: {
+            "@type": "Offer",
+            price: "0",
+            priceCurrency: "USD",
+          },
+          keywords:
+            "DSA visualizer, Data structures visualizer, Algorithm visualizer, Algorithm animation, Interactive DSA visualizer, Code execution visualizer, modern DSA dashboard, dark algorithm visualizer, algorithm simulator, step-by-step algorithm UI, tree visualization, graph algorithm animation, C++ code visualizer, React algorithm visualizer, advanced algorithm visualizer, program execution visualization",
           audience: {
             "@type": "EducationalAudience",
           },

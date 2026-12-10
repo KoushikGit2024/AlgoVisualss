@@ -1,6 +1,7 @@
 // src/lib/engine.worker.ts
 import { Parser, Language } from "web-tree-sitter";
 import { IRBuilder } from "../interpreter/ir/IRBuilder";
+import { preprocessCppSource } from "../interpreter/ir/modules/Preprocessor";
 import { ExecutionEngine } from "../interpreter/engine/ExecutionEngine";
 
 let parserReady: Promise<Parser> | null = null;
@@ -22,14 +23,15 @@ async function getParser() {
 }
 
 self.onmessage = async (e) => {
-  const { sourceCode } = e.data;
+  const { sourceCode, stdin, interactive = true } = e.data;
 
   try {
     // 1. Initialize Tree-sitter
     const parser = await getParser();
 
     // 2. Parse source into Tree-sitter AST
-    const tree = parser.parse(sourceCode);
+    const preprocessed = preprocessCppSource(sourceCode);
+    const tree = parser.parse(preprocessed);
     if (!tree) throw new Error("Failed to parse AST. Please check syntax.");
 
     if (tree.rootNode.hasError) {
@@ -67,7 +69,27 @@ self.onmessage = async (e) => {
     // 4. Load and Execute
     const engine = new ExecutionEngine();
     engine.loadProgram(irProgram);
-    const snapshots = engine.run("main");
+    engine.setInteractiveInput(Boolean(interactive));
+    if (typeof stdin === "string" && stdin.trim().length > 0) {
+      engine.setInputValues(stdin.trim().split(/\s+/));
+    }
+    let snapshots;
+    try {
+      snapshots = engine.run("main");
+    } catch (runErr: any) {
+      if (runErr?.name === "InputNeededSignal") {
+        self.postMessage({
+          success: false,
+          needsInput: true,
+          variable: runErr.variable ?? "input",
+          varType: runErr.varType ?? "auto",
+          line: runErr.line ?? 0,
+          outputSoFar: engine.getOutput(),
+        });
+        return;
+      }
+      throw runErr;
+    }
 
     // 5. Send snapshot count as a sanity check, then post
     // NOTE: Do NOT console.log(snapshots) here — logging thousands of deeply

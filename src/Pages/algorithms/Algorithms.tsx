@@ -2,42 +2,52 @@ import { useEffect, useState, Suspense, lazy } from "react";
 const CodeWindow = lazy(() => import("../../codeVisualizer/CodeWindow"));
 import DocParser from "../../codeVisualizer/sideComponents/parsers/DocParser";
 import { useParams, useSearchParams } from "react-router-dom";
-import ALGODATA from "./data/AlgoData";
+import { loadAlgoCategory, type AlgoCategoryData, type AlgoSubTopicData } from "./data/algoLoader";
 import SEO from "../../components/SEO";
-// import { BookOpen, Code2 } from "lucide-react";
-type ALGODATAITEM = (typeof ALGODATA)[number];
-type subTopicItems = ALGODATAITEM["items"][number];
+
 const Algorithms = () => {
   const { subTopic, topic } = useParams();
   const [searchParams] = useSearchParams();
-  const [data, setData] = useState<ALGODATAITEM | subTopicItems | undefined>();
+  const [data, setData] = useState<AlgoCategoryData | AlgoSubTopicData | undefined>();
+  const [isLoading, setIsLoading] = useState(false);
   const activeView = searchParams.get("openCode") === "true" ? "visualizer" : "docs";
 
   useEffect(() => {
-    if (topic) {
-      const topicPath = `/algorithms/${topic}`;
+    let cancelled = false;
+    if (!topic) {
+      setData(undefined);
+      setIsLoading(false);
+      return;
+    }
 
-      // Primary: match by href (handles underscores, abbreviations, special chars)
-      // Fallback: match by normalized name (handles simple cases)
-      const topicData = ALGODATA.find(
-        (item) =>
-          item.href === topicPath ||
-          item.name.toLowerCase() === topic.replace(/[-_]/g, " ").toLowerCase(),
-      ) as ALGODATAITEM;
+    setIsLoading(true);
+    setData(undefined);
 
-      if (topicData) {
+    loadAlgoCategory(topic)
+      .then((topicData) => {
+        if (cancelled) return;
+        if (!topicData) {
+          setData(undefined);
+          return;
+        }
         if (!subTopic) {
           setData(topicData);
         } else {
           const subTopicPath = `/algorithms/${topic}/${subTopic}`;
-          // Match by href — handles bfs, lcs, lis, kadanes, etc. perfectly
-          const subTopicData = topicData?.items?.find((item) => item.href === subTopicPath);
-          setData(subTopicData as subTopicItems);
+          const subTopicData = topicData.items?.find((item) => item.href === subTopicPath);
+          setData(subTopicData as AlgoSubTopicData | undefined);
         }
-      } else {
-        setData(undefined);
-      }
-    }
+      })
+      .catch(() => {
+        if (!cancelled) setData(undefined);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [subTopic, topic]);
 
   const getCodeObject = () => {
@@ -117,19 +127,19 @@ int main() {
     headline: pageTitle,
     description: pageDescription,
     url: currentUrl,
-    image: `https://ui-avatars.com/api/?name=${encodeURIComponent(pageTitle as string)}&background=13101F&color=818CF8&size=1200&font-size=0.33&length=3`,
+    image: "https://algovisuals-na1c.onrender.com/og-image.png",
     author: {
       "@type": "Person",
       name: "Koushik",
     },
-      publisher: {
-        "@type": "Organization",
-        name: "AlgoVisuals",
-        logo: {
-          "@type": "ImageObject",
-          url: "https://algovisuals-na1c.onrender.com/icon.svg",
-        },
+    publisher: {
+      "@type": "Organization",
+      name: "AlgoVisuals",
+      logo: {
+        "@type": "ImageObject",
+        url: "https://algovisuals-na1c.onrender.com/icon.png",
       },
+    },
     datePublished: "2024-01-01T00:00:00Z",
     dateModified: new Date().toISOString().split("T")[0] + "T00:00:00Z",
   };
@@ -144,13 +154,19 @@ int main() {
         title={pageTitle as string}
         description={pageDescription}
         canonical={currentUrl}
-        ogImage={`https://ui-avatars.com/api/?name=${encodeURIComponent(pageTitle as string)}&background=13101F&color=818CF8&size=1200&font-size=0.33&length=3`}
+        ogType="article"
         jsonLd={[breadcrumbList, articleSchema]}
       />
 
       {!topic && (
         <div className="w-full h-full flex items-center justify-center text-muted font-mono p-6">
           <p>Please select a topic from the sidebar.</p>
+        </div>
+      )}
+
+      {topic && isLoading && (
+        <div className="w-full h-full flex items-center justify-center text-muted font-mono p-6">
+          <p>Loading topic...</p>
         </div>
       )}
 
@@ -161,10 +177,18 @@ int main() {
       )}
 
       {topic && subTopic && data && (
-        <div className="w-full h-full flex flex-col min-h-0 relative">
+        <div
+          className={`w-full flex flex-col relative ${
+            activeView === "visualizer" ? "h-full min-h-0" : "flex-1"
+          }`}
+        >
           {/* View Content */}
-          <div className="flex-1 w-full h-full overflow-hidden min-h-0">
-            <div className={`w-full h-full ${activeView === "docs" ? "block" : "hidden"}`}>
+          <div
+            className={`flex-1 w-full ${
+              activeView === "visualizer" ? "h-full overflow-hidden min-h-0" : ""
+            }`}
+          >
+            <div className={`w-full ${activeView === "docs" ? "block" : "hidden"}`}>
               <DocParser data={data} />
             </div>
             <div className={`w-full h-full ${activeView === "visualizer" ? "block" : "hidden"}`}>

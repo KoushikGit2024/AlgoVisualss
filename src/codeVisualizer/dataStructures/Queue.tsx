@@ -1,3 +1,4 @@
+import { formatCompactLabel, formatShallowTooltip } from "./visualizerUtils";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
 
@@ -49,7 +50,7 @@ const Queue = ({
 
   if (safeValue.length === 0) {
     return (
-      <div className="w-full flex items-center justify-center p-4">
+      <div className="w-full flex items-center justify-center p-2">
         <span className="text-muted text-[10px] font-mono border border-dashed border-border rounded p-2 flex items-center gap-2">
           {/* <span>Front &larr;</span> */}
           <span className="opacity-50">Empty Queue</span>
@@ -61,12 +62,34 @@ const Queue = ({
 
   return (
     <div
-      className="overflow-auto styled-scrollbar w-full h-full relative grid"
+      role="img"
+      aria-label="Queue visualization"
+      className="w-max min-w-full relative grid"
       style={{ placeItems: "safe center" }}
     >
-      <div className="px-12 py-24 w-max h-max">
+      <div
+        className="px-20 pb-5 w-max h-max"
+        style={{
+          paddingTop:
+            pointers.length > 0
+              ? 24 +
+                Math.max(
+                  1,
+                  ...Array.from(
+                    pointers
+                      .reduce(
+                        (m, p) => m.set(p.index, (m.get(p.index) ?? 0) + 1),
+                        new Map<number, number>(),
+                      )
+                      .values(),
+                  ),
+                ) *
+                  32
+              : 20,
+        }}
+      >
         {/* ─── Queue Tube Container ─── */}
-        <div className="relative flex items-center w-max min-w-50 h-20 mx-24">
+        <div className="relative flex items-center w-max min-w-28 h-20 mx-6">
           {/* The Queue Track (Clean Pipe) */}
           <div className="absolute -inset-y-4 -inset-x-12 border-y-2 border-accent/40 bg-surface-2/10 rounded-sm pointer-events-none" />
 
@@ -160,15 +183,20 @@ const Queue = ({
                   activeZIndex = 5;
                 }
 
-                const safeValToDisplay =
-                  typeof val === "object" ? JSON.stringify(val) : String(val);
+                const safeValToDisplay = formatCompactLabel(val, 18);
+                const tooltipText = formatShallowTooltip(val);
+                const isWideVal = safeValToDisplay.length > 4;
 
                 return (
                   <motion.div
-                    key={`queue-cell-${val}-${idx}`}
+                    key={`queue-cell-${idx}-${safeValToDisplay}`}
                     layout
                     variants={cellVariants}
-                    className="flex flex-col items-center relative shrink-0 min-w-12 max-w-18"
+                    title={tooltipText}
+                    className={cn(
+                      "flex flex-col items-center relative shrink-0",
+                      isWideVal ? "min-w-16 max-w-44" : "min-w-12 max-w-18",
+                    )}
                   >
                     {/* Top Pointers (Front/Rear/Indices) */}
                     <div className="absolute bottom-full mb-1.5 flex flex-col items-center gap-0.5 w-full">
@@ -183,7 +211,7 @@ const Queue = ({
                             transition={{ type: "spring", stiffness: 350, damping: 25, mass: 0.8 }}
                             className="flex flex-col items-center text-accent-3 z-30"
                           >
-                            <span className="text-[9px] font-mono font-bold bg-surface-2 text-accent-3 px-1.5 py-px rounded border border-accent-3/30 truncate max-w-full">
+                            <span className="text-[10px] font-mono font-bold leading-none bg-text text-bg px-1.5 py-0.5 rounded-sm border border-accent-3 shadow-sm whitespace-nowrap">
                               {ptr.name}
                             </span>
                             <svg
@@ -210,11 +238,12 @@ const Queue = ({
                       initial={false}
                       animate={{ scale: activeScale, zIndex: activeZIndex }}
                       transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                      className={cn(`
-                      w-full aspect-square px-1 flex items-center justify-center font-mono text-[15px] font-bold 
-                      rounded-md border transition-colors duration-200 shrink-0
-                      ${bgClass} ${borderClass} ${textClass} ${shadowClass}
-                    `)}
+                      className={cn(
+                        `w-full flex items-center justify-center font-mono font-bold rounded-md border transition-colors duration-200 shrink-0 ${bgClass} ${borderClass} ${textClass} ${shadowClass}`,
+                        isWideVal
+                          ? "h-12 px-2.5 text-[12px] whitespace-nowrap"
+                          : "aspect-square px-1 text-[15px]",
+                      )}
                     >
                       <AnimatePresence mode="wait">
                         <motion.span

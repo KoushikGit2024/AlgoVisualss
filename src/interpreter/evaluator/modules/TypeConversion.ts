@@ -27,6 +27,10 @@ export class TypeConversion {
       return { type: "string", value: String(rawValue ?? "") };
     }
 
+    if (targetType === "bool") {
+      return { type: "bool", value: Boolean(rawValue) };
+    }
+
     if (this.isIntegral(targetType)) {
       let intVal = 0;
       if (typeof rawValue === "number") intVal = Math.trunc(rawValue);

@@ -1,3 +1,4 @@
+import { ZoomableSvg } from "./ZoomableSvg";
 import { useMemo } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
@@ -71,10 +72,15 @@ function layoutTrie(nodes: TrieNodeData[], rootId: string): LayoutResult {
   // ── 2. DFS leaf-counter → x slot ──────────────────────────────────────────
   let leaf = 0;
   const xSlot = new Map<string, number>();
+  const placed = new Set<string>();
 
   function place(id: string): number {
     if (!visited.has(id)) return leaf;
-    const children = (nodeMap.get(id)?.children ?? []).filter((c) => visited.has(c));
+    if (placed.has(id)) return xSlot.get(id) ?? leaf;
+    placed.add(id);
+    const children = (nodeMap.get(id)?.children ?? []).filter(
+      (c) => visited.has(c) && !placed.has(c),
+    );
     if (children.length === 0) {
       const slot = leaf;
       xSlot.set(id, slot);
@@ -148,10 +154,7 @@ const TrieTree = ({
 
   return (
     // Scrollable wrapper — allows wide tries to overflow horizontally
-    <div
-      className="overflow-auto styled-scrollbar w-full h-full relative grid"
-      style={{ placeItems: "safe center" }}
-    >
+    <ZoomableSvg label="Trie Tree visualization">
       {/* Pixel-sized canvas — grows with leaf count (width) and depth (height) */}
       <div className="relative shrink-0" style={{ width: canvasW, height: canvasH }}>
         {/* ── SVG layer: tree-style edges (gentle curve down from parent to child) ── */}
@@ -337,10 +340,9 @@ const TrieTree = ({
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.5 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                          className="bg-accent-3 text-white shadow-md border border-bg
-                                     rounded-full px-1.5 py-0.5"
+                          className="bg-text text-bg shadow-md border border-accent-3 rounded-sm px-1.5 py-0.5"
                         >
-                          <span className="text-[8px] font-mono font-bold leading-none uppercase tracking-wider">
+                          <span className="text-[10px] font-mono font-bold leading-none tracking-wide whitespace-nowrap">
                             {ptr.name}
                           </span>
                         </motion.div>
@@ -361,7 +363,7 @@ const TrieTree = ({
           end of word
         </span>
       </div> */}
-    </div>
+    </ZoomableSvg>
   );
 };
 

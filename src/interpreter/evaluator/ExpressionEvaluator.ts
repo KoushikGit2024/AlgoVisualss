@@ -33,12 +33,24 @@ export class ExpressionEvaluator {
     this.unaryUpdate = new UnaryUpdateEvaluator(this, scopeManager, eventEmitter);
   }
 
-  public setInputProvider(provider: (() => CppValue | undefined) | null): void {
+  public setInputProvider(
+    provider:
+      | ((meta?: { variable?: string; varType?: string; line?: number }) => CppValue | undefined)
+      | null,
+  ): void {
     this.cinInput.setInputProvider(provider);
   }
 
   public evaluate(expr: IRExpression): CppValue {
     return this.evaluateWithType(expr).value;
+  }
+
+  public evaluateCondition(expr: IRExpression): boolean {
+    return Boolean(this.evaluate(expr));
+  }
+
+  public tryStreamObject(_val: any): boolean {
+    return false;
   }
 
   public evaluateWithType(expr: IRExpression): EvalResult {
@@ -72,6 +84,8 @@ export class ExpressionEvaluator {
           return { type: "unknown", value: expr as unknown as CppValue };
         case "CastExpression":
           return this.core.evaluateCastTyped(expr as any);
+        case "FoldExpression":
+          return this.core.evaluateFoldTyped(expr as any);
         case "FunctionCall":
           throw new Error(
             "Execution Context Violation: FunctionCall nodes must be intercepted " +
@@ -94,6 +108,7 @@ export class ExpressionEvaluator {
         e instanceof Error &&
         e.name !== "ThrowSignal" &&
         e.name !== "BreakpointSignal" &&
+        e.name !== "InputNeededSignal" &&
         !e.message.match(/^Line \d+:/)
       ) {
         e.message = `Line ${expr.line}: ${e.message}`;

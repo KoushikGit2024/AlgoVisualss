@@ -66,6 +66,7 @@ export class StatementExecutor {
         e instanceof Error &&
         e.name !== "ThrowSignal" &&
         e.name !== "BreakpointSignal" &&
+        e.name !== "InputNeededSignal" &&
         !e.message.match(/^Line \d+:/)
       ) {
         e.message = `Line ${node.line}: ${e.message}`;

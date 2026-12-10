@@ -544,12 +544,36 @@ export function useHighwayAnimation(canvasRef: React.RefObject<HTMLCanvasElement
       });
       ctx.globalAlpha = 1;
 
-      raf = requestAnimationFrame(loop);
+      if (!reducedMotionQuery?.matches) {
+        raf = requestAnimationFrame(loop);
+      }
     };
 
-    raf = requestAnimationFrame(loop);
+    const reducedMotionQuery =
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+
+    const handleMotionChange = () => {
+      if (reducedMotionQuery?.matches) {
+        if (raf !== null && raf !== undefined) cancelAnimationFrame(raf);
+      } else {
+        raf = requestAnimationFrame(loop);
+      }
+    };
+
+    reducedMotionQuery?.addEventListener?.("change", handleMotionChange);
+
+    // Draw one static frame even when reduced motion is preferred, then stop scheduling RAF.
+    if (reducedMotionQuery?.matches) {
+      loop(performance.now());
+    } else {
+      raf = requestAnimationFrame(loop);
+    }
+
     return () => {
-      cancelAnimationFrame(raf!);
+      if (raf !== null && raf !== undefined) cancelAnimationFrame(raf);
+      reducedMotionQuery?.removeEventListener?.("change", handleMotionChange);
       ro.disconnect();
       themeObserver.disconnect();
     };

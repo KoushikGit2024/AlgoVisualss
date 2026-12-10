@@ -84,6 +84,15 @@ export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpress
     case "this_expression":
       return { kind: "Identifier", line: node.startPosition.row + 1, name: "this" };
     case "sizeof_expression": {
+      if (node.text.replace(/\s+/g, "").startsWith("sizeof...")) {
+        const innerPack = node.namedChildren[0];
+        return {
+          kind: "FunctionCall",
+          line: node.startPosition.row + 1,
+          callee: "__sizeof_pack",
+          arguments: innerPack ? [builder.buildExpression(innerPack)] : [],
+        } as IRFunctionCall;
+      }
       const operandNode = node.namedChildren[0];
       if (!operandNode)
         return { kind: "Literal", line: node.startPosition.row + 1, valueType: "int", value: 4 };
@@ -152,26 +161,45 @@ export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpress
       };
     case "subscript_expression":
       return buildSubscriptExpression(node, builder);
+    case "initializer_pair": {
+      const valNode = node.namedChildren[node.namedChildren.length - 1];
+      return valNode
+        ? builder.buildExpression(valNode)
+        : { kind: "Literal", line: node.startPosition.row + 1, valueType: "int", value: 0 };
+    }
     case "conditional_expression":
       return buildTernaryExpression(node, builder);
     case "initializer_list":
     case "parameter_pack_expansion":
-    case "designated_initializer_list":
+    case "designated_initializer_list": {
+      const items = node.namedChildren.filter((c) => c.type !== "comment");
+      const hasDesignated = items.some((c) => c.type === "initializer_pair");
       return {
         kind: "InitializerList",
         line: node.startPosition.row + 1,
-        elements: node.namedChildren
-          .filter((c) => c.type !== "comment")
-          .map((c) => builder.buildExpression(c)),
+        elements: items.map((c) => builder.buildExpression(c)),
+        ...(hasDesignated
+          ? {
+              fieldNames: items.map((c) => {
+                if (c.type !== "initializer_pair") return undefined;
+                const fd = c.namedChildren.find((ch) => ch.type === "field_designator");
+                return fd ? fd.text.replace(/^\./, "").trim() : undefined;
+              }),
+            }
+          : {}),
       };
-    case "field_expression":
+    }
+    case "field_expression": {
+      const opText = node.child(1)?.text ?? ".";
       return {
         kind: "MemberExpression",
         line: node.startPosition.row + 1,
         object: builder.buildExpression(node.child(0) as SyntaxNode),
         property: node.child(2)?.text ?? "unknown",
-        arrow: node.child(1)?.text === "->",
+        arrow: opText === "->" || opText === "->*",
+        isMemberPtr: opText === ".*" || opText === "->*",
       };
+    }
     case "cast_expression": {
       const castValueNode = node.namedChildren.find(
         (c) => c.type !== "type_descriptor" && c.type !== "abstract_type",
@@ -217,10 +245,32 @@ export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpress
         };
       let calleeName = calleeNode?.text ?? "unknown";
       if (calleeNode?.type === "template_function") {
-        if (calleeNode.child(0)?.text === "make_shared") {
+        const baseFn = calleeNode.child(0)?.text ?? "";
+        if (
+          baseFn === "static_cast" ||
+          baseFn === "dynamic_cast" ||
+          baseFn === "const_cast" ||
+          baseFn === "reinterpret_cast"
+        ) {
+          const tplArgs = calleeNode.namedChildren.find((c) => c.type === "template_argument_list");
+          const targetType = tplArgs ? tplArgs.text.slice(1, -1).trim() : "unknown";
+          return {
+            kind: "CastExpression",
+            line: node.startPosition.row + 1,
+            targetType,
+            ...(baseFn === "dynamic_cast" ? { isDynamicCast: true } : {}),
+            argument: args[0] || {
+              kind: "Literal",
+              line: node.startPosition.row + 1,
+              valueType: "int",
+              value: 0,
+            },
+          } as IRCastExpression;
+        }
+        if (baseFn === "make_shared" || baseFn === "get" || baseFn === "std::get") {
           calleeName = calleeNode.text;
         } else {
-          calleeName = calleeNode.child(0)?.text ?? calleeName;
+          calleeName = baseFn || calleeName;
         }
       }
       if (calleeName.startsWith("std::")) calleeName = calleeName.slice(5);
@@ -274,6 +324,14 @@ export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpress
     }
     case "lambda_expression": {
       const lambdaBodyNode = node.namedChildren.find((c) => c.type === "compound_statement");
+      const captureNode = node.namedChildren.find((c) => c.type === "lambda_capture_specifier");
+      const captures = captureNode
+        ? captureNode.text
+            .replace(/^\[|\]$/g, "")
+            .split(",")
+            .map((c) => c.trim())
+            .filter(Boolean)
+        : [];
       const parameters: { name: string; type: string }[] = [];
       const extractParams = (n: SyntaxNode) => {
         if (n.type === "parameter_declaration") {
@@ -300,7 +358,7 @@ export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpress
             type: pType,
             name: pDeclNode ? getDeclaratorName(pDeclNode) : "unknown",
           });
-        } else if (n.type !== "compound_statement") {
+        } else if (n.type !== "compound_statement" && n.type !== "trailing_return_type") {
           n.namedChildren.forEach(extractParams);
         }
       };
@@ -308,6 +366,7 @@ export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpress
       return {
         kind: "LambdaExpression",
         line: node.startPosition.row + 1,
+        captures,
         parameters,
         body: lambdaBodyNode
           ? builder.buildBlock(lambdaBodyNode)
@@ -323,29 +382,111 @@ export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpress
         kind: "FunctionCall",
         line: node.startPosition.row + 1,
         callee: "__delete",
-        arguments: [builder.buildExpression(node.child(1) ?? node)],
+        arguments: node.namedChildren[0]
+          ? [builder.buildExpression(node.namedChildren[0])]
+          : node.child(1)
+            ? [builder.buildExpression(node.child(1)!)]
+            : [],
       } as IRFunctionCall;
-    case "alignof_expression":
+    case "alignof_expression": {
+      const operandNode = node.namedChildren[0];
+      if (!operandNode)
+        return { kind: "Literal", line: node.startPosition.row + 1, valueType: "int", value: 4 };
+      const isTypeName = [
+        "type_descriptor",
+        "primitive_type",
+        "type_identifier",
+        "sized_type_specifier",
+      ].includes(operandNode.type);
+      if (isTypeName) {
+        return {
+          kind: "SizeofExpression",
+          line: node.startPosition.row + 1,
+          operandType: operandNode.text,
+          isAlignof: true,
+        } as any;
+      }
+      return {
+        kind: "SizeofExpression",
+        line: node.startPosition.row + 1,
+        operandExpr: builder.buildExpression(operandNode),
+        isAlignof: true,
+      } as any;
+    }
+    case "user_defined_literal": {
+      const litNode = node.namedChildren.find((c) => c.type !== "literal_suffix");
+      const suffixNode = node.namedChildren.find((c) => c.type === "literal_suffix");
+      if (litNode && suffixNode) {
+        return {
+          kind: "FunctionCall",
+          line: node.startPosition.row + 1,
+          callee: `operator""${suffixNode.text.trim()}`,
+          arguments: [builder.buildExpression(litNode)],
+        } as IRFunctionCall;
+      }
+      return { kind: "Literal", line: node.startPosition.row + 1, valueType: "int", value: 0 };
+    }
+    case "fold_expression": {
+      const ops = new Set(["+", "-", "*", "/", "%", "&&", "||", "&", "|", "^", "<<", ">>", ","]);
+      const opTokens = node.children.filter((c) => ops.has(c.text));
+      const operator = (opTokens[0]?.text ?? "+") as any;
+      const dotsIdx = node.children.findIndex((c) => c.text === "...");
+      const named = node.namedChildren;
+      if (named.length === 1) {
+        const packIdx = node.children.indexOf(named[0]);
+        const direction = dotsIdx !== -1 && dotsIdx < packIdx ? "left" : "right";
+        return {
+          kind: "FoldExpression",
+          line: node.startPosition.row + 1,
+          operator,
+          pack: builder.buildExpression(named[0]),
+          direction,
+        } as any;
+      }
+      if (named.length >= 2) {
+        const firstIdx = node.children.indexOf(named[0]);
+        const isBinaryLeft = dotsIdx !== -1 && firstIdx < dotsIdx;
+        return {
+          kind: "FoldExpression",
+          line: node.startPosition.row + 1,
+          operator,
+          init: builder.buildExpression(isBinaryLeft ? named[0] : named[1]),
+          pack: builder.buildExpression(isBinaryLeft ? named[1] : named[0]),
+          direction: isBinaryLeft ? "left" : "right",
+        } as any;
+      }
+      return { kind: "Literal", line: node.startPosition.row + 1, valueType: "int", value: 0 };
+    }
     case "offsetof_expression":
-    case "user_defined_literal":
     case "gnu_asm_expression":
-    case "fold_expression":
       return { kind: "Literal", line: node.startPosition.row + 1, valueType: "int", value: 0 };
     case "requires_expression":
       return { kind: "Literal", line: node.startPosition.row + 1, valueType: "bool", value: true };
-    case "typeid_expression":
+    case "typeid_expression": {
+      const operandNode = node.namedChildren[0];
       return {
-        kind: "Literal",
+        kind: "FunctionCall",
         line: node.startPosition.row + 1,
-        valueType: "string",
-        value: "typeid",
-      };
+        callee: "typeid",
+        arguments: operandNode ? [builder.buildExpression(operandNode)] : [],
+      } as IRFunctionCall;
+    }
     case "co_await_expression":
     case "compound_literal_expression":
     case "generic_expression":
     case "parameter_pack_expansion":
     case "pack_expansion_expression":
-    case "sizeof_pack_expression":
+    case "sizeof_pack_expression": {
+      const innerPack = node.namedChildren[0];
+      return {
+        kind: "FunctionCall",
+        line: node.startPosition.row + 1,
+        callee: "__sizeof_pack",
+        arguments: innerPack ? [builder.buildExpression(innerPack)] : [],
+      } as IRFunctionCall;
+    }
+    case "dependent_type":
+    case "dependent_identifier":
     case "type_trait":
     case "reflect_expression":
     case "splice_expression":
@@ -357,13 +498,30 @@ export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpress
     case "type_parameter_pack_expansion":
     case "new_declarator":
     case "type_descriptor":
-      return builder.buildExpression(node.namedChildren[0] ?? node.child(0) ?? node);
-    case "condition_declaration":
-      return builder.buildExpression(
-        node.namedChildren.find(
-          (c) => c.type !== "primitive_type" && c.type !== "type_identifier",
-        ) ?? node,
+      const inner = node.namedChildren[0] ?? node.child(0);
+      if (!inner || inner === node) {
+        return {
+          kind: "Literal",
+          line: node.startPosition.row + 1,
+          valueType: "nullptr_t",
+          value: null,
+        };
+      }
+      return builder.buildExpression(inner);
+    case "condition_declaration": {
+      const target = node.namedChildren.find(
+        (c) => c.type !== "primitive_type" && c.type !== "type_identifier",
       );
+      if (!target || target === node) {
+        return {
+          kind: "Literal",
+          line: node.startPosition.row + 1,
+          valueType: "bool",
+          value: false,
+        };
+      }
+      return builder.buildExpression(target);
+    }
     default:
       logStepToConsole(
         `[IRBuilder.buildExpression] ❌ Unsupported expression type '${node.type}' at line ${node.startPosition.row + 1}. Substituting null. TEXT: '${node.text}'`,

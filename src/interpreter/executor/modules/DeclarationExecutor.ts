@@ -1,3 +1,11 @@
+import { resolveTemplateBlueprint } from "../../utils/templateUtils";
+import { createBitset } from "../../engine/modules/stdlib/StdBitset";
+import {
+  createStringStream,
+  createOptional,
+  createMultiset,
+  isOptional,
+} from "../../engine/modules/stdlib/StdTupleStream";
 import type {
   IRVariableDeclaration,
   IRExpression,
@@ -31,9 +39,8 @@ export class DeclarationExecutor {
     const size = dimensions[depth];
     if (size >= 0) {
       const isLastDim = depth === dimensions.length - 1;
-      let padVal = arr.length > 0 ? arr[arr.length - 1] : (isLastDim ? 0 : []);
       while (arr.length < size) {
-        arr.push(typeof padVal === "object" ? JSON.parse(JSON.stringify(padVal)) : padVal);
+        arr.push(isLastDim ? 0 : []);
       }
     }
     for (let i = 0; i < arr.length; i++) {
@@ -81,12 +88,62 @@ export class DeclarationExecutor {
     if (node.initializer) {
       try {
         const evalRes = this.evaluator.evaluateWithType(node.initializer);
-        value = TypeConversion.convert(evalRes, typeLower as CppType).value;
+        if (typeLower.includes("optional")) {
+          value = isOptional(evalRes.value)
+            ? evalRes.value
+            : createOptional(evalRes.value !== null && evalRes.value !== undefined, evalRes.value);
+        } else {
+          value = TypeConversion.convert(evalRes, typeLower as CppType).value;
+        }
         if (Array.isArray(value)) {
-          if (typeLower.includes("unordered_set") || typeLower.includes("set")) {
+          if (typeLower.includes("multiset")) {
+            value = createMultiset(value);
+          } else if (typeLower.includes("unordered_set") || typeLower.includes("set")) {
             value = new Set(value);
           } else if (typeLower.includes("unordered_map") || typeLower.includes("map")) {
             value = new Map(value as any);
+          } else {
+            const parts = resolvedType.split("::");
+            const baseStruct = parts[parts.length - 1].split("<")[0].trim();
+            const bp = this.classBlueprints?.get(baseStruct);
+            if (bp && Array.isArray(value)) {
+              const inst = this.instantiateStruct(baseStruct, []) as Record<string, any>;
+              const fieldNames =
+                node.initializer?.kind === "InitializerList"
+                  ? (node.initializer as any).fieldNames
+                  : undefined;
+              const convertNested = (
+                structName: string,
+                arr: any[],
+                fNames?: (string | undefined)[],
+              ): Record<string, any> => {
+                const targetBp = this.classBlueprints?.get(structName);
+                const obj = this.instantiateStruct(structName, []) as Record<string, any>;
+                if (!targetBp) return obj;
+                arr.forEach((el, idx) => {
+                  const fieldDef = fNames?.[idx]
+                    ? targetBp.fields.find((f) => f.name === fNames[idx])
+                    : targetBp.fields[idx];
+                  const fname = fNames?.[idx] ?? fieldDef?.name;
+                  if (!fname) return;
+                  const baseFieldType = String(fieldDef?.type ?? "")
+                    .replace(/^const\s+/, "")
+                    .split("::")
+                    .pop()!
+                    .split("<")[0]
+                    .replace(/[*&]/g, "")
+                    .trim();
+                  if (Array.isArray(el) && this.classBlueprints?.has(baseFieldType)) {
+                    obj[fname] = convertNested(baseFieldType, el);
+                  } else {
+                    obj[fname] = el;
+                  }
+                });
+                return obj;
+              };
+              Object.assign(inst, convertNested(baseStruct, value as any[], fieldNames));
+              value = inst;
+            }
           }
         }
       } catch (e) {
@@ -111,7 +168,16 @@ export class DeclarationExecutor {
           typeLower === "std::string" ||
           typeLower === "wstring" ||
           typeLower === "std::wstring";
-        if (isBareStringType && size >= 0 && arg1 !== undefined) {
+        if (typeLower.includes("bitset")) {
+          const m = resolvedType.match(/<\s*(\d+)\s*>/);
+          value = createBitset(m ? parseInt(m[1], 10) : 8, arg0 as any);
+        } else if (typeLower.includes("stringstream")) {
+          value = createStringStream(arg0 !== undefined ? String(arg0) : "");
+        } else if (typeLower.includes("optional")) {
+          value = createOptional(arg0 !== undefined && arg0 !== null, arg0);
+        } else if (typeLower.includes("multiset")) {
+          value = createMultiset(Array.isArray(arg0) ? arg0 : []);
+        } else if (isBareStringType && size >= 0 && arg1 !== undefined) {
           value = String(arg1).repeat(size);
         } else if (this.isContainerType(typeLower)) {
           const arg0Node = node.constructorArgs[0] as any;
@@ -158,6 +224,8 @@ export class DeclarationExecutor {
           } else {
             value = this.createMockContainer([], typeLower);
           }
+        } else if (typeLower.includes("multiset")) {
+          value = createMultiset(value);
         } else if (typeLower.includes("unordered_set") || typeLower.includes("set")) {
           let elements: any[] = [];
           if (node.constructorArgs && node.constructorArgs.length >= 2) {
@@ -200,13 +268,19 @@ export class DeclarationExecutor {
             }
           }
           value = new Map(elements);
+        } else if (
+          typeLower.startsWith("unique_ptr<") ||
+          typeLower.startsWith("std::unique_ptr<") ||
+          typeLower.startsWith("shared_ptr<") ||
+          typeLower.startsWith("std::shared_ptr<")
+        ) {
+          value = arg0;
         } else if (typeLower.includes("pair")) {
           value = [arg0, arg1 !== undefined ? arg1 : 0];
         } else {
-          const parts = resolvedType.split("::");
-          const baseTypeResolved = parts[parts.length - 1].split("<")[0].trim();
-          if (this.classBlueprints?.has(baseTypeResolved)) {
-            value = this.instantiateStruct(baseTypeResolved, node.constructorArgs);
+          const resolvedBp = resolveTemplateBlueprint(this.classBlueprints, resolvedType);
+          if (resolvedBp) {
+            value = this.instantiateStruct(resolvedType, node.constructorArgs);
           } else {
             value = arg0;
           }
@@ -306,7 +380,28 @@ export class DeclarationExecutor {
     typeLower: string,
     constructorArgs: IRExpression[],
   ): CppValue {
-    if (this.classBlueprints?.has(resolvedType)) {
+    if (typeLower.includes("bitset")) {
+      const m = resolvedType.match(/<\s*(\d+)\s*>/);
+      return createBitset(m ? parseInt(m[1], 10) : 8) as any;
+    }
+    if (typeLower.includes("stringstream")) {
+      return createStringStream("") as any;
+    }
+    if (typeLower.includes("optional")) {
+      return createOptional(false) as any;
+    }
+    if (typeLower.includes("multiset")) {
+      return createMultiset([]) as any;
+    }
+    if (
+      typeLower.startsWith("unique_ptr<") ||
+      typeLower.startsWith("std::unique_ptr<") ||
+      typeLower.startsWith("shared_ptr<") ||
+      typeLower.startsWith("std::shared_ptr<")
+    ) {
+      return null;
+    }
+    if (resolveTemplateBlueprint(this.classBlueprints, resolvedType)) {
       return this.instantiateStruct(resolvedType, constructorArgs);
     }
     if (this.enumBlueprints?.has(resolvedType)) {
@@ -315,7 +410,9 @@ export class DeclarationExecutor {
     if (this.isContainerType(typeLower)) {
       return this.createMockContainer([], typeLower);
     }
-    if (typeLower.includes("unordered_set") || typeLower.includes("set")) {
+    if (typeLower.includes("multiset")) {
+      return createMultiset([]) as any;
+    } else if (typeLower.includes("unordered_set") || typeLower.includes("set")) {
       return new Set();
     }
     if (typeLower.includes("unordered_map") || typeLower.includes("map")) {
@@ -366,10 +463,20 @@ export class DeclarationExecutor {
     } else if (
       value &&
       typeof value === "object" &&
+      Array.isArray((value as any).data) &&
+      ((value as any).__isContainer || (value as any).__isTuple || (value as any).__tuple)
+    ) {
+      const arr = (value as any).data as any[];
+      parts.forEach((p, idx) => {
+        if (p) this.scopeManager.defineVariable(p, resolvedType, arr[idx], isConst);
+      });
+    } else if (
+      value &&
+      typeof value === "object" &&
       !(value instanceof Map) &&
       !(value instanceof Set)
     ) {
-      const keys = Object.keys(value as Record<string, any>);
+      const keys = Object.keys(value as Record<string, any>).filter((k) => !k.startsWith("__"));
       parts.forEach((p, idx) => {
         if (p)
           this.scopeManager.defineVariable(p, resolvedType, (value as any)[keys[idx]], isConst);
@@ -394,8 +501,9 @@ export class DeclarationExecutor {
     if (this.instantiateCallback) {
       return this.instantiateCallback(typeName, constructorArgs) as Record<string, any>;
     }
-    const blueprint = this.classBlueprints!.get(typeName)!;
-    const instance: Record<string, any> = { __type: typeName };
+    const resolved = resolveTemplateBlueprint(this.classBlueprints, typeName);
+    const blueprint = resolved ? resolved.blueprint : this.classBlueprints!.get(typeName)!;
+    const instance: Record<string, any> = { __type: resolved ? resolved.blueprintName : typeName };
 
     for (const field of blueprint.fields) {
       if (field.defaultValue) {

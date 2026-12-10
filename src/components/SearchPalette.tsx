@@ -2,28 +2,11 @@ import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Command, CornerDownLeft, Compass, ArrowRight } from "lucide-react";
-import ALGODATA from "../Pages/algorithms/data/AlgoData";
+import ALGO_INDEX from "../Pages/algorithms/data/algoIndex";
+import PLATFORMDATA from "../Pages/visualizer/data/PlatformData";
 import { cn } from "../lib/utils";
 
-// Helper to extract plain text from ContentNodes
-const extractText = (blocks: any[] | undefined): string => {
-  if (!blocks || !Array.isArray(blocks)) return "";
-  return blocks
-    .map((block) => {
-      if (block.text) return block.text;
-      if (block.items) {
-        if (typeof block.items[0] === "string") return block.items.join(" ");
-        return block.items.map((i: any) => `${i.term || ""} ${i.desc || ""}`).join(" ");
-      }
-      if (block.headers && block.rows) {
-        return block.headers.join(" ") + " " + block.rows.flat().join(" ");
-      }
-      return "";
-    })
-    .join(" ");
-};
-
-// Build flat index
+// Build flat index from lightweight metadata (full docs lazy-load per route)
 type SearchItem = {
   id: string;
   title: string;
@@ -36,55 +19,49 @@ type SearchItem = {
 
 const SEARCH_INDEX: SearchItem[] = [];
 
-ALGODATA.forEach((cat) => {
-  const catText = extractText(cat.about);
+ALGO_INDEX.forEach((cat) => {
   SEARCH_INDEX.push({
     id: cat.href,
     title: cat.name,
     category: "Topic",
     href: cat.href,
-    searchText: (cat.name + " " + catText).toLowerCase(),
-    snippet: catText.length > 120 ? catText.slice(0, 120) + "..." : catText,
+    searchText: `${cat.name} ${cat.desc} ${cat.complexity} ${cat.snippet}`.toLowerCase(),
+    snippet: cat.snippet,
   });
 
   cat.items?.forEach((item) => {
-    let itemText = extractText(item.about);
-
-    // Include complexity in search text
-    if (item.timeComplexityCalculation) {
-      const tc = item.timeComplexityCalculation;
-      itemText +=
-        " " +
-        (tc.notation || "") +
-        " " +
-        extractText(tc.best) +
-        " " +
-        extractText(tc.average) +
-        " " +
-        extractText(tc.worst);
-    }
-    if (item.spaceComplexityCalculation) {
-      const sc = item.spaceComplexityCalculation;
-      itemText +=
-        " " +
-        (sc.notation || "") +
-        " " +
-        extractText(sc.best) +
-        " " +
-        extractText(sc.average) +
-        " " +
-        extractText(sc.worst);
-    }
-
-    const snippetText = extractText(item.about);
     SEARCH_INDEX.push({
       id: item.href,
       title: item.name,
       category: cat.name,
       href: item.href,
       type: item.type,
-      searchText: (item.name + " " + itemText).toLowerCase(),
-      snippet: snippetText.length > 120 ? snippetText.slice(0, 120) + "..." : snippetText,
+      searchText:
+        `${item.name} ${cat.name} ${item.complexityNotation} ${item.snippet}`.toLowerCase(),
+      snippet: item.snippet,
+    });
+  });
+});
+
+PLATFORMDATA.forEach((platform) => {
+  SEARCH_INDEX.push({
+    id: platform.href,
+    title: `${platform.name} Visualizer`,
+    category: "Visualizer",
+    href: platform.href,
+    searchText: `${platform.name} visualizer ${platform.desc}`.toLowerCase(),
+    snippet: platform.desc,
+  });
+
+  platform.items?.forEach((prob) => {
+    SEARCH_INDEX.push({
+      id: prob.href,
+      title: prob.name,
+      category: platform.name,
+      href: prob.href,
+      type: prob.type,
+      searchText: `${prob.name} ${platform.name} visualizer ${prob.type}`.toLowerCase(),
+      snippet: `${platform.name} interactive step-by-step trace`,
     });
   });
 });
@@ -165,23 +142,12 @@ export default function SearchPalette({ isOpen, onClose }: SearchPaletteProps) {
   // Focus input when opened
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 100);
+      const timer = setTimeout(() => inputRef.current?.focus(), 100);
+      return () => clearTimeout(timer);
     } else {
       setQuery("");
     }
   }, [isOpen]);
-
-  // Global Keyboard Shortcuts
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        isOpen ? onClose() : document.dispatchEvent(new CustomEvent("open-search"));
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   // Modal Keyboard Navigation
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -376,9 +342,7 @@ export default function SearchPalette({ isOpen, onClose }: SearchPaletteProps) {
                               <span
                                 className={cn(
                                   `text-[13px] line-clamp-1 leading-relaxed transition-colors ${
-                                    isActive
-                                      ? "text-(--text) opacity-80"
-                                      : "text-(--muted)"
+                                    isActive ? "text-(--text) opacity-80" : "text-(--muted)"
                                   }`,
                                 )}
                               >

@@ -47,9 +47,7 @@ export function NotFound() {
       className="flex flex-col items-center justify-center h-48 text-(--muted) text-center p-6 text-[13px]"
     >
       <AlertCircle size={28} className="mb-3 opacity-40 text-(--accent)" />
-      <p className="font-semibold text-sm mb-0.5 text-(--text) tracking-tight">
-        No Results Found
-      </p>
+      <p className="font-semibold text-sm mb-0.5 text-(--text) tracking-tight">No Results Found</p>
       <p className="opacity-80">Try tweaking your search index query.</p>
     </motion.div>
   );

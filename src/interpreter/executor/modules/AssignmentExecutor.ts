@@ -1,3 +1,4 @@
+import { isElemRef, readElemRef, writeElemRef } from "../../engine/modules/ReferenceResolver";
 import type {
   IRAssignment,
   IRIdentifier,
@@ -52,11 +53,25 @@ export class AssignmentExecutor {
       let resolvedValue: CppValue;
       try {
         const symbol = targetScopeManager.getVariable(targetVarName);
+        if (isElemRef(symbol.value)) {
+          const elemRef = symbol.value;
+          const existingElem = readElemRef(elemRef);
+          const nextVal =
+            stmt.operator === "="
+              ? newValue
+              : this.computeCompoundValue(stmt.operator, existingElem, newEvalRes, symbol.type);
+          writeElemRef(elemRef, nextVal);
+          this.eventEmitter.emit(stmt.line, EventType.ASSIGNMENT, {
+            variable: `${elemRef.__varName}[${elemRef.__index}]`,
+            value: nextVal,
+          });
+          return;
+        }
         const existing = symbol.value;
         resolvedValue =
           stmt.operator === "="
             ? newValue
-            : this.computeCompoundValue(stmt.operator, existing, newEvalRes);
+            : this.computeCompoundValue(stmt.operator, existing, newEvalRes, symbol.type);
 
         resolvedValue = TypeConversion.convert(
           { type: newEvalRes.type, value: resolvedValue },
@@ -167,10 +182,15 @@ export class AssignmentExecutor {
       }
 
       const existingValue = stmt.operator !== "=" ? targetObj[property] : undefined;
-      const finalValue =
+      let finalValue =
         stmt.operator === "="
           ? newValue
           : this.computeCompoundValue(stmt.operator, existingValue ?? 0, newEvalRes);
+
+      const bitWidth = targetObj.__bitWidths?.[property];
+      if (typeof bitWidth === "number" && bitWidth > 0 && typeof finalValue === "number") {
+        finalValue = finalValue & ((1 << bitWidth) - 1);
+      }
 
       targetObj[property] = finalValue;
 
@@ -247,6 +267,7 @@ export class AssignmentExecutor {
     operator: IRAssignment["operator"],
     existing: any,
     incoming: EvalResult,
+    targetType?: string,
   ): CppValue {
     if (operator === "+=" && typeof existing === "string") {
       return existing + StreamFormatter.format(incoming);
@@ -262,9 +283,19 @@ export class AssignmentExecutor {
         return lhs - rhs;
       case "*=":
         return lhs * rhs;
-      case "/=":
+      case "/=": {
         if (rhs === 0) throw new Error("Math Exception: Division by zero in compound assignment.");
-        return Math.trunc(lhs / rhs);
+        const isFloat =
+          targetType === "double" ||
+          targetType === "float" ||
+          targetType === "long double" ||
+          incoming.type === "double" ||
+          incoming.type === "float" ||
+          incoming.type === "long double" ||
+          !Number.isInteger(lhs) ||
+          !Number.isInteger(rhs);
+        return isFloat ? lhs / rhs : Math.trunc(lhs / rhs);
+      }
       case "%=":
         return lhs % rhs;
       case "&=":

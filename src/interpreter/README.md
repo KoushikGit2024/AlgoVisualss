@@ -48,7 +48,8 @@ interpreter/
 │   ├── ScopeManager.ts       // Handles lexical environments and variable shadowing
 │   └── SymbolTable.ts        // Stores deterministic variable types and values
 ├── utils/
-│   └── helpers.ts            // Snapshot cloning logic and ReturnSignals
+│   ├── helpers.ts            // Snapshot cloning logic and ReturnSignals
+│   └── templateUtils.ts      // Template parsing, specialization matching & parameter bindings
 ├── walker/
 │   ├── IRWalker.ts           // Walks the IR tree nodes recursively
 │   └── modules/              // Branch, Exception, Loop walkers
@@ -125,7 +126,8 @@ When `target.method(args)` is called in C++, the `ExecutionEngine` simply invoke
 When global functions are called:
 - **Math:** Intercepts `sqrt`, `pow`, `abs` and passes them to JS `Math.sqrt`.
 - **Algorithms:** `std::sort`, `std::reverse`, `std::next_permutation` are fully polyfilled. 
-- **Comparators:** If `std::greater<int>()` is passed to a sort, the engine injects a JS comparator function `(a, b) => a > b ? -1 : 1`.
+- **Comparators & Functors:** Both `std::greater<T>()` and user-defined functor classes with `operator()` (including template-template parameters) are wrapped as callable comparators for `std::sort` and STL algorithms.
+- **Template & Modern C++ Support:** Supports full/partial class template specializations, non-type template parameters (`Matrix<int, 3, 3>`), RAII destructors (scope exit, `delete`, `.clear()`), runtime `dynamic_cast<Target*>`, inline `friend operator<<`, `unique_ptr`/`shared_ptr`, `<iomanip>` (`setw`, `setfill`, `left`, `right`, `fixed`, `setprecision`, `hex`, `oct`, `dec`, `boolalpha`), and `<type_traits>`.
 
 ---
 

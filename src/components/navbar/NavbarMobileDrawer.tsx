@@ -19,8 +19,6 @@ export function NavbarMobileDrawer({
   onClose: () => void;
   pathname: string;
 }) {
-
-
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
     show: {
@@ -142,7 +140,6 @@ export function NavbarMobileDrawer({
 
             {/* Footer with Added Links for Mobile */}
             <div className="mt-auto flex flex-col items-center gap-6 p-6 border-t border-(--border)">
-              
               <div className="flex flex-col items-center gap-4 w-full">
                 {/* Social Icon Links */}
                 <div className="flex items-center gap-6">

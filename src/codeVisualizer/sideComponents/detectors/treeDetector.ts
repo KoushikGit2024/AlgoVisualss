@@ -1,4 +1,10 @@
-import { type CanvasState, type VarMap, deepUnwrap, matchesPrefix } from "./coreUtils";
+import {
+  type CanvasState,
+  type VarMap,
+  deepUnwrap,
+  matchesPrefix,
+  extractEventNodeIds,
+} from "./coreUtils";
 import { collectNodePointers } from "./pointerCollector";
 
 export const TREE_PREFIXES = ["tree", "bst", "root", "heap", "forest", "leaves", "nodes"];
@@ -167,7 +173,7 @@ function unrollPointerTrie(rootNode: any): any[] {
 
 function unrollPointerTree(rootNode: any): any[] {
   if (!rootNode || typeof rootNode !== "object" || Array.isArray(rootNode)) return [];
-  if (!("value" in rootNode) && !("val" in rootNode)) return [];
+  if (!("value" in rootNode) && !("val" in rootNode) && !("data" in rootNode)) return [];
 
   const nodes: any[] = [];
   let idCounter = 0;
@@ -186,7 +192,7 @@ function unrollPointerTree(rootNode: any): any[] {
 
     nodes.push({
       id: currentId,
-      value: node.value !== undefined ? node.value : node.val,
+      value: node.value !== undefined ? node.value : node.val !== undefined ? node.val : node.data,
       left: leftId,
       right: rightId,
       __raw: node,
@@ -266,20 +272,39 @@ function normalizeNodeArray(val: any[]): any[] {
 export function detectTrees(
   keys: string[],
   vars: VarMap,
+  currentEvent: any,
   consumedKeys: Set<string>,
   pointerContext: Record<string, string[]>,
   visualizers: CanvasState[],
 ) {
+  const dedupNodeCandidates = <T extends { key: string; nodes: any[] }>(candidates: T[]): T[] =>
+    candidates.filter((cand) => {
+      const candRefIds = new Set(
+        cand.nodes.map((n: any) => n.__raw?.__original_ref_id).filter(Boolean),
+      );
+      if (candRefIds.size === 0) return true;
+      return !candidates.some((other) => {
+        if (other === cand) return false;
+        const otherRefIds = new Set(
+          other.nodes.map((n: any) => n.__raw?.__original_ref_id).filter(Boolean),
+        );
+        const allContained = Array.from(candRefIds).every((id) => otherRefIds.has(id as string));
+        if (!allContained) return false;
+        return (
+          otherRefIds.size > candRefIds.size ||
+          (otherRefIds.size === candRefIds.size && other.key < cand.key)
+        );
+      });
+    });
+
   // ── 2. TRIE DETECTION
+  const trieCandidates: { key: string; nodes: any[] }[] = [];
   keys.forEach((trieKey) => {
     if (consumedKeys.has(trieKey)) return;
-
     const isTrie = matchesPrefix(trieKey, TRIE_PREFIXES) || trieKey.toLowerCase().includes("trie");
-
     if (!isTrie) return;
 
     let trieData = deepUnwrap(vars[trieKey]?.value);
-
     if (
       trieData &&
       typeof trieData === "object" &&
@@ -290,26 +315,32 @@ export function detectTrees(
     }
 
     if (isTrieNodeArray(trieData)) {
-      const { pointers, usedKeys: ptrKeys } = collectNodePointers(
-        keys,
-        vars,
-        trieKey,
-        pointerContext,
-        ["curr", "node", "ptr", "temp"],
-        trieData,
-      );
-      const usedKeys = [trieKey, ...ptrKeys];
-      usedKeys.forEach((k) => consumedKeys.add(k));
-      visualizers.push({
-        id: trieKey,
-        type: "trie",
-        usedKeys,
-        props: { nodes: trieData, pointers },
-      });
+      trieCandidates.push({ key: trieKey, nodes: trieData });
     }
   });
 
+  dedupNodeCandidates(trieCandidates).forEach(({ key: trieKey, nodes: trieData }) => {
+    const { pointers, usedKeys: ptrKeys } = collectNodePointers(
+      keys,
+      vars,
+      trieKey,
+      pointerContext,
+      ["curr", "node", "ptr", "temp"],
+      trieData,
+    );
+    const { compareNodes } = extractEventNodeIds(currentEvent, pointers);
+    const usedKeys = [trieKey, ...ptrKeys];
+    usedKeys.forEach((k) => consumedKeys.add(k));
+    visualizers.push({
+      id: trieKey,
+      type: "trie",
+      usedKeys,
+      props: { nodes: trieData, pointers, compareNodes },
+    });
+  });
+
   // ── 3. TREE & BST DETECTION
+  const treeCandidates: { key: string; nodes: any[]; kind: "tree" | "trie" }[] = [];
   keys
     .filter((k) => matchesPrefix(k, TREE_PREFIXES))
     .forEach((treeKey) => {
@@ -321,26 +352,11 @@ export function detectTrees(
         if (looksLikeTrieNode(treeData) && !("left" in treeData) && !("right" in treeData)) {
           treeData = unrollPointerTrie(treeData);
           if (isTrieNodeArray(treeData)) {
-            const { pointers, usedKeys: ptrKeys } = collectNodePointers(
-              keys,
-              vars,
-              treeKey,
-              pointerContext,
-              ["root", "curr", "parent", "left", "right", "temp", "node"],
-              treeData,
-            );
-            const usedKeys = [treeKey, ...ptrKeys];
-            usedKeys.forEach((k) => consumedKeys.add(k));
-            visualizers.push({
-              id: treeKey,
-              type: "trie",
-              usedKeys,
-              props: { nodes: treeData, pointers },
-            });
+            treeCandidates.push({ key: treeKey, nodes: treeData, kind: "trie" });
             return;
           }
         }
-        if ("value" in treeData || "val" in treeData) {
+        if ("value" in treeData || "val" in treeData || "data" in treeData) {
           if ("left" in treeData || "right" in treeData) {
             treeData = unrollPointerTree(treeData);
           }
@@ -348,23 +364,27 @@ export function detectTrees(
       }
 
       if (isBinaryNodeArray(treeData)) {
-        const normalizedNodes = normalizeNodeArray(treeData);
-        const { pointers, usedKeys: ptrKeys } = collectNodePointers(
-          keys,
-          vars,
-          treeKey,
-          pointerContext,
-          ["root", "curr", "parent", "left", "right", "temp", "node"],
-          normalizedNodes,
-        );
-        const usedKeys = [treeKey, ...ptrKeys];
-        usedKeys.forEach((k) => consumedKeys.add(k));
-        visualizers.push({
-          id: treeKey,
-          type: "tree",
-          usedKeys,
-          props: { nodes: normalizedNodes, pointers },
-        });
+        treeCandidates.push({ key: treeKey, nodes: normalizeNodeArray(treeData), kind: "tree" });
       }
     });
+
+  dedupNodeCandidates(treeCandidates).forEach(({ key: treeKey, nodes, kind }) => {
+    const { pointers, usedKeys: ptrKeys } = collectNodePointers(
+      keys,
+      vars,
+      treeKey,
+      pointerContext,
+      ["root", "curr", "parent", "left", "right", "temp", "node"],
+      nodes,
+    );
+    const { compareNodes, swapNodes } = extractEventNodeIds(currentEvent, pointers);
+    const usedKeys = [treeKey, ...ptrKeys];
+    usedKeys.forEach((k) => consumedKeys.add(k));
+    visualizers.push({
+      id: treeKey,
+      type: kind,
+      usedKeys,
+      props: { nodes, pointers, compareNodes, swapNodes },
+    });
+  });
 }
