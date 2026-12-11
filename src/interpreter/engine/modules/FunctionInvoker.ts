@@ -216,7 +216,13 @@ export class FunctionInvoker {
           }
         } catch {}
 
-        const candidate = activeScope.getVariable(fn)?.value;
+        let candidate = activeScope.getVariable(fn)?.value;
+        const refSeen = new Set<any>();
+        while (candidate && typeof candidate === "object" && "__ref" in (candidate as any)) {
+          if (refSeen.has(candidate)) break;
+          refSeen.add(candidate);
+          candidate = (candidate as any).__callerScope.getVariable((candidate as any).__ref)?.value;
+        }
         if (
           typeof candidate === "function" ||
           typeof candidate === "string" ||
@@ -406,6 +412,8 @@ export class FunctionInvoker {
       return this.nativeHandler.nativeSort(fn, callNode, currentEvaluator);
     if (fn === "fill" || fn === "fill_n")
       return this.nativeHandler.nativeFill(fn, callNode, currentEvaluator);
+    if (fn === "memset" || fn === "std::memset")
+      return this.nativeHandler.nativeMemset(callNode, currentEvaluator);
     if (fn === "count" || fn === "count_if")
       return this.nativeHandler.nativeCount(fn, callNode, currentEvaluator);
     if (fn === "find") return this.nativeHandler.nativeFind(false, callNode, currentEvaluator);
@@ -430,6 +438,33 @@ export class FunctionInvoker {
       return this.nativeHandler.nativeBinaryBound(fn, callNode, currentEvaluator);
     if (fn === "binary_search")
       return this.nativeHandler.nativeBinarySearch(callNode, currentEvaluator);
+    if (fn === "next" || fn === "std::next")
+      return this.nativeHandler.nativeIterStep(1, callNode, currentEvaluator);
+    if (fn === "prev" || fn === "std::prev")
+      return this.nativeHandler.nativeIterStep(-1, callNode, currentEvaluator);
+    if (fn === "advance" || fn === "std::advance")
+      return this.nativeHandler.nativeAdvance(callNode, currentEvaluator);
+    if (fn === "distance" || fn === "std::distance")
+      return this.nativeHandler.nativeDistance(callNode, currentEvaluator);
+    if (fn === "remove" || fn === "std::remove")
+      return this.nativeHandler.nativeRemove(callNode, currentEvaluator);
+    if (fn === "is_sorted" || fn === "std::is_sorted")
+      return this.nativeHandler.nativeIsSorted(callNode, currentEvaluator);
+    if (
+      fn === "nth_element" ||
+      fn === "std::nth_element" ||
+      fn === "partial_sort" ||
+      fn === "std::partial_sort"
+    )
+      return this.nativeHandler.nativePartialOrNthSort(callNode, currentEvaluator);
+    if (fn === "replace" || fn === "std::replace")
+      return this.nativeHandler.nativeReplace(callNode, currentEvaluator);
+    if (fn === "equal" || fn === "std::equal")
+      return this.nativeHandler.nativeEqual(callNode, currentEvaluator);
+    if (fn === "partial_sum" || fn === "std::partial_sum")
+      return this.nativeHandler.nativePartialSum(callNode, currentEvaluator);
+    if (fn === "memcpy" || fn === "std::memcpy")
+      return this.nativeHandler.nativeMemcpy(callNode, currentEvaluator);
 
     const mathExtraRes = handleStdMathExtra(fn, callNode, currentEvaluator);
     if (mathExtraRes !== undefined) return mathExtraRes;
@@ -518,7 +553,7 @@ export class FunctionInvoker {
       objInstance = undefined as any;
     }
 
-    if (!objInstance) {
+    if (objInstance === undefined || objInstance === null) {
       if (methodNode.object.kind === "Identifier") {
         const varName = (methodNode.object as any).name;
         objInstance = [];
@@ -558,6 +593,12 @@ export class FunctionInvoker {
     }
 
     const args = methodNode.arguments.map((arg: any) => currentEvaluator.evaluate(arg));
+    if (typeof objInstance === "string" && methodNode.object.kind === "Identifier") {
+      try {
+        const refreshed = currentEvaluator.evaluate(methodNode.object);
+        if (typeof refreshed === "string") objInstance = refreshed;
+      } catch {}
+    }
     const method = methodNode.method;
     const isSet = objInstance instanceof Set;
     const isMap = objInstance instanceof Map;
@@ -1382,6 +1423,15 @@ export class FunctionInvoker {
             return { type: expr.targetType as CppType, value: converted };
           }
         }
+        return originalEvaluateWithType({
+          ...(expr as any),
+          argument: {
+            kind: "Literal",
+            line: (expr as any).line,
+            valueType: inner.type,
+            value: inner.value,
+          },
+        } as any);
       }
 
       if (expr.kind === "UnaryExpression" && (expr as any).operator === "!") {
@@ -1398,6 +1448,7 @@ export class FunctionInvoker {
             return { type: "bool", value: !Boolean(res) };
           }
         }
+        return { type: "bool", value: !inner };
       }
       if (expr.kind === "FunctionCall") {
         const val = this.invokeFunctionCall(expr as IRFunctionCall, evaluator);
@@ -1420,6 +1471,22 @@ export class FunctionInvoker {
         const inner = evaluator.evaluateWithType((expr as any).argument);
         if (isIterator(inner.value)) {
           return { type: "unknown", value: derefIterator(inner.value) };
+        }
+        if (inner.value && typeof inner.value === "object" && (inner.value as any).__ptr) {
+          const ptr = inner.value as any;
+          if (ptr.__varName && ptr.__scope) {
+            const sym = ptr.__scope.getVariable(ptr.__varName);
+            return { type: sym.type as CppType, value: sym.value };
+          }
+          if (ptr.__container !== undefined) {
+            const c = ptr.__container;
+            const elem = Array.isArray(c)
+              ? c[ptr.__index]
+              : Array.isArray(c?.data)
+                ? c.data[ptr.__index]
+                : c?.[ptr.__index];
+            return { type: "unknown", value: elem };
+          }
         }
         return inner;
       }
@@ -1523,16 +1590,20 @@ export class FunctionInvoker {
         return { type: "unknown", value: lambdaFn };
       }
 
-      if (expr.kind === "BinaryExpression") {
+      if (expr.kind === "BinaryExpression" && this.ctx.classBlueprints.size > 0) {
         const binExpr = expr as any;
         if (binExpr.operator !== "<<" && binExpr.operator !== ">>") {
-          const leftObj = evaluator.evaluate(binExpr.left);
-          const opMethod = findStructOperator(leftObj, binExpr.operator, this.ctx.classBlueprints);
+          const leftRes = evaluator.evaluateWithType(binExpr.left);
+          const opMethod = findStructOperator(
+            leftRes.value,
+            binExpr.operator,
+            this.ctx.classBlueprints,
+          );
           if (opMethod) {
             const rightVal = evaluator.evaluate(binExpr.right);
             const res = this.invokeStructMethod(
-              leftObj as Record<string, any>,
-              (leftObj as any).__type,
+              leftRes.value as Record<string, any>,
+              (leftRes.value as any).__type,
               opMethod,
               [rightVal],
             );
@@ -1546,12 +1617,22 @@ export class FunctionInvoker {
                   : ((res as any)?.__type ?? "unknown");
             return { type: resType as CppType, value: res };
           }
+          return originalEvaluateWithType({
+            ...binExpr,
+            left: {
+              kind: "Literal",
+              line: binExpr.line,
+              valueType: leftRes.type,
+              value: leftRes.value,
+            },
+          });
         }
       }
 
-      if (expr.kind === "SubscriptExpression") {
+      if (expr.kind === "SubscriptExpression" && this.ctx.classBlueprints.size > 0) {
         const subExpr = expr as any;
-        const targetObj = evaluator.evaluate(subExpr.object);
+        const targetRes = evaluator.evaluateWithType(subExpr.object);
+        const targetObj = targetRes.value;
         if (
           targetObj &&
           typeof targetObj === "object" &&
@@ -1571,6 +1652,17 @@ export class FunctionInvoker {
             );
             return { type: "unknown", value: res };
           }
+        }
+        if (subExpr.object?.kind !== "Identifier") {
+          return originalEvaluateWithType({
+            ...subExpr,
+            object: {
+              kind: "Literal",
+              line: subExpr.line,
+              valueType: targetRes.type,
+              value: targetRes.value,
+            },
+          });
         }
       }
 

@@ -1,5 +1,5 @@
 import { ZoomableSvg } from "./ZoomableSvg";
-import { formatCompactLabel, formatShallowTooltip } from "./visualizerUtils";
+import { formatCompactLabel, formatShallowTooltip, getPointerStyle } from "./visualizerUtils";
 import { useMemo, useRef } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
@@ -418,30 +418,39 @@ const Tree = ({
                       </div>
                     )}
 
-                    {/* Corner pointer badges */}
+                    {/* Top-centered pointer badges */}
                     {cellPtrs.length > 0 && (
-                      <div className="absolute top-0 right-0 flex flex-col gap-0.5 z-30 translate-x-[45%] translate-y-[-45%]">
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 flex flex-row items-center justify-center gap-0.5 z-30 pointer-events-none">
                         <AnimatePresence>
-                          {cellPtrs.map((ptr) => (
-                            <motion.div
-                              key={ptr.name}
-                              layoutId={`ptr-tree-${ptr.name}`}
-                              initial={{ opacity: 0, scale: 0.5 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              exit={{ opacity: 0, scale: 0.5 }}
-                              transition={{
-                                type: "spring",
-                                stiffness: 400,
-                                damping: 25,
-                                mass: 0.8,
-                              }}
-                              className="bg-text text-bg shadow-md border border-accent-3 rounded-sm px-1.5 py-0.5 flex items-center justify-center"
-                            >
-                              <span className="text-[10px] font-mono font-bold leading-none tracking-wide whitespace-nowrap">
-                                {ptr.name}
-                              </span>
-                            </motion.div>
-                          ))}
+                          {cellPtrs.map((ptr) => {
+                            const ps = getPointerStyle(ptr.name);
+                            return (
+                              <motion.div
+                                key={ptr.name}
+                                layoutId={`ptr-tree-${ptr.name}`}
+                                title={ptr.name}
+                                initial={{ opacity: 0, scale: 0.6 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.6 }}
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 400,
+                                  damping: 25,
+                                  mass: 0.8,
+                                }}
+                                style={{
+                                  backgroundColor: ps.badgeBg,
+                                  color: ps.badgeText,
+                                  borderColor: ps.badgeBorder,
+                                }}
+                                className="shadow-xs border rounded-[3px] px-1 py-[1.5px] flex items-center justify-center"
+                              >
+                                <span className="text-[8.5px] font-mono font-semibold leading-none whitespace-nowrap max-w-[52px] truncate">
+                                  {ptr.name}
+                                </span>
+                              </motion.div>
+                            );
+                          })}
                         </AnimatePresence>
                       </div>
                     )}

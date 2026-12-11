@@ -221,8 +221,8 @@ export function cloneRuntimeValue(val: any): any {
   if (val === null || val === undefined) return val;
   if (typeof val !== "object") return val; // primitives copy by value automatically
 
-  // Do not clone pass-by-reference proxies.
-  if ("__ref" in val) return val;
+  // Do not clone pass-by-reference proxies or raw pointer wrappers.
+  if ("__ref" in val || "__ptr" in val) return val;
 
   // ── Mock STL Containers (vector, priority_queue, stack, queue…) ──────────
   // These have a `.data` array AND prototype-less method functions.
@@ -248,14 +248,16 @@ export function cloneRuntimeValue(val: any): any {
 
   // ── std::map / std::unordered_map ─────────────────────────────────────────
   if (val instanceof Map) {
-    const clone = new Map();
+    const clone: any = new Map();
+    if ((val as any).__ordered) clone.__ordered = true;
     val.forEach((v, k) => clone.set(cloneRuntimeValue(k), cloneRuntimeValue(v)));
     return clone;
   }
 
   // ── std::set / std::unordered_set ─────────────────────────────────────────
   if (val instanceof Set) {
-    const clone = new Set();
+    const clone: any = new Set();
+    if ((val as any).__ordered) clone.__ordered = true;
     val.forEach((v) => clone.add(cloneRuntimeValue(v)));
     return clone;
   }
@@ -420,4 +422,69 @@ export function logStepToConsole(stepObj: any, stepNumber?: number): void {
       console.groupEnd();
     }
   }
+}
+
+export function cppStructEquals(a: any, b: any): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || a === undefined || b === undefined) return false;
+  if (typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (!cppStructEquals(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  if ("data" in a && Array.isArray(a.data) && "data" in b && Array.isArray(b.data)) {
+    return cppStructEquals(a.data, b.data);
+  }
+  if ("first" in a && "second" in a && "first" in b && "second" in b) {
+    return cppStructEquals(a.first, b.first) && cppStructEquals(a.second, b.second);
+  }
+  if ("first" in a && "second" in a && Array.isArray(b) && b.length === 2) {
+    return cppStructEquals(a.first, b[0]) && cppStructEquals(a.second, b[1]);
+  }
+  if (Array.isArray(a) && a.length === 2 && "first" in b && "second" in b) {
+    return cppStructEquals(a[0], b.first) && cppStructEquals(a[1], b.second);
+  }
+  if (a instanceof Set && b instanceof Set) {
+    if (a.size !== b.size) return false;
+    for (const v of a) if (!b.has(v)) return false;
+    return true;
+  }
+  if (a instanceof Map && b instanceof Map) {
+    if (a.size !== b.size) return false;
+    for (const [k, v] of a.entries()) {
+      if (!b.has(k) || !cppStructEquals(v, b.get(k))) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+export function cppCompare(a: any, b: any): number {
+  if (a === b) return 0;
+  if (typeof a === "number" && typeof b === "number") return a < b ? -1 : a > b ? 1 : 0;
+  if (typeof a === "boolean" && typeof b === "boolean") return Number(a) - Number(b);
+  if (typeof a === "string" && typeof b === "string") return a < b ? -1 : a > b ? 1 : 0;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    const len = Math.min(a.length, b.length);
+    for (let i = 0; i < len; i++) {
+      const c = cppCompare(a[i], b[i]);
+      if (c !== 0) return c;
+    }
+    return a.length < b.length ? -1 : a.length > b.length ? 1 : 0;
+  }
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    if ("data" in a && Array.isArray(a.data) && "data" in b && Array.isArray(b.data)) {
+      return cppCompare(a.data, b.data);
+    }
+    if ("first" in a && "second" in a && "first" in b && "second" in b) {
+      const c1 = cppCompare(a.first, b.first);
+      return c1 !== 0 ? c1 : cppCompare(a.second, b.second);
+    }
+  }
+  const sa = String(a);
+  const sb = String(b);
+  return sa < sb ? -1 : sa > sb ? 1 : 0;
 }

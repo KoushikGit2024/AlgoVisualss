@@ -18,13 +18,29 @@ import { getDeclaratorName } from "./DeclarationBuilder";
 export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpression {
   switch (node.type) {
     case "number_literal": {
-      const clean = node.text.replace(/[fFuUlL]+$/, "");
-      const isFloatLiteral = /[.eE]/.test(clean) || /[fF]$/.test(node.text);
+      const raw = node.text.replace(/'/g, "");
+      const isHex = /^0[xX]/.test(raw);
+      const isBin = /^0[bB]/.test(raw);
+      let clean: string;
+      let isFloatLiteral = false;
+      if (isHex) {
+        isFloatLiteral = /[pP.]/.test(raw);
+        clean = isFloatLiteral ? raw.replace(/[fFlL]+$/, "") : raw.replace(/[uUlL]+$/, "");
+      } else if (isBin) {
+        clean = raw.replace(/[uUlL]+$/, "");
+      } else {
+        isFloatLiteral = /[.eE]/.test(raw) || /[fF]$/.test(raw);
+        clean = raw.replace(/[fFuUlL]+$/, "");
+      }
+      const numVal =
+        !isFloatLiteral && !isHex && !isBin && /^0[0-7]+$/.test(clean)
+          ? parseInt(clean, 8)
+          : Number(clean);
       return {
         kind: "Literal",
         line: node.startPosition.row + 1,
         valueType: isFloatLiteral ? "double" : "int",
-        value: Number(clean),
+        value: numVal,
       };
     }
     case "true":
@@ -471,11 +487,6 @@ export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpress
         arguments: operandNode ? [builder.buildExpression(operandNode)] : [],
       } as IRFunctionCall;
     }
-    case "co_await_expression":
-    case "compound_literal_expression":
-    case "generic_expression":
-    case "parameter_pack_expansion":
-    case "pack_expansion_expression":
     case "sizeof_pack_expression": {
       const innerPack = node.namedChildren[0];
       return {
@@ -485,13 +496,16 @@ export function buildExpression(node: SyntaxNode, builder: IRBuilder): IRExpress
         arguments: innerPack ? [builder.buildExpression(innerPack)] : [],
       } as IRFunctionCall;
     }
+    case "co_await_expression":
+    case "compound_literal_expression":
+    case "generic_expression":
+    case "pack_expansion_expression":
     case "dependent_type":
     case "dependent_identifier":
     case "type_trait":
     case "reflect_expression":
     case "splice_expression":
     case "_alignof_expression":
-    case "designated_initializer_list":
     case "designated_initializer_clause":
     case "designator":
     case "dynamic_exception_specification":

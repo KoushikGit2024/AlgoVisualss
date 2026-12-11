@@ -533,20 +533,56 @@ const GREEDY_SECTION = {
         notation: "O(n log n)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case — O(n log n)",
+          },
+          {
             tag: "p",
-            text: "O(n log n) dominated by sorting the intervals by start time.",
+            text: "Even if all intervals are already sorted or merge into one single interval, comparison-based sorting dominates the runtime.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Sorting n intervals by start time: O(n log n) (or O(n) with Timsort on pre-sorted input)",
+              "Single linear merge pass: O(n)",
+              "Overall classification: O(n log n)",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case — O(n log n)",
+          },
+          {
             tag: "p",
-            text: "O(n log n) sort plus an O(n) linear merge sweep.",
+            text: "Sorting takes O(n log n) comparisons, followed by one O(n) sweep where each interval does O(1) work.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Sort step: O(n log n)",
+              "Linear scan comparing curr.start with last.end: n − 1 O(1) checks → O(n)",
+              "Combined: O(n log n) + O(n) = O(n log n)",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case — O(n log n)",
+          },
+          {
             tag: "p",
-            text: "O(n log n) total time.",
+            text: "Whether every interval overlaps or none do, the linear pass still touches each interval exactly once after sorting.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Worst-case sort (e.g., Introsort / Merge Sort): O(n log n)",
+              "Merge pass: O(n) with at most n appends",
+              "Total worst-case time: O(n log n)",
+            ],
           },
         ],
       },
@@ -554,36 +590,93 @@ const GREEDY_SECTION = {
         notation: "O(n)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case Space — O(log n) to O(n)",
+          },
+          {
             tag: "p",
-            text: "O(log n) auxiliary sort space if merging in place.",
+            text: "If all intervals collapse into one merged interval and sorting is done in-place, auxiliary storage is just the sorting stack.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "In-place sort recursion stack: O(log n)",
+              "Output list holds 1 interval: O(1) (or O(n) if counting worst-case output)",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) for storing the merged output list.",
+            text: "The merged output list stores up to n intervals, and language sort implementations (like Timsort or Merge Sort) may also use O(n) scratch space.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Output list merged: up to O(n)",
+              "Sort buffer: O(log n) for Introsort or O(n) for Timsort/Merge Sort",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) when no intervals overlap.",
+            text: "When all n intervals are completely disjoint, every interval must be copied into the output list.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "merged stores all n intervals → O(n)",
+              "In-place compaction (overwriting the sorted input array) can reduce extra space to O(log n) if mutating the input is allowed",
+            ],
           },
         ],
       },
       pseudoCodeandStepexplanation: [
         {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "p",
+          text: "Sorting all intervals by their start time guarantees that any intervals capable of overlapping appear consecutively, reducing the merge step to a single linear sweep.",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: "function mergeIntervals(intervals):\n    if intervals is empty:\n        return []\n\n    sort intervals ascending by start time\n    merged ← [ intervals[0] ]\n\n    for i ← 1 to length(intervals) − 1:\n        curr ← intervals[i]\n        last ← merged[last index]\n\n        if curr.start ≤ last.end:\n            last.end ← max(last.end, curr.end)    // overlap: extend end\n        else:\n            merged.append(curr)                    // disjoint: start new interval\n\n    return merged",
+        },
+        {
           tag: "h2",
-          text: "Step-by-step algorithm",
+          text: "Step-by-step reasoning",
         },
         {
           tag: "ol",
           items: [
-            "Sort intervals in ascending order of start time.",
-            "Push the first interval into merged.",
-            "For each subsequent interval [start, end]: if start <= merged.back()[1], update merged.back()[1] = max(merged.back()[1], end).",
-            "Otherwise push [start, end] as a new disjoint interval.",
+            "Handle the empty input guard immediately.",
+            "Sort all intervals in ascending order of their start endpoint so earlier-starting intervals are always processed first.",
+            "Seed the output list merged with the first sorted interval.",
+            "For each subsequent interval curr, compare curr.start against the end of the last merged interval (last.end).",
+            "If curr.start ≤ last.end, the two intervals overlap (or touch). Extend last.end to max(last.end, curr.end) — using max handles the case where curr is completely contained inside last.",
+            "Otherwise curr.start > last.end, meaning no future interval can overlap last either (since all future starts are ≥ curr.start). Append curr as a fresh disjoint interval.",
+            "Return merged once all intervals have been scanned.",
           ],
+        },
+        {
+          tag: "h2",
+          text: "Worked trace",
+        },
+        {
+          tag: "p",
+          text: "Given [[1,3], [8,10], [2,6], [15,18]], sorting yields [[1,3], [2,6], [8,10], [15,18]]. Start with merged = [[1,3]]. Next is [2,6]: 2 ≤ 3, so extend to [1,6]. Next is [8,10]: 8 > 6, so append → [[1,6], [8,10]]. Finally [15,18]: 15 > 10, so append → [[1,6], [8,10], [15,18]]. Every interval is touched once after sorting.",
         },
       ],
       codes: {
@@ -869,20 +962,47 @@ const GREEDY_SECTION = {
         notation: "O(n)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) single pass over all stations.",
+            text: "Every station must be visited at least once to confirm that totalTank ≥ 0 across the entire circular route.",
+          },
+          {
+            tag: "ul",
+            items: ["Single pass over all n stations", "O(1) arithmetic per station → Θ(n)"],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) with constant-time arithmetic per station.",
+            text: "Each station is processed exactly once with a constant number of additions and one comparison.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "n iterations × O(1) work = O(n)",
+              "Eliminates the O(n²) brute-force simulation from every starting index",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) total time.",
+            text: "Even if the candidate start resets at every single index up to n − 1, each reset is an O(1) assignment and the index i never moves backward.",
+          },
+          {
+            tag: "ul",
+            items: ["At most n resets, each O(1)", "Strictly linear O(n) worst-case runtime"],
           },
         ],
       },
@@ -890,36 +1010,86 @@ const GREEDY_SECTION = {
         notation: "O(1)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) using three integer accumulators (total, tank, start).",
+            text: "Only three scalar integer accumulators are maintained throughout the scan.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "totalTank, currTank, start — O(1)",
+              "No auxiliary arrays or prefix-sum tables needed",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) auxiliary space.",
+            text: "Memory footprint is fixed regardless of the number of stations n.",
+          },
+          {
+            tag: "ul",
+            items: ["Reads gas[i] and cost[i] directly in place", "Constant O(1) auxiliary space"],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) extra memory.",
+            text: "No dynamic allocations ever happen, even when no valid circuit exists.",
+          },
+          {
+            tag: "ul",
+            items: ["Fixed scalar variables only → O(1) worst-case space"],
           },
         ],
       },
       pseudoCodeandStepexplanation: [
         {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "p",
+          text: "Instead of simulating a full circular trip from every station in O(n²), a single greedy pass tracks both the global net fuel balance and the current candidate tank, resetting the start station whenever the tank dips below zero.",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: "function canCompleteCircuit(gas, cost):\n    totalTank ← 0\n    currTank  ← 0\n    start     ← 0\n\n    for i ← 0 to length(gas) − 1:\n        diff      ← gas[i] − cost[i]\n        totalTank ← totalTank + diff\n        currTank  ← currTank + diff\n\n        if currTank < 0:\n            start    ← i + 1       // no station in [start..i] can reach i + 1\n            currTank ← 0           // reset tank for new candidate\n\n    return start if totalTank ≥ 0 else −1",
+        },
+        {
           tag: "h2",
-          text: "Step-by-step algorithm",
+          text: "Step-by-step reasoning",
         },
         {
           tag: "ol",
           items: [
-            "Initialize total = 0, tank = 0, and start = 0.",
-            "For i from 0 to n - 1, compute diff = gas[i] - cost[i], add diff to both total and tank.",
-            "If tank < 0, set start = i + 1 and reset tank = 0.",
-            "After the loop, return start if total >= 0, otherwise return -1.",
+            "Initialise totalTank = 0 (tracks overall feasibility), currTank = 0 (fuel since our current candidate start), and start = 0.",
+            "At each station i, compute the net gain diff = gas[i] − cost[i] and add it to both totalTank and currTank.",
+            "If currTank drops below 0 at station i, our car ran out of gas trying to move from i to i + 1.",
+            "Crucial greedy insight: since currTank stayed ≥ 0 at every intermediate station k in [start..i], starting fresh at any k with 0 fuel would have even LESS fuel than arriving from start — so NO station in [start..i] can cross station i.",
+            "Immediately skip the entire failed segment by setting start = i + 1 and resetting currTank = 0.",
+            "After the loop finishes, if totalTank < 0, total fuel across the entire circuit is less than total cost, so no solution exists (−1). Otherwise, start is guaranteed to be the unique valid starting station.",
           ],
+        },
+        {
+          tag: "h2",
+          text: "Worked trace",
+        },
+        {
+          tag: "p",
+          text: "Trace gas = [1, 2, 3, 4, 5], cost = [3, 4, 5, 1, 2]. Net diffs are [-2, -2, -2, +3, +3]. At i=0: currTank=-2 < 0 → start=1, currTank=0. At i=1: currTank=-2 < 0 → start=2, currTank=0. At i=2: currTank=-2 < 0 → start=3, currTank=0. At i=3: currTank=+3. At i=4: currTank=+6. Total tank is (-2-2-2+3+3) = 0 ≥ 0, so return start = 3.",
         },
       ],
       codes: {

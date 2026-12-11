@@ -1,3 +1,4 @@
+import { cppCompare, cppStructEquals } from "../../../utils/helpers";
 import { createArrayIterator, isIterator } from "../IteratorFactory";
 
 export interface CppStringStream {
@@ -118,7 +119,7 @@ export function isMultiset(val: unknown): val is CppMultiset {
 }
 
 export function createMultiset(initial: any[] = []): CppMultiset {
-  const sorted = [...initial].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const sorted = [...initial].sort((a, b) => cppCompare(a, b));
   return { __type: "multiset", data: sorted };
 }
 
@@ -131,23 +132,34 @@ export function handleMultisetMethod(
     case "insert":
     case "emplace": {
       ms.data.push(args[0]);
-      ms.data.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      ms.data.sort((a, b) => cppCompare(a, b));
       return { handled: true, result: args[0] };
     }
     case "erase": {
+      if (args.length >= 2 && isIterator(args[0]) && isIterator(args[1])) {
+        const start = Math.max(0, Math.min(ms.data.length, args[0].__iterIndex));
+        const end = Math.max(start, Math.min(ms.data.length, args[1].__iterIndex));
+        ms.data.splice(start, end - start);
+        return { handled: true, result: createArrayIterator(ms.data, start) };
+      }
       if (isIterator(args[0])) {
-        const idx = args[0].__iterIndex;
+        const idx = args[0].__reverse
+          ? ms.data.length - 1 - args[0].__iterIndex
+          : args[0].__iterIndex;
         if (idx >= 0 && idx < ms.data.length) ms.data.splice(idx, 1);
-        return { handled: true, result: 1 };
+        return {
+          handled: true,
+          result: createArrayIterator(ms.data, Math.max(0, Math.min(ms.data.length, idx))),
+        };
       }
       const before = ms.data.length;
-      ms.data = ms.data.filter((v) => v !== args[0]);
+      ms.data = ms.data.filter((v) => !cppStructEquals(v, args[0]));
       return { handled: true, result: before - ms.data.length };
     }
     case "count":
-      return { handled: true, result: ms.data.filter((v) => v === args[0]).length };
+      return { handled: true, result: ms.data.filter((v) => cppStructEquals(v, args[0])).length };
     case "find": {
-      const idx = ms.data.indexOf(args[0]);
+      const idx = ms.data.findIndex((v) => cppStructEquals(v, args[0]));
       return {
         handled: true,
         result: createArrayIterator(ms.data, idx === -1 ? ms.data.length : idx),
@@ -166,6 +178,28 @@ export function handleMultisetMethod(
     case "end":
     case "cend":
       return { handled: true, result: createArrayIterator(ms.data, ms.data.length) };
+    case "rbegin":
+    case "crbegin":
+      return { handled: true, result: createArrayIterator(ms.data, 0, true) };
+    case "rend":
+    case "crend":
+      return { handled: true, result: createArrayIterator(ms.data, ms.data.length, true) };
+    case "lower_bound": {
+      const key = args[0];
+      const idx = ms.data.findIndex((v) => cppCompare(v, key) >= 0);
+      return {
+        handled: true,
+        result: createArrayIterator(ms.data, idx === -1 ? ms.data.length : idx),
+      };
+    }
+    case "upper_bound": {
+      const key = args[0];
+      const idx = ms.data.findIndex((v) => cppCompare(v, key) > 0);
+      return {
+        handled: true,
+        result: createArrayIterator(ms.data, idx === -1 ? ms.data.length : idx),
+      };
+    }
     default:
       return { handled: false };
   }

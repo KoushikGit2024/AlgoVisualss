@@ -1,3 +1,4 @@
+import { cppCompare } from "../../utils/helpers";
 /**
  * IteratorFactory: Unified C++ iterator representation for vector, deque, array,
  * string, set, and map containers. Supports pointer arithmetic (it + n, it - n,
@@ -24,6 +25,22 @@ export function isIterator(val: unknown): val is CppIterator {
   return Boolean(val && typeof val === "object" && (val as any).__isListIter === true);
 }
 
+export function getOrderedSetValues(s: Set<any>): any[] {
+  const vals = Array.from(s);
+  if ((s as any).__ordered) {
+    vals.sort((a, b) => cppCompare(a, b));
+  }
+  return vals;
+}
+
+export function getOrderedMapEntries(m: Map<any, any>): [any, any][] {
+  const entries = Array.from(m.entries());
+  if ((m as any).__ordered) {
+    entries.sort((a, b) => cppCompare(a[0], b[0]));
+  }
+  return entries;
+}
+
 function readIterValue(iter: CppIterator): any {
   const idx = iter.__iterIndex;
   if (iter.__iterKind === "array" && iter.__targetArr) {
@@ -37,12 +54,12 @@ function readIterValue(iter: CppIterator): any {
     return realIdx >= 0 && realIdx < s.length ? s[realIdx] : undefined;
   }
   if (iter.__iterKind === "set" && iter.__targetSet) {
-    const vals = Array.from(iter.__targetSet);
+    const vals = getOrderedSetValues(iter.__targetSet);
     const realIdx = iter.__reverse ? vals.length - 1 - idx : idx;
     return realIdx >= 0 && realIdx < vals.length ? vals[realIdx] : undefined;
   }
   if (iter.__iterKind === "map" && iter.__targetMap) {
-    const entries = Array.from(iter.__targetMap.entries());
+    const entries = getOrderedMapEntries(iter.__targetMap);
     const realIdx = iter.__reverse ? entries.length - 1 - idx : idx;
     if (realIdx >= 0 && realIdx < entries.length) {
       return { first: entries[realIdx][0], second: entries[realIdx][1] };

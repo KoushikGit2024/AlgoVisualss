@@ -310,60 +310,149 @@ const TRIES_SECTION = {
         },
       ],
       timeComplexityCalculation: {
-        notation: "O(m + k)",
+        notation: "O(P + S)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case — O(1) to O(P)",
+          },
+          {
             tag: "p",
-            text: "O(m) when the prefix does not exist in the trie (exits as soon as a missing edge is hit).",
+            text: "If the very first character of the prefix is missing from the root's children, autocomplete terminates in O(1) without touching the rest of the Trie.",
+          },
+          {
+            tag: "ul",
+            items: ["Immediate miss at root: O(1)", "Miss at depth d ≤ P: O(d) character lookups"],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case — O(P + S)",
+          },
+          {
             tag: "p",
-            text: "O(m + k), where m is the prefix length and k is the total number of characters across all matching completions in that subtree.",
+            text: "Walking the prefix costs O(P) and traversing the matching subtree visits S nodes (or stops early once k suggestions are found).",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Prefix walk: O(P) where P = length(prefix)",
+              "Subtree DFS collection: O(S) where S is the number of nodes visited in the matching subtree",
+              "Total: O(P + S) — ignores all unrelated dictionary branches",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case — O(P + N · L)",
+          },
+          {
             tag: "p",
-            text: "O(m + N) when the prefix is empty and the entire dictionary of total character count N is returned.",
+            text: "If the prefix is empty (or shared by every word in the dictionary) and no k cap is set, DFS must visit every node in the Trie.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "With N words of average length L all matching the prefix, DFS visits O(N · L) nodes",
+              "Capping to top-k suggestions bounds output work to O(k · L_max)",
+            ],
           },
         ],
       },
       spaceComplexityCalculation: {
-        notation: "O(L)",
+        notation: "O(N · L)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case Space — O(P + L_max) query / O(N · L) Trie",
+          },
+          {
             tag: "p",
-            text: "O(1) extra recursion stack when the prefix is not found.",
+            text: "When a query misses immediately, query-time auxiliary space is O(1); the prebuilt Trie itself stores shared prefixes compactly.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Heavy prefix sharing compresses common stems into single nodes",
+              "Query recursion stack on miss: O(1)",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case Space — O(N · L)",
+          },
+          {
             tag: "p",
-            text: "O(L) recursion stack depth, where L is the length of the longest matching word, plus output storage.",
+            text: "Total memory is dominated by the Trie nodes plus O(L_max) DFS recursion stack and buffer during autocomplete.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Trie structure: up to O(N · L · Σ) with fixed-size alphabet arrays, or O(N · L) with hash maps",
+              "Query stack + path buffer: O(L_max) where L_max is the longest matching word",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case Space — O(N · L)",
+          },
+          {
             tag: "p",
-            text: "O(L) stack depth plus O(k) for storing all returned suggestion strings.",
+            text: "When all N words share no common prefixes, every character creates a distinct Trie node, and collecting all matches stores O(N · L) output characters.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Trie nodes: O(N · L) worst case",
+              "DFS stack depth: O(L_max)",
+              "Returned suggestions list: up to O(k · L_max) or O(N · L)",
+            ],
           },
         ],
       },
       pseudoCodeandStepexplanation: [
         {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "p",
+          text: "Prefix autocomplete works in two clean phases: first walk down the Trie character-by-character along the query prefix to land on the prefix node, then run a lexicographical DFS over that node's subtree to collect matching words (optionally capped at k results).",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: "function autocomplete(root, prefix, k):\n    node ← root\n    for ch in prefix:\n        if ch not in node.children:\n            return []                      // no word starts with prefix\n        node ← node.children[ch]\n\n    results ← []\n    buffer  ← prefix\n\n    function dfs(curr):\n        if length(results) == k:\n            return                         // collected enough suggestions\n        if curr.isEndOfWord:\n            results.append(buffer)\n        for ch in sorted keys of curr.children:\n            buffer.push(ch)\n            dfs(curr.children[ch])\n            buffer.pop()                   // backtrack\n\n    dfs(node)\n    return results",
+        },
+        {
           tag: "h2",
-          text: "Step-by-step algorithm",
+          text: "Step-by-step reasoning",
         },
         {
           tag: "ol",
           items: [
-            "Start at root and iterate over each character ch in prefix.",
-            "Move curr = curr.children[ch]; if missing, return [].",
-            "Call collect(curr, prefix, results) using DFS.",
-            "Inside collect: if node.isEnd is true, add current word to results; then recurse on every existing child edge in alphabetical order.",
+            "Start at the Trie root and follow one child edge per character of prefix. This phase takes O(P) time where P = length(prefix), completely independent of dictionary size.",
+            "If any character in prefix has no matching child edge, no stored word begins with prefix — return an empty list immediately.",
+            "Once positioned at the prefix node, every word in the entire dictionary that starts with prefix lives strictly inside this node's subtree.",
+            "Seed a mutable character buffer with prefix and launch a depth-first search (DFS) from the prefix node.",
+            "Whenever DFS visits a node marked isEndOfWord, append a snapshot of buffer to results.",
+            "Iterate child edges in alphabetical order ('a' → 'z') so suggestions emerge naturally sorted lexicographically; push ch before recursing and pop ch on return to backtrack cleanly.",
+            "Stop early as soon as k suggestions have been gathered (if a top-k limit is specified).",
           ],
+        },
+        {
+          tag: "h2",
+          text: "Worked trace",
+        },
+        {
+          tag: "p",
+          text: 'Suppose the Trie stores ["app", "apple", "apply", "bat"] and we query prefix = "app" with k = 3. Phase 1 follows root → \'a\' → \'p\' → \'p\' in 3 steps, skipping the entire \'b\' branch. At node \'p\', isEndOfWord is true, so "app" is added. DFS explores \'l\' → \'e\' (adds "apple"), backtracks to \'l\' → \'y\' (adds "apply"), hits k = 3, and returns ["app", "apple", "apply"].',
         },
       ],
       codes: {

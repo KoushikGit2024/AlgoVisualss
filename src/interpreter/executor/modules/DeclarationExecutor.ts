@@ -72,7 +72,14 @@ export class DeclarationExecutor {
       if (this.staticStorage.has(storageKey)) {
         const persistedRecord = this.staticStorage.get(storageKey)!;
         const persistedValue = persistedRecord.value;
-        this.scopeManager.defineStatic(node.name, resolvedType, persistedValue);
+        let alreadyInjected = false;
+        try {
+          this.scopeManager.getVariable(node.name);
+          alreadyInjected = true;
+        } catch {}
+        if (!alreadyInjected) {
+          this.scopeManager.defineStatic(node.name, resolvedType, persistedValue);
+        }
         this.eventEmitter.emit(node.line, EventType.DECLARE, {
           variable: node.name,
           type: resolvedType,
@@ -99,12 +106,45 @@ export class DeclarationExecutor {
           if (typeLower.includes("multiset")) {
             value = createMultiset(value);
           } else if (typeLower.includes("unordered_set") || typeLower.includes("set")) {
-            value = new Set(value);
+            const s: any = new Set(value);
+            if (!typeLower.includes("unordered_set")) s.__ordered = true;
+            value = s;
           } else if (typeLower.includes("unordered_map") || typeLower.includes("map")) {
-            value = new Map(value as any);
+            const m: any = new Map(value as any);
+            if (!typeLower.includes("unordered_map")) m.__ordered = true;
+            value = m;
           } else {
             const parts = resolvedType.split("::");
             const baseStruct = parts[parts.length - 1].split("<")[0].trim();
+            const convertNested = (
+              structName: string,
+              arr: any[],
+              fNames?: (string | undefined)[],
+            ): Record<string, any> => {
+              const targetBp = this.classBlueprints?.get(structName);
+              const obj = this.instantiateStruct(structName, []) as Record<string, any>;
+              if (!targetBp) return obj;
+              arr.forEach((el, idx) => {
+                const fieldDef = fNames?.[idx]
+                  ? targetBp.fields.find((f) => f.name === fNames[idx])
+                  : targetBp.fields[idx];
+                const fname = fNames?.[idx] ?? fieldDef?.name;
+                if (!fname) return;
+                const baseFieldType = String(fieldDef?.type ?? "")
+                  .replace(/^const\s+/, "")
+                  .split("::")
+                  .pop()!
+                  .split("<")[0]
+                  .replace(/[*&]/g, "")
+                  .trim();
+                if (Array.isArray(el) && this.classBlueprints?.has(baseFieldType)) {
+                  obj[fname] = convertNested(baseFieldType, el);
+                } else {
+                  obj[fname] = el;
+                }
+              });
+              return obj;
+            };
             const bp = this.classBlueprints?.get(baseStruct);
             if (bp && Array.isArray(value)) {
               const inst = this.instantiateStruct(baseStruct, []) as Record<string, any>;
@@ -112,37 +152,17 @@ export class DeclarationExecutor {
                 node.initializer?.kind === "InitializerList"
                   ? (node.initializer as any).fieldNames
                   : undefined;
-              const convertNested = (
-                structName: string,
-                arr: any[],
-                fNames?: (string | undefined)[],
-              ): Record<string, any> => {
-                const targetBp = this.classBlueprints?.get(structName);
-                const obj = this.instantiateStruct(structName, []) as Record<string, any>;
-                if (!targetBp) return obj;
-                arr.forEach((el, idx) => {
-                  const fieldDef = fNames?.[idx]
-                    ? targetBp.fields.find((f) => f.name === fNames[idx])
-                    : targetBp.fields[idx];
-                  const fname = fNames?.[idx] ?? fieldDef?.name;
-                  if (!fname) return;
-                  const baseFieldType = String(fieldDef?.type ?? "")
-                    .replace(/^const\s+/, "")
-                    .split("::")
-                    .pop()!
-                    .split("<")[0]
-                    .replace(/[*&]/g, "")
-                    .trim();
-                  if (Array.isArray(el) && this.classBlueprints?.has(baseFieldType)) {
-                    obj[fname] = convertNested(baseFieldType, el);
-                  } else {
-                    obj[fname] = el;
-                  }
-                });
-                return obj;
-              };
               Object.assign(inst, convertNested(baseStruct, value as any[], fieldNames));
               value = inst;
+            } else if (this.isContainerType(typeLower) && Array.isArray(value)) {
+              const innerMatch = resolvedType.match(/<\s*([^,>]+)/);
+              const rawInner = innerMatch ? innerMatch[1].trim() : "";
+              const elemStruct = rawInner.split("::").pop()!.replace(/[*&]/g, "").trim();
+              if (elemStruct && this.classBlueprints?.has(elemStruct)) {
+                value = (value as any[]).map((el) =>
+                  Array.isArray(el) ? convertNested(elemStruct, el) : el,
+                );
+              }
             }
           }
         }
@@ -201,6 +221,18 @@ export class DeclarationExecutor {
               } catch (e) {}
             }
             value = this.createMockContainer([...elements], typeLower);
+          } else if (typeLower.endsWith("[]") && node.constructorArgs.length >= 2) {
+            const dims = node.constructorArgs.map((argNode) => {
+              const d = Number(this.evaluator.evaluate(argNode));
+              return Number.isFinite(d) && d >= 0 && d < 1_000_000 ? Math.trunc(d) : 0;
+            });
+            const baseElemType = typeLower.replace(/(\[\])+$/, "").trim();
+            const leafDefault = this.defaultValueForType(baseElemType, baseElemType, []);
+            const buildDim = (depth: number): any => {
+              if (depth >= dims.length) return leafDefault;
+              return Array.from({ length: dims[depth] }, () => buildDim(depth + 1));
+            };
+            value = this.createMockContainer(buildDim(0), typeLower);
           } else if (size >= 0) {
             let fillVal = arg1;
             if (fillVal === undefined) {
@@ -246,7 +278,9 @@ export class DeclarationExecutor {
               }
             }
           }
-          value = new Set(elements);
+          const s: any = new Set(elements);
+          if (!typeLower.includes("unordered_set")) s.__ordered = true;
+          value = s;
         } else if (typeLower.includes("unordered_map") || typeLower.includes("map")) {
           let elements: any[] = [];
           if (node.constructorArgs && node.constructorArgs.length >= 2) {
@@ -267,7 +301,9 @@ export class DeclarationExecutor {
               }
             }
           }
-          value = new Map(elements);
+          const m: any = new Map(elements);
+          if (!typeLower.includes("unordered_map")) m.__ordered = true;
+          value = m;
         } else if (
           typeLower.startsWith("unique_ptr<") ||
           typeLower.startsWith("std::unique_ptr<") ||
@@ -413,10 +449,14 @@ export class DeclarationExecutor {
     if (typeLower.includes("multiset")) {
       return createMultiset([]) as any;
     } else if (typeLower.includes("unordered_set") || typeLower.includes("set")) {
-      return new Set();
+      const s: any = new Set();
+      if (!typeLower.includes("unordered_set")) s.__ordered = true;
+      return s;
     }
     if (typeLower.includes("unordered_map") || typeLower.includes("map")) {
-      return new Map();
+      const m: any = new Map();
+      if (!typeLower.includes("unordered_map")) m.__ordered = true;
+      return m;
     }
     if (
       typeLower === "string" ||
@@ -510,9 +550,15 @@ export class DeclarationExecutor {
         instance[field.name] = this.evaluator.evaluate(field.defaultValue);
       } else {
         const t = field.type.toLowerCase();
-        if (t.includes("unordered_map") || t.includes("map")) instance[field.name] = new Map();
-        else if (t.includes("unordered_set") || t.includes("set")) instance[field.name] = new Set();
-        else if (
+        if (t.includes("unordered_map") || t.includes("map")) {
+          const m: any = new Map();
+          if (!t.includes("unordered_map")) m.__ordered = true;
+          instance[field.name] = m;
+        } else if (t.includes("unordered_set") || t.includes("set")) {
+          const s: any = new Set();
+          if (!t.includes("unordered_set")) s.__ordered = true;
+          instance[field.name] = s;
+        } else if (
           t.includes("vector") ||
           t.includes("list") ||
           t.includes("deque") ||

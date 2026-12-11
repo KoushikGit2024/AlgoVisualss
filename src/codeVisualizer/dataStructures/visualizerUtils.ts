@@ -146,3 +146,80 @@ export function getPointerRanges(
 
   return effectiveRanges;
 }
+
+export interface PointerStyle {
+  badgeBg: string;
+  badgeText: string;
+  badgeBorder: string;
+  arrowColor: string;
+}
+
+const POINTER_PALETTE: readonly PointerStyle[] = [
+  // Indigo (8.5:1 text contrast)
+  { badgeBg: "#4338ca", badgeText: "#ffffff", badgeBorder: "#818cf8", arrowColor: "#6366f1" },
+  // Rose (6.5:1 text contrast)
+  { badgeBg: "#be123c", badgeText: "#ffffff", badgeBorder: "#fb7185", arrowColor: "#f43f5e" },
+  // Emerald (5.5:1 text contrast)
+  { badgeBg: "#047857", badgeText: "#ffffff", badgeBorder: "#34d399", arrowColor: "#10b981" },
+  // Violet (7.6:1 text contrast)
+  { badgeBg: "#6d28d9", badgeText: "#ffffff", badgeBorder: "#a78bfa", arrowColor: "#8b5cf6" },
+  // Sky (5.9:1 text contrast)
+  { badgeBg: "#0369a1", badgeText: "#ffffff", badgeBorder: "#38bdf8", arrowColor: "#0ea5e9" },
+  // Amber (5.0:1 text contrast)
+  { badgeBg: "#b45309", badgeText: "#ffffff", badgeBorder: "#fbbf24", arrowColor: "#f59e0b" },
+];
+
+const SEMANTIC_POINTER_SLOT: Record<string, number> = {
+  left: 0,
+  l: 0,
+  start: 0,
+  low: 0,
+  head: 0,
+  root: 0,
+  i: 0,
+  right: 1,
+  r: 1,
+  end: 1,
+  high: 1,
+  tail: 1,
+  j: 1,
+  mid: 2,
+  m: 2,
+  curr: 2,
+  cur: 2,
+  current: 2,
+  k: 2,
+  slow: 3,
+  prev: 3,
+  parent: 3,
+  p: 3,
+  u: 3,
+  fast: 4,
+  next: 4,
+  node: 4,
+  v: 4,
+  top: 4,
+  front: 4,
+  pivot: 5,
+  rear: 5,
+  back: 5,
+  target: 5,
+  min: 5,
+  max: 5,
+};
+
+/**
+ * Returns a deterministic, WCAG-AA/AAA high-contrast color scheme for a pointer badge
+ * that remains crisp and distinguishable across all light and dark themes.
+ */
+export function getPointerStyle(name: string): PointerStyle {
+  const clean = name.trim().toLowerCase();
+  if (clean in SEMANTIC_POINTER_SLOT) {
+    return POINTER_PALETTE[SEMANTIC_POINTER_SLOT[clean]];
+  }
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) {
+    hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+  }
+  return POINTER_PALETTE[hash % POINTER_PALETTE.length];
+}

@@ -75,6 +75,10 @@ export function handleBitsetMethod(
     case "to_string":
       result = str;
       break;
+    case "to_ulong":
+    case "to_ullong":
+      result = str.length > 0 ? parseInt(str, 2) : 0;
+      break;
     default:
       return { handled: false };
   }

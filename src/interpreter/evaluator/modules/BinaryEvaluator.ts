@@ -382,7 +382,7 @@ export class BinaryEvaluator {
         if (right === 0 && isLeftObj) return { type: "bool", value: left === null };
         if (left === undefined && right === null) return { type: "bool", value: true };
         if (left === null && right === undefined) return { type: "bool", value: true };
-        const res = left === right;
+        const res = this.structuralEquals(left, right);
         this.maybeEmitCompare(expr, res);
         return { type: "bool", value: res };
       }
@@ -410,7 +410,7 @@ export class BinaryEvaluator {
         if (right === 0 && isLeftObj) return { type: "bool", value: left !== null };
         if (left === undefined && right === null) return { type: "bool", value: false };
         if (left === null && right === undefined) return { type: "bool", value: false };
-        const res = left !== right;
+        const res = !this.structuralEquals(left, right);
         this.maybeEmitCompare(expr, res);
         return { type: "bool", value: res };
       }
@@ -426,5 +426,36 @@ export class BinaryEvaluator {
       default:
         throw new Error(`Runtime Exception: Unsupported binary operator '${expr.operator}'.`);
     }
+  }
+
+  private structuralEquals(a: any, b: any): boolean {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if (!this.structuralEquals(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    if (Array.isArray(a.data) && Array.isArray(b.data)) {
+      return this.structuralEquals(a.data, b.data);
+    }
+    if ("first" in a && "second" in a && "first" in b && "second" in b) {
+      return this.structuralEquals(a.first, b.first) && this.structuralEquals(a.second, b.second);
+    }
+    if (a instanceof Set && b instanceof Set) {
+      if (a.size !== b.size) return false;
+      for (const v of a) if (!b.has(v)) return false;
+      return true;
+    }
+    if (a instanceof Map && b instanceof Map) {
+      if (a.size !== b.size) return false;
+      for (const [k, v] of a) {
+        if (!b.has(k) || !this.structuralEquals(v, b.get(k))) return false;
+      }
+      return true;
+    }
+    return false;
   }
 }

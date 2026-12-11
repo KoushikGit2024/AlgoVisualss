@@ -1,7 +1,7 @@
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
 import { type D1ArrayProps } from "./D1Array";
-import { getPointerRanges, safeStringify } from "./visualizerUtils";
+import { getPointerRanges, safeStringify, getPointerStyle } from "./visualizerUtils";
 
 export interface SortBarStats {
   comparisons: number;
@@ -201,21 +201,40 @@ const SortBars = ({
 
                 {/* Pointers (if any) hovering above the bar */}
                 <AnimatePresence>
-                  {cellPointers.map((ptr, pIdx) => (
-                    <motion.div
-                      key={`ptr-${idx}-${ptr.name}`}
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.5 }}
-                      style={{ bottom: `calc(${heightPercent}% + ${pIdx * 16 + 8}px)`, zIndex: 50 }}
-                      className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none"
-                    >
-                      <div className="bg-text text-bg text-[10px] font-mono font-bold leading-none px-1.5 py-0.5 rounded-sm border border-accent-3 whitespace-nowrap shadow-sm">
-                        {ptr.name}
-                      </div>
-                      <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-3 border-l-transparent border-r-3 border-r-transparent border-t-4 border-t-accent-3" />
-                    </motion.div>
-                  ))}
+                  {cellPointers.map((ptr, pIdx) => {
+                    const ps = getPointerStyle(ptr.name);
+                    return (
+                      <motion.div
+                        key={`ptr-${idx}-${ptr.name}`}
+                        title={ptr.name}
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.6 }}
+                        style={{
+                          bottom: `calc(${heightPercent}% + ${pIdx * 14 + 14}px)`,
+                          zIndex: 50,
+                        }}
+                        className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none"
+                      >
+                        <div
+                          style={{
+                            backgroundColor: ps.badgeBg,
+                            color: ps.badgeText,
+                            borderColor: ps.badgeBorder,
+                          }}
+                          className="text-[8.5px] font-mono font-semibold leading-none px-1 py-[1.5px] rounded-[3px] border whitespace-nowrap shadow-xs max-w-[52px] truncate"
+                        >
+                          {ptr.name}
+                        </div>
+                        {pIdx === 0 && (
+                          <div
+                            style={{ borderTopColor: ps.arrowColor }}
+                            className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-[3px] border-l-transparent border-r-[3px] border-r-transparent border-t-[3px]"
+                          />
+                        )}
+                      </motion.div>
+                    );
+                  })}
                 </AnimatePresence>
               </div>
             );

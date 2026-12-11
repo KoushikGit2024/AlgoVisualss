@@ -534,20 +534,51 @@ const STACKS_SECTION = {
         notation: "O(n)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) to scan every token once.",
+            text: "Every token in the expression must be read once to evaluate the final result.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Each number triggers 1 O(1) push",
+              "Each operator triggers 2 O(1) pops, 1 O(1) arithmetic op, and 1 O(1) push",
+              "Total work is strictly Θ(n)",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) since each token triggers O(1) push/pop work.",
+            text: "A valid RPN expression of n tokens has (n + 1) / 2 operands and (n − 1) / 2 operators, each handled in O(1) time.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Single left-to-right pass over all n tokens",
+              "Every stack operation is O(1) → O(n) total",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) for n tokens.",
+            text: "Even deeply nested expressions (all operands first, all operators at the end) perform the exact same O(1) work per token.",
+          },
+          {
+            tag: "ul",
+            items: ["No backtracking or precedence re-scanning required", "Worst-case time: O(n)"],
           },
         ],
       },
@@ -555,37 +586,89 @@ const STACKS_SECTION = {
         notation: "O(n)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) when operators alternate with numbers immediately.",
+            text: "When operators appear immediately after every pair of operands (e.g., 1 2 + 3 + 4 +), the stack depth never exceeds 2.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Stack oscillates between size 1 and size 2",
+              "O(1) peak auxiliary memory for left-associative chains",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) stack depth proportional to pending operands.",
+            text: "For general balanced expression trees, the stack holds pending operands proportional to the active nesting depth, bounded by O(n).",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Each operand occupies one integer slot on the stack",
+              "Auxiliary space grows linearly with pending operands: O(n)",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) when all numbers appear before all operators.",
+            text: "If all (n + 1) / 2 numeric operands appear before all (n − 1) / 2 operators (right-heavy tree), every operand sits on the stack simultaneously.",
+          },
+          {
+            tag: "ul",
+            items: ["Peak stack size: (n + 1) / 2 elements", "Worst-case auxiliary space: O(n)"],
           },
         ],
       },
       pseudoCodeandStepexplanation: [
         {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "p",
+          text: "In Reverse Polish (postfix) Notation, every operator immediately follows its two operands. A single stack naturally stores pending operands in LIFO order so the two most recent values are always ready when an operator arrives.",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: 'function evalRPN(tokens):\n    stack ← empty stack\n\n    for token in tokens:\n        if token is one of {"+", "-", "*", "/"}:\n            b ← stack.pop()                  // right-hand operand popped FIRST\n            a ← stack.pop()                  // left-hand operand popped SECOND\n            result ← apply(a, token, b)      // division truncates toward zero\n            stack.push(result)\n        else:\n            stack.push(parseInt(token))\n\n    return stack.top()',
+        },
+        {
           tag: "h2",
-          text: "Step-by-step algorithm",
+          text: "Step-by-step reasoning",
         },
         {
           tag: "ol",
           items: [
-            "Create an empty integer stack.",
-            "Scan each token left to right.",
-            "If the token is an operator (+, -, *, /), pop b then a, compute (a op b) truncating division toward zero, and push the result.",
-            "Otherwise parse the token as an integer and push it onto the stack.",
-            "After all tokens are processed, the single remaining element on the stack is the final answer.",
+            "Create an empty operand stack and scan tokens strictly from left to right.",
+            'Whenever token is an integer literal (including negative numbers like "-11"), parse it and push it onto the stack.',
+            "Whenever token is a binary operator (+, -, *, /), pop the top element as the RIGHT operand b, then pop the next element as the LEFT operand a.",
+            "Preserve operand order carefully: non-commutative operators compute a − b and trunc(a / b), NEVER b − a or b / a.",
+            "Push the computed result back onto the stack so outer expressions can consume it as an operand.",
+            "Once all tokens are processed, a valid RPN expression leaves exactly one value on the stack — return it.",
           ],
+        },
+        {
+          tag: "h2",
+          text: "Worked trace",
+        },
+        {
+          tag: "p",
+          text: 'Trace tokens = ["2", "1", "+", "3", "*"]. Push 2 → [2]. Push 1 → [2, 1]. See "+": pop b=1, a=2, push 2+1=3 → [3]. Push 3 → [3, 3]. See "*": pop b=3, a=3, push 3*3=9 → [9]. Loop ends and returns 9, matching (2 + 1) * 3 without needing parentheses or precedence tables.',
         },
       ],
       codes: {

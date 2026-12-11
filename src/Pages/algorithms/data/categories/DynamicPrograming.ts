@@ -167,11 +167,15 @@ const DYNAMIC_PROGRAMMING_SECTION = {
         best: [
           {
             tag: "h2",
-            text: "Best Case — O(n)",
+            text: "Best Case — O(1)",
           },
           {
             tag: "p",
-            text: "To compute the n-th item, n iterations are strictly required.",
+            text: "When n ≤ 1 (base cases F₀ = 0 or F₁ = 1), the function returns immediately without entering the loop.",
+          },
+          {
+            tag: "ul",
+            items: ["Single guard check n ≤ 1 → O(1)"],
           },
         ],
         average: [
@@ -181,7 +185,14 @@ const DYNAMIC_PROGRAMMING_SECTION = {
           },
           {
             tag: "p",
-            text: "The iterative bottom-up loop evaluates strictly in linear time unconditionally.",
+            text: "Bottom-up DP computes each Fibonacci number from F₂ up to Fₙ exactly once using O(1) addition per step.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "n − 1 loop iterations × O(1) work = O(n)",
+              "Eliminates the O(2^n) overlapping subproblem explosion of naive recursion",
+            ],
           },
         ],
         worst: [
@@ -191,36 +202,59 @@ const DYNAMIC_PROGRAMMING_SECTION = {
           },
           {
             tag: "p",
-            text: "The constant loop bound means performance is securely capped at O(n).",
+            text: "Linear in n for bottom-up DP (or O(log n) using 2×2 matrix exponentiation for very large n).",
+          },
+          {
+            tag: "ul",
+            items: ["Iterative DP: Θ(n) additions", "Matrix exponentiation alternative: O(log n)"],
           },
         ],
       },
       spaceComplexityCalculation: {
-        notation: "O(n)",
+        notation: "O(1)",
         best: [
           {
             tag: "h2",
-            text: "Best Case Space — O(n)",
+            text: "Best Case Space — O(1)",
           },
           {
             tag: "p",
-            text: "An array of size `n + 1` is strictly allocated to hold the DP table.",
+            text: "Space-optimized iterative DP keeps only the last two Fibonacci values (a and b).",
+          },
+          {
+            tag: "ul",
+            items: ["Two rolling integer variables → O(1)"],
           },
         ],
         average: [
           {
             tag: "h2",
-            text: "Average Case Space — O(n)",
+            text: "Average Case Space — O(1)",
+          },
+          {
+            tag: "p",
+            text: "Because Fₙ only depends on Fₙ₋₁ and Fₙ₋₂, no array or recursion call stack is needed.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Rolling variables: O(1) auxiliary space",
+              "Compare: memoized recursion or full dp[n] table uses O(n) space",
+            ],
           },
         ],
         worst: [
           {
             tag: "h2",
-            text: "Worst Case Space — O(n)",
+            text: "Worst Case Space — O(1)",
           },
           {
             tag: "p",
-            text: "Memory allocation scales linearly with `n`. A 1,000,000th Fibonacci element would require an array of 1,000,001 integer slots.",
+            text: "Memory usage stays strictly constant for all n (assuming fixed-width integer arithmetic).",
+          },
+          {
+            tag: "ul",
+            items: ["O(1) scalar variables; zero heap allocations"],
           },
         ],
       },
@@ -248,6 +282,14 @@ const DYNAMIC_PROGRAMMING_SECTION = {
             "At each step `i`, calculate the current value by summing the two immediate predecessors: `dp[i - 1]` and `dp[i - 2]`.",
             "Return the last element in the array `dp[n]`, which holds the fully constructed target value.",
           ],
+        },
+        {
+          tag: "h2",
+          text: "Worked trace",
+        },
+        {
+          tag: "p",
+          text: "Trace fib(6) iteratively: start with a = 0 (F₀), b = 1 (F₁). Step 2: next = 0+1 = 1 → (a=1, b=1). Step 3: next = 1+1 = 2 → (1, 2). Step 4: next = 1+2 = 3 → (2, 3). Step 5: next = 2+3 = 5 → (3, 5). Step 6: next = 3+5 = 8 → (5, 8). Returns 8 in 5 additions, compared to 25 recursive calls in naive recursion.",
         },
       ],
       codes: {
@@ -308,20 +350,50 @@ const DYNAMIC_PROGRAMMING_SECTION = {
         notation: "O(n)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) single pass across all houses.",
+            text: "Every house must be inspected once because a single large value at the very end could flip the optimal choice.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Single left-to-right pass over all n houses",
+              "O(1) arithmetic (one addition, one max) per house → Θ(n)",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) with constant work at each house.",
+            text: "Each of the n subproblems is solved once in constant time, collapsing the naive O(2^n) recursive branching tree into a linear sweep.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "n iterations × O(1) work per step = O(n)",
+              "Zero redundant subproblem recomputation",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) for n houses.",
+            text: "Runtime does not depend on the magnitudes or ordering of house values — it is always strictly linear.",
+          },
+          {
+            tag: "ul",
+            items: ["Exact cost: n additions + n comparisons = O(n)"],
           },
         ],
       },
@@ -329,36 +401,89 @@ const DYNAMIC_PROGRAMMING_SECTION = {
         notation: "O(1)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) using prev2 and prev1 rolling variables.",
+            text: "State compression reduces the O(n) DP table down to two rolling integer variables (prev1, prev2).",
+          },
+          {
+            tag: "ul",
+            items: [
+              "prev2, prev1, curr — O(1) fixed variables",
+              "No DP array or recursion stack needed",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) auxiliary memory.",
+            text: "Memory usage stays constant regardless of how many houses n are on the street.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Constant O(1) auxiliary space for the iterative rolling-variable version",
+              "Note: an explicit dp[n] array or top-down memoized version uses O(n) space",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) extra space.",
+            text: "No heap allocation occurs at any point during execution.",
+          },
+          {
+            tag: "ul",
+            items: ["Strictly O(1) auxiliary space in all cases"],
           },
         ],
       },
       pseudoCodeandStepexplanation: [
         {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "p",
+          text: "At every house i, you face a clean binary decision: skip house i (keeping the best loot up to i − 1) or rob house i (adding nums[i] to the best loot up to i − 2). Because each state depends only on the previous two states, we can roll two scalar variables instead of allocating a full DP array.",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: "function rob(nums):\n    prev2 ← 0                          // best loot up to house i − 2\n    prev1 ← 0                          // best loot up to house i − 1\n\n    for money in nums:\n        take ← prev2 + money           // rob current house, must skip previous\n        skip ← prev1                   // skip current house, keep previous best\n        curr ← max(take, skip)\n        prev2 ← prev1\n        prev1 ← curr\n\n    return prev1",
+        },
+        {
           tag: "h2",
-          text: "Step-by-step algorithm",
+          text: "Step-by-step reasoning",
         },
         {
           tag: "ol",
           items: [
-            "Initialize prev2 = 0 (best up to i - 2) and prev1 = 0 (best up to i - 1).",
-            "For each house value x in nums, compute curr = max(prev1, prev2 + x).",
-            "Shift rolling variables: prev2 = prev1, prev1 = curr.",
-            "Return prev1 after visiting every house.",
+            "Define dp[i] as the maximum money you can rob from the first i houses without triggering adjacent alarms.",
+            "Recurrence: dp[i] = max(dp[i − 1], dp[i − 2] + nums[i]). Either leave house i alone, or rob it and combine with the optimal non-adjacent prefix ending at i − 2.",
+            "Observe that computing dp[i] only ever reads dp[i − 1] and dp[i − 2] — older states are never needed again.",
+            "Initialise prev2 = 0 and prev1 = 0 to represent an empty street (0 houses → 0 loot).",
+            "For each house value money, compute curr = max(prev1, prev2 + money), then shift the rolling window forward: prev2 = prev1, prev1 = curr.",
+            "After scanning all houses, prev1 holds the global maximum loot.",
           ],
+        },
+        {
+          tag: "h2",
+          text: "Worked trace",
+        },
+        {
+          tag: "p",
+          text: "Trace nums = [2, 7, 9, 3, 1]. Start: prev2=0, prev1=0. House 2: curr=max(0, 0+2)=2 → (prev2=0, prev1=2). House 7: curr=max(2, 0+7)=7 → (2, 7). House 9: curr=max(7, 2+9)=11 → (7, 11). House 3: curr=max(11, 7+3)=11 → (11, 11). House 1: curr=max(11, 11+1)=12 → (11, 12). Returns 12 (robbing houses 2 + 9 + 1).",
         },
       ],
       codes: {
@@ -851,7 +976,7 @@ const DYNAMIC_PROGRAMMING_SECTION = {
         },
         {
           tag: "p",
-          text: "The Longest Common Subsequence (LCS) problem finds the longest subsequence present in two given sequences. A subsequence is a sequence that appears in the same relative order, but not necessarily contiguously (e.g., 'abc' is a subsequence of 'aXbYc').",
+          text: "The Longest Common Subsequence (LCS) problem finds the longest subsequence present in two given sequences. A subsequence is a sequence that appears in the same relative order, but not necessarily contiguously (e.g., 'abc' is a subsequence of 'aXbYc'). Unlike Longest Common Substring (which resets to 0 on any mismatch), a subsequence lets you skip characters freely — so whenever two characters differ, you inherit the better result from skipping either character.",
         },
         {
           tag: "p",
@@ -876,89 +1001,107 @@ const DYNAMIC_PROGRAMMING_SECTION = {
         },
       ],
       timeComplexityCalculation: {
-        notation: "O(mn)",
+        notation: "O(m · n)",
         best: [
           {
             tag: "h2",
-            text: "Best Case — O(mn)",
+            text: "Best Case — O(m · n)",
           },
           {
             tag: "p",
-            text: "The tabulation approach visits every cell in an m × n grid once, unconditionally.",
+            text: "Bottom-up LCS fills every cell of the (m + 1) × (n + 1) DP grid regardless of how many characters match.",
           },
           {
             tag: "ul",
             items: [
-              "Table dimensions are exactly (m + 1) × (n + 1)",
-              "No early termination is possible because the longest subsequence could span all the way to the final characters",
+              "m × n cell evaluations, each O(1) → Θ(m · n)",
+              "Avoids the O(2^(m+n)) exponential recursion of brute force",
             ],
           },
         ],
         average: [
           {
             tag: "h2",
-            text: "Average Case — O(mn)",
+            text: "Average Case — O(m · n)",
           },
           {
             tag: "p",
-            text: "Regardless of string similarity, every possible suffix combination is tested exactly once.",
+            text: "Each state dp[i][j] compares text1[i − 1] with text2[j − 1] and reads either the diagonal neighbor or the max of top/left in O(1).",
           },
           {
             tag: "ul",
             items: [
-              "Work per cell is O(1) (a character comparison and a max function)",
-              "m × n iterations of O(1) work = O(mn) total time",
+              "Total subproblems: (m + 1)(n + 1)",
+              "Constant O(1) transition per subproblem → O(m · n)",
             ],
           },
         ],
         worst: [
           {
             tag: "h2",
-            text: "Worst Case — O(mn)",
+            text: "Worst Case — O(m · n)",
           },
           {
             tag: "p",
-            text: "Identical to best and average cases. There are no pathologically slow inputs.",
+            text: "Even when the two strings share zero characters, the algorithm finishes in exactly m · n constant-time steps.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Guaranteed O(m · n) worst-case runtime",
+              "Reconstructing the actual LCS string via backtracking adds only O(m + n)",
+            ],
           },
         ],
       },
       spaceComplexityCalculation: {
-        notation: "O(mn)",
+        notation: "O(m · n)",
         best: [
           {
             tag: "h2",
-            text: "Best Case Space — O(min(m, n))",
+            text: "Best Case Space — O(min(m, n)) optimized / O(m · n) full table",
           },
           {
             tag: "p",
-            text: "If we only need the length of the LCS (not the actual string), space can be heavily optimized.",
+            text: "Each row only reads the immediately preceding row, so length-only queries can compress space to two 1D arrays of size min(m, n).",
           },
           {
             tag: "ul",
             items: [
-              "The recurrence `dp[i][j]` only relies on the current row `i` and the previous row `i-1`",
-              "We can store just two 1D arrays of size min(m, n) instead of the full 2D matrix",
+              "Full 2D table (required to backtrack the LCS string): O(m · n)",
+              "Two-row rolling optimization (length only): O(min(m, n))",
             ],
           },
         ],
         average: [
           {
             tag: "h2",
-            text: "Average Case Space — O(mn)",
+            text: "Average Case Space — O(m · n)",
           },
           {
             tag: "p",
-            text: "The classic full-table implementation creates an m × n matrix.",
+            text: "The standard tabulated implementation stores an (m + 1) × (n + 1) integer matrix.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "DP table: (m + 1)(n + 1) integers → O(m · n)",
+              "Zero recursion stack overhead",
+            ],
           },
         ],
         worst: [
           {
             tag: "h2",
-            text: "Worst Case Space — O(mn)",
+            text: "Worst Case Space — O(m · n)",
           },
           {
             tag: "p",
-            text: "Reconstructing the actual matched characters requires backtracking through the entire matrix, making the full O(mn) allocation mandatory.",
+            text: "Memory scales strictly with the product of string lengths m and n.",
+          },
+          {
+            tag: "ul",
+            items: ["Full matrix: O(m · n)", "Space-optimized variant: O(min(m, n))"],
           },
         ],
       },
@@ -1069,35 +1212,56 @@ const DYNAMIC_PROGRAMMING_SECTION = {
         },
       ],
       timeComplexityCalculation: {
-        notation: "O(n²)",
+        notation: "O(n log n)",
         best: [
           {
             tag: "h2",
-            text: "Best Case — O(n)",
+            text: "Best Case — O(n) to O(n log n)",
           },
           {
             tag: "p",
-            text: "If the input array is strictly decreasing, the `tails` array never grows beyond size 1. The inner loop executes exactly once per element, resulting in linear time.",
+            text: "In the patience-sorting (tails + Binary Search) algorithm, a strictly decreasing array keeps tails at size 1 so every binary search finishes in O(1); a strictly increasing array appends at the end in O(1) if checked first.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Classic DP approach: always Θ(n²) even on sorted input",
+              "Patience-sorting approach: O(n) on monotonic inputs with tail-check, O(n log n) general",
+            ],
           },
         ],
         average: [
           {
             tag: "h2",
-            text: "Average Case — O(n²)",
+            text: "Average Case — O(n log n)",
           },
           {
             tag: "p",
-            text: "Each element triggers a linear scan over the actively constructed `tails` array, which scales linearly relative to the sequence length, summing to a quadratic bound.",
+            text: "For each of the n elements, one binary search (lower_bound) over the sorted tails array takes O(log n) time.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "n elements × O(log k) binary search (k ≤ n) = O(n log n)",
+              "Classic nested-loop DP checks all j < i per element → O(n²)",
+            ],
           },
         ],
         worst: [
           {
             tag: "h2",
-            text: "Worst Case — O(n²)",
+            text: "Worst Case — O(n log n)",
           },
           {
             tag: "p",
-            text: "If the input array is strictly increasing, the `tails` array grows to size n. The inner loop scans 1, then 2, then 3... up to n times, giving a total of n(n+1)/2 operations.",
+            text: "Even when tails grows up to length n, each lower_bound probe takes at most ⌈log₂ n⌉ comparisons.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Patience sorting + lower_bound: strictly O(n log n) worst case",
+              "Matches the Ω(n log n) comparison-based lower bound for LIS",
+            ],
           },
         ],
       },
@@ -1106,17 +1270,35 @@ const DYNAMIC_PROGRAMMING_SECTION = {
         best: [
           {
             tag: "h2",
-            text: "Best Case Space — O(n)",
+            text: "Best Case Space — O(1) to O(n)",
           },
           {
             tag: "p",
-            text: "The `tails` auxiliary array strictly requires allocation.",
+            text: "For a strictly decreasing array, the tails array only ever holds 1 element (O(1)), whereas the classic dp[n] array always allocates n entries.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "tails array size equals the length of the LIS (at least 1, at most n)",
+              "Classic DP array: always O(n)",
+            ],
           },
         ],
         average: [
           {
             tag: "h2",
             text: "Average Case Space — O(n)",
+          },
+          {
+            tag: "p",
+            text: "Storing the tails array (and optional parent/index arrays to reconstruct the actual subsequence) scales linearly with n.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "tails array: O(LIS length) ≤ O(n)",
+              "Reconstruction predecessor array (if needed): O(n)",
+            ],
           },
         ],
         worst: [
@@ -1126,7 +1308,11 @@ const DYNAMIC_PROGRAMMING_SECTION = {
           },
           {
             tag: "p",
-            text: "If the input array is strictly increasing, the `tails` array will grow exactly to size n.",
+            text: "When the input is already strictly increasing, every element extends tails, reaching size n.",
+          },
+          {
+            tag: "ul",
+            items: ["Peak tails storage: n elements → O(n)"],
           },
         ],
       },
@@ -1219,61 +1405,146 @@ const DYNAMIC_PROGRAMMING_SECTION = {
         },
       ],
       timeComplexityCalculation: {
-        notation: "O(m * n)",
+        notation: "O(m · n)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case — O(m · n)",
+          },
+          {
             tag: "p",
-            text: "O(m * n) to fill the (m + 1) x (n + 1) DP table.",
+            text: "Standard bottom-up DP fills every cell of the (m + 1) × (n + 1) table regardless of whether the two strings are identical or completely different.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "m × n nested loop iterations, each doing O(1) work",
+              "Total best-case time for bottom-up DP: Θ(m · n)",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case — O(m · n)",
+          },
+          {
             tag: "p",
-            text: "O(m * n), where m and n are the lengths of the two strings.",
+            text: "Each cell reads at most three already-computed neighbors (top, left, top-left) in O(1) time.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Total cells computed: (m + 1) × (n + 1)",
+              "Work per cell: O(1) comparison and min of 3 integers → O(m · n)",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case — O(m · n)",
+          },
+          {
             tag: "p",
-            text: "O(m * n) with constant-time transitions per cell.",
+            text: "Even when every character mismatches, each cell still performs O(1) work, avoiding the O(3^(m+n)) exponential recursion blowup.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Guaranteed O(m · n) worst-case runtime",
+              "For m = n = 500, only ~250,000 operations",
+            ],
           },
         ],
       },
       spaceComplexityCalculation: {
-        notation: "O(m * n)",
+        notation: "O(m · n)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case Space — O(min(m, n)) optimized / O(m · n) full table",
+          },
+          {
             tag: "p",
-            text: "O(min(m, n)) with rolling 1D row optimization.",
+            text: "If you only need the edit count (not the actual sequence of edits), keeping only two rows reduces memory to O(min(m, n)).",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Full 2D table (allows backtracking the exact edit operations): O(m · n)",
+              "Rolling 1D row + 1 diagonal temp variable: O(min(m, n))",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case Space — O(m · n)",
+          },
+          {
             tag: "p",
-            text: "O(m * n) for the full 2D DP table (allows backtracking the exact edit script).",
+            text: "The standard implementation allocates an (m + 1) × (n + 1) integer matrix.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Matrix storage: (m + 1)(n + 1) integers → O(m · n)",
+              "Iterative fill uses O(1) call-stack space",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case Space — O(m · n)",
+          },
+          {
             tag: "p",
-            text: "O(m * n) full table.",
+            text: "Table size depends solely on the string lengths m and n, never on character contents.",
+          },
+          {
+            tag: "ul",
+            items: ["Full DP table: O(m · n)", "Space-optimized two-row variant: O(min(m, n))"],
           },
         ],
       },
       pseudoCodeandStepexplanation: [
         {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "p",
+          text: "Edit Distance (Levenshtein Distance) builds an (m + 1) × (n + 1) table where dp[i][j] equals the minimum number of single-character edits (insert, delete, replace) needed to transform the first i characters of word1 into the first j characters of word2.",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: "function minDistance(word1, word2):\n    m ← length(word1),  n ← length(word2)\n    dp ← (m + 1) × (n + 1) matrix\n\n    for i ← 0 to m: dp[i][0] ← i           // delete all i chars\n    for j ← 0 to n: dp[0][j] ← j           // insert all j chars\n\n    for i ← 1 to m:\n        for j ← 1 to n:\n            if word1[i − 1] == word2[j − 1]:\n                dp[i][j] ← dp[i − 1][j − 1]            // chars match: 0 cost\n            else:\n                dp[i][j] ← 1 + min(\n                    dp[i − 1][j],                      // delete word1[i−1]\n                    dp[i][j − 1],                      // insert word2[j−1]\n                    dp[i − 1][j − 1]                   // replace word1[i−1] → word2[j−1]\n                )\n\n    return dp[m][n]",
+        },
+        {
           tag: "h2",
-          text: "Step-by-step algorithm",
+          text: "Step-by-step reasoning",
         },
         {
           tag: "ol",
           items: [
-            "Allocate a (m + 1) x (n + 1) table dp where dp[i][0] = i and dp[0][j] = j.",
-            "Loop i from 1..m and j from 1..n.",
-            "If word1[i - 1] == word2[j - 1], set dp[i][j] = dp[i - 1][j - 1].",
-            "Else set dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]).",
-            "Return dp[m][n].",
+            "Define state dp[i][j] = minimum edits to convert prefix word1[0..i−1] into prefix word2[0..j−1].",
+            "Set base cases: converting i characters to an empty string costs i deletions (dp[i][0] = i); converting an empty string to j characters costs j insertions (dp[0][j] = j).",
+            "Fill the table row-by-row from (1, 1) to (m, n).",
+            "If the last characters match (word1[i − 1] == word2[j − 1]), no edit is needed at this step, so inherit dp[i − 1][j − 1] directly.",
+            "If they differ, pay 1 edit plus the cheapest of three transitions: delete from word1 (dp[i−1][j]), insert into word1 (dp[i][j−1]), or replace the character (dp[i−1][j−1]).",
+            "The bottom-right cell dp[m][n] gives the exact minimum edit distance for the full strings.",
           ],
+        },
+        {
+          tag: "h2",
+          text: "Worked trace",
+        },
+        {
+          tag: "p",
+          text: "Transform \"horse\" → \"ros\". Base row is [0,1,2,3], base col is [0,1,2,3,4,5]. At ('h','r'): mismatch → 1+min(1,1,0)=1 (replace h→r). At ('o','o'): match → inherit 1. Continuing row by row yields dp[5][3] = 3: horse → rorse (replace h→r) → rose (delete r) → ros (delete e).",
         },
       ],
       codes: {

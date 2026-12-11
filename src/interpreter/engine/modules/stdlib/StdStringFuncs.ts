@@ -10,8 +10,20 @@ export function handleStdStringFuncs(
   if (fn === "to_string") {
     return String(currentEvaluator.evaluate(callNode.arguments[0]) ?? "");
   }
-  if (fn === "stoi" || fn === "stol" || fn === "stoll" || fn === "atoi") {
-    return parseInt(String(currentEvaluator.evaluate(callNode.arguments[0])), 10);
+  if (
+    fn === "stoi" ||
+    fn === "stol" ||
+    fn === "stoll" ||
+    fn === "stoul" ||
+    fn === "stoull" ||
+    fn === "atoi"
+  ) {
+    const raw = String(currentEvaluator.evaluate(callNode.arguments[0]));
+    const base =
+      callNode.arguments.length >= 3
+        ? Number(currentEvaluator.evaluate(callNode.arguments[2])) || 10
+        : 10;
+    return parseInt(raw, base);
   }
   if (fn === "stod" || fn === "stof" || fn === "stold" || fn === "atof") {
     return parseFloat(String(currentEvaluator.evaluate(callNode.arguments[0])));

@@ -364,6 +364,7 @@ export interface IRForRangeStatement extends IRBaseNode {
   iteratorType: string;
   iteratorName: string;
   isConst?: boolean;
+  isReference?: boolean;
   collection: IRExpression;
   body: IRBlock;
 }

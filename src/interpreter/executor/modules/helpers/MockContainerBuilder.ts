@@ -23,10 +23,27 @@ export function createMockContainer(
       this.data.unshift(cloneRuntimeValue(val));
       return val;
     },
-    insert(arg1: any, arg2?: any) {
-      if (arg2 !== undefined) {
-        const pos = typeof arg1 === "number" ? arg1 : 0;
-        this.data.splice(pos, 0, cloneRuntimeValue(arg2));
+    insert(arg1: any, arg2?: any, arg3?: any) {
+      if (arg3 !== undefined) {
+        const pos =
+          arg1 && typeof arg1 === "object" && (arg1 as any).__isListIter
+            ? Number((arg1 as any).__iterIndex ?? 0)
+            : typeof arg1 === "number"
+              ? arg1
+              : 0;
+        const clamped = Math.max(0, Math.min(pos, this.data.length));
+        const count = Math.max(0, Number(arg2) || 0);
+        const items = Array.from({ length: count }, () => cloneRuntimeValue(arg3));
+        this.data.splice(clamped, 0, ...items);
+        return arg3;
+      } else if (arg2 !== undefined) {
+        const pos =
+          arg1 && typeof arg1 === "object" && (arg1 as any).__isListIter
+            ? Number((arg1 as any).__iterIndex ?? 0)
+            : typeof arg1 === "number"
+              ? arg1
+              : 0;
+        this.data.splice(Math.max(0, Math.min(pos, this.data.length)), 0, cloneRuntimeValue(arg2));
         return arg2;
       } else {
         this.data.push(cloneRuntimeValue(arg1));
@@ -62,19 +79,38 @@ export function createMockContainer(
       }
       return false;
     },
-    erase(val: any) {
-      if (val && typeof val === "object" && val.__isListIter) {
-        const idx = this.data.indexOf(val.__iterValue);
-        if (idx !== -1) {
-          this.data.splice(idx, 1);
+    erase(first: any, last?: any) {
+      if (first && typeof first === "object" && first.__isListIter) {
+        const startIdx =
+          typeof first.__iterIndex === "number" &&
+          first.__iterIndex >= 0 &&
+          first.__iterIndex <= this.data.length
+            ? first.__iterIndex
+            : this.data.indexOf(first.__iterValue);
+        if (startIdx >= 0 && startIdx < this.data.length) {
+          if (last !== undefined && last && typeof last === "object" && last.__isListIter) {
+            const endIdx =
+              typeof last.__iterIndex === "number" ? last.__iterIndex : this.data.length;
+            const count = Math.max(0, Math.min(endIdx, this.data.length) - startIdx);
+            if (count > 0) this.data.splice(startIdx, count);
+            return;
+          }
+          this.data.splice(startIdx, 1);
           return;
         }
+        return;
       }
-      const num = Number(val);
+      const num = Number(first);
       if (!isNaN(num) && num >= 0 && num < this.data.length) {
-        this.data.splice(num, 1);
+        if (last !== undefined) {
+          const endNum = Number(last);
+          const count = !isNaN(endNum) ? Math.max(0, Math.min(endNum, this.data.length) - num) : 1;
+          if (count > 0) this.data.splice(num, count);
+        } else {
+          this.data.splice(num, 1);
+        }
       } else {
-        const idx = this.data.indexOf(val);
+        const idx = this.data.indexOf(first);
         if (idx !== -1) this.data.splice(idx, 1);
       }
     },
@@ -111,6 +147,11 @@ export function createMockContainer(
     length() {
       return this.data.length;
     },
+    capacity() {
+      return this.data.length;
+    },
+    reserve(_n?: number) {},
+    shrink_to_fit() {},
     empty() {
       return this.data.length === 0;
     },

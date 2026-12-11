@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { safeStringify } from "./visualizerUtils";
+import { safeStringify, getPointerStyle } from "./visualizerUtils";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
 
@@ -321,29 +321,38 @@ const D2Array = ({
                         </AnimatePresence>
                       </motion.div>
 
-                      {/* Corner Anchored Pointers */}
-                      <div className="absolute top-0 right-0 flex flex-col gap-0.5 z-30 translate-x-[30%] translate-y-[-30%] pointer-events-none">
+                      {/* Top-Edge Anchored Pointers */}
+                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 flex flex-row items-center gap-0.5 z-30 pointer-events-none">
                         <AnimatePresence>
-                          {cellPointers.map((ptr) => (
-                            <motion.div
-                              key={ptr.name}
-                              layoutId={`pointer-2d-${ptr.name}`}
-                              initial={{ opacity: 0, scale: 0.5 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              exit={{ opacity: 0, scale: 0.5 }}
-                              transition={{
-                                type: "spring",
-                                stiffness: 400,
-                                damping: 25,
-                                mass: 0.8,
-                              }}
-                              className="bg-text text-bg shadow-md border border-accent-3 rounded-sm px-1.5 py-0.5 flex items-center justify-center"
-                            >
-                              <span className="text-[9px] font-mono font-bold leading-none tracking-wide whitespace-nowrap">
-                                {ptr.name}
-                              </span>
-                            </motion.div>
-                          ))}
+                          {cellPointers.map((ptr) => {
+                            const ps = getPointerStyle(ptr.name);
+                            return (
+                              <motion.div
+                                key={ptr.name}
+                                layoutId={`pointer-2d-${ptr.name}`}
+                                title={ptr.name}
+                                initial={{ opacity: 0, scale: 0.6 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.6 }}
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 400,
+                                  damping: 25,
+                                  mass: 0.8,
+                                }}
+                                style={{
+                                  backgroundColor: ps.badgeBg,
+                                  color: ps.badgeText,
+                                  borderColor: ps.badgeBorder,
+                                }}
+                                className="shadow-xs border rounded-[3px] px-1 py-[1px] flex items-center justify-center"
+                              >
+                                <span className="text-[8px] font-mono font-semibold leading-none whitespace-nowrap max-w-[44px] truncate">
+                                  {ptr.name}
+                                </span>
+                              </motion.div>
+                            );
+                          })}
                         </AnimatePresence>
                       </div>
                     </motion.div>

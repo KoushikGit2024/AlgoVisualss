@@ -1,9 +1,11 @@
 import { isElemRef, readElemRef, writeElemRef } from "../../engine/modules/ReferenceResolver";
+import { isIterator } from "../../engine/modules/IteratorFactory";
 import type {
   IRAssignment,
   IRIdentifier,
   IRSubscriptExpression,
   IRMemberExpression,
+  IRUnaryExpression,
   IRExpression,
 } from "../../ir/IRNode";
 import { EventEmitter } from "../../events/EventEmitter";
@@ -135,16 +137,34 @@ export class AssignmentExecutor {
         existingValue = this.readSubscript(targetObj, index);
       }
 
-      const finalValue =
-        stmt.operator === "="
-          ? newValue
-          : this.computeCompoundValue(stmt.operator, existingValue ?? 0, newEvalRes);
-
+      let finalValue: CppValue;
       if (typeof targetObj === "string") {
         const i = typeof index === "string" ? parseInt(index) : (index as number);
-        const newStr = targetObj.substring(0, i) + String(finalValue) + targetObj.substring(i + 1);
+        let charStr: string;
+        if (stmt.operator === "=") {
+          charStr = typeof newValue === "number" ? String.fromCharCode(newValue) : String(newValue);
+        } else {
+          const lhsCode =
+            typeof existingValue === "string" && existingValue.length > 0
+              ? existingValue.charCodeAt(0)
+              : Number(existingValue ?? 0);
+          const rhsCode =
+            typeof newEvalRes.value === "string" && newEvalRes.value.length === 1
+              ? newEvalRes.value.charCodeAt(0)
+              : Number(newEvalRes.value);
+          const nextCode = Number(
+            this.computeCompoundValue(stmt.operator, lhsCode, { type: "int", value: rhsCode }),
+          );
+          charStr = String.fromCharCode(nextCode);
+        }
+        finalValue = charStr;
+        const newStr = targetObj.substring(0, i) + charStr + targetObj.substring(i + 1);
         this.writeBackString(targetNode.object, newStr, stmt.line);
       } else {
+        finalValue =
+          stmt.operator === "="
+            ? newValue
+            : this.computeCompoundValue(stmt.operator, existingValue ?? 0, newEvalRes);
         this.writeSubscript(targetObj, index, finalValue);
       }
 
@@ -198,6 +218,86 @@ export class AssignmentExecutor {
         variable: String(property),
         value: finalValue,
       });
+    } else if (
+      stmt.target.kind === "UnaryExpression" &&
+      (stmt.target as IRUnaryExpression).operator === "*"
+    ) {
+      const ptrTarget = this.evaluator.evaluate((stmt.target as IRUnaryExpression).argument) as any;
+      if (ptrTarget && typeof ptrTarget === "object" && ptrTarget.__ptr) {
+        if (ptrTarget.__varName && ptrTarget.__scope) {
+          const targetScope = ptrTarget.__scope as ScopeManager;
+          const targetVar = ptrTarget.__varName as string;
+          const sym = targetScope.getVariable(targetVar);
+          if (isElemRef(sym.value)) {
+            const elemRef = sym.value;
+            const existingElem = readElemRef(elemRef);
+            const nextVal =
+              stmt.operator === "="
+                ? newValue
+                : this.computeCompoundValue(stmt.operator, existingElem, newEvalRes, sym.type);
+            writeElemRef(elemRef, nextVal);
+            this.eventEmitter.emit(stmt.line, EventType.ASSIGNMENT, {
+              variable: `${elemRef.__varName}[${elemRef.__index}]`,
+              value: nextVal,
+            });
+            return;
+          }
+          let resolved =
+            stmt.operator === "="
+              ? newValue
+              : this.computeCompoundValue(stmt.operator, sym.value, newEvalRes, sym.type);
+          resolved = TypeConversion.convert(
+            { type: newEvalRes.type, value: resolved },
+            sym.type as CppType,
+          ).value;
+          targetScope.assignVariable(targetVar, resolved);
+          this.eventEmitter.emit(stmt.line, EventType.ASSIGNMENT, {
+            variable: targetVar,
+            value: resolved,
+          });
+          return;
+        }
+        if (ptrTarget.__container !== undefined) {
+          const existingElem =
+            stmt.operator !== "="
+              ? this.readSubscript(ptrTarget.__container, ptrTarget.__index)
+              : undefined;
+          const nextVal =
+            stmt.operator === "="
+              ? newValue
+              : this.computeCompoundValue(stmt.operator, existingElem ?? 0, newEvalRes);
+          this.writeSubscript(ptrTarget.__container, ptrTarget.__index, nextVal);
+          this.eventEmitter.emit(stmt.line, EventType.ASSIGNMENT, {
+            variable: `[${ptrTarget.__index}]`,
+            value: nextVal,
+          });
+          return;
+        }
+      } else if (
+        isIterator(ptrTarget) &&
+        ptrTarget.__iterKind === "array" &&
+        ptrTarget.__targetArr
+      ) {
+        const arr = ptrTarget.__targetArr;
+        const realIdx = ptrTarget.__reverse
+          ? arr.length - 1 - ptrTarget.__iterIndex
+          : ptrTarget.__iterIndex;
+        const existingElem = stmt.operator !== "=" ? arr[realIdx] : undefined;
+        const nextVal =
+          stmt.operator === "="
+            ? newValue
+            : this.computeCompoundValue(stmt.operator, existingElem ?? 0, newEvalRes);
+        arr[realIdx] = nextVal;
+        this.eventEmitter.emit(stmt.line, EventType.ASSIGNMENT, {
+          variable: `${ptrTarget.__containerName ?? "iter"}[${realIdx}]`,
+          value: nextVal,
+        });
+        return;
+      }
+      throw new Error(
+        `Memory Access Violation at line ${stmt.line}: ` +
+          `Cannot assign through dereferenced null or invalid pointer.`,
+      );
     } else {
       throw new Error(
         `Syntax Error at line ${stmt.line}: ` +

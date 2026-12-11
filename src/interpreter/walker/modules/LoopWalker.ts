@@ -9,6 +9,7 @@ import { BreakSignal, ContinueSignal } from "../../utils/helpers";
 import { logStepToConsole } from "../../utils/helpers";
 import { EventType } from "../../types";
 import type { IRWalker } from "../IRWalker";
+import { createElemRef } from "../../engine/modules/ReferenceResolver";
 
 const MAX_LOOP_ITERATIONS = 100_000;
 
@@ -130,8 +131,20 @@ export function walkForRangeStatement(node: IRForRangeStatement, walker: IRWalke
     targetArray = (container as any).data;
   } else if (container instanceof Map) {
     targetArray = Array.from(container.entries());
+    if ((container as any).__ordered) {
+      targetArray.sort((a, b) =>
+        typeof a[0] === "number" && typeof b[0] === "number"
+          ? a[0] - b[0]
+          : String(a[0]).localeCompare(String(b[0])),
+      );
+    }
   } else if (container instanceof Set) {
     targetArray = Array.from(container);
+    if ((container as any).__ordered) {
+      targetArray.sort((a, b) =>
+        typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b)),
+      );
+    }
   } else if (typeof container === "string") {
     targetArray = Array.from(container);
   } else if (container && typeof container === "object" && (container as any).__type) {
@@ -194,7 +207,19 @@ export function walkForRangeStatement(node: IRForRangeStatement, walker: IRWalke
         .map((s) => s.trim());
       if (Array.isArray(val)) {
         parts.forEach((p, idx) => {
-          if (p) walker.scopeManager.defineVariable(p, varType, val[idx], node.isConst);
+          if (!p) return;
+          if (node.isReference && !node.isConst && container instanceof Map && idx === 1) {
+            const collName =
+              node.collection.kind === "Identifier" ? (node.collection as any).name : "map";
+            walker.scopeManager.defineVariable(
+              p,
+              varType,
+              createElemRef(container, val[0], collName),
+              false,
+            );
+          } else {
+            walker.scopeManager.defineVariable(p, varType, val[idx], node.isConst);
+          }
         });
       } else if (
         val &&
@@ -218,17 +243,55 @@ export function walkForRangeStatement(node: IRForRangeStatement, walker: IRWalke
         });
       }
     } else {
-      walker.scopeManager.defineVariable(varName, varType, val, node.isConst);
+      const isMutableStrRef = node.isReference && !node.isConst && typeof container === "string";
+      const canRefArr =
+        node.isReference &&
+        !node.isConst &&
+        (Array.isArray(container) ||
+          isMutableStrRef ||
+          (container &&
+            typeof container === "object" &&
+            "data" in container &&
+            Array.isArray((container as any).data)));
+      if (canRefArr) {
+        const collName =
+          node.collection.kind === "Identifier" ? (node.collection as any).name : "container";
+        walker.scopeManager.defineVariable(
+          varName,
+          varType,
+          createElemRef(targetArray, i, collName),
+          false,
+        );
+      } else {
+        walker.scopeManager.defineVariable(varName, varType, val, node.isConst);
+      }
     }
+    const syncStringIfRef = () => {
+      if (
+        node.isReference &&
+        !node.isConst &&
+        typeof container === "string" &&
+        node.collection.kind === "Identifier"
+      ) {
+        const updated = targetArray!
+          .map((ch) => (typeof ch === "number" ? String.fromCharCode(ch) : String(ch)))
+          .join("");
+        try {
+          walker.scopeManager.assignVariable((node.collection as any).name, updated);
+        } catch {}
+      }
+    };
     try {
       walker.walkBlock(node.body);
     } catch (e: any) {
       walker.scopeManager.exitScope();
+      syncStringIfRef();
       if (e instanceof BreakSignal || e?.name === "BreakSignal") break;
       if (e instanceof ContinueSignal || e?.name === "ContinueSignal") continue;
       throw e;
     }
     walker.scopeManager.exitScope();
+    syncStringIfRef();
   }
   walker.eventEmitter.emit(node.line, EventType.LOOP_EXIT, { loopType: "for-range" });
 }

@@ -133,20 +133,56 @@ const ARRAYS_SECTION = {
         notation: "O(log n)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) when the target happens to sit right at the first midpoint.",
+            text: "If target happens to sit at the very first midpoint ⌊(n − 1) / 2⌋, the algorithm returns after a single comparison without shrinking the interval.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Initialise left and right — O(1)",
+              "First probe arr[mid] == target succeeds immediately — 1 comparison",
+              "Total best-case work: O(1)",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case — O(log n)",
+          },
+          {
             tag: "p",
-            text: "O(log n) because each comparison eliminates half of the active search range.",
+            text: "Each unsuccessful comparison halves the remaining search space from size k to at most ⌊k / 2⌋. Across all equally likely target positions, the expected number of probes is approximately log₂(n) − 1.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Search interval size shrinks: n → n/2 → n/4 → … → 1",
+              "Each iteration performs O(1) arithmetic and one comparison",
+              "Expected iterations: Θ(log₂ n) → O(log n) average",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case — O(log n)",
+          },
+          {
             tag: "p",
-            text: "O(log n) when the target is at an extreme end or absent from the array.",
+            text: "The worst case occurs when target is absent or sits at an extreme boundary that is only isolated once the interval shrinks to size 1.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "After k iterations, at most n / 2^k elements remain",
+              "Loop terminates once n / 2^k < 1, i.e., k = ⌊log₂ n⌋ + 1 iterations",
+              "Even for n = 1,000,000,000 elements, worst case is at most 30 comparisons — O(log n)",
+            ],
           },
         ],
       },
@@ -154,37 +190,93 @@ const ARRAYS_SECTION = {
         notation: "O(1)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) using iterative left, right, and mid pointers.",
+            text: "Iterative Binary Search operates directly on the input array using only three scalar integer variables.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "left, right, and mid integer indices — O(1)",
+              "Zero heap allocations or auxiliary arrays",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) auxiliary memory—no extra arrays or recursion frames required.",
+            text: "Memory usage is completely independent of the input size n and the target position.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "No copies or slices of the array are created",
+              "Iterative loop avoids recursion stack frames",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) iteratively (or O(log n) stack frames if written recursively).",
+            text: "Even when the search runs all ⌊log₂ n⌋ + 1 iterations without finding the target, no additional memory is allocated.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Iterative version: strictly O(1) auxiliary space",
+              "Note: a recursive implementation uses O(log n) call-stack space for the active frames",
+            ],
           },
         ],
       },
       pseudoCodeandStepexplanation: [
         {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "p",
+          text: "Below is the canonical closed-interval iterative Binary Search template. Keeping both endpoints inclusive ([left, right]) makes the loop termination condition and midpoint update crystal clear and prevents infinite loops.",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: "function binarySearch(arr, target):\n    left  ← 0\n    right ← length(arr) − 1\n\n    while left ≤ right:\n        mid ← left + ⌊(right − left) / 2⌋     // avoids integer overflow\n\n        if arr[mid] == target:\n            return mid                         // target found\n        else if arr[mid] < target:\n            left ← mid + 1                     // discard left half including mid\n        else:\n            right ← mid − 1                    // discard right half including mid\n\n    return −1                                  // target not present",
+        },
+        {
           tag: "h2",
-          text: "Step-by-step algorithm",
+          text: "Step-by-step reasoning",
         },
         {
           tag: "ol",
           items: [
-            "Initialize left = 0 and right = n - 1.",
-            "While left <= right, compute mid = left + (right - left) / 2.",
-            "If arr[mid] == target, return mid.",
-            "If arr[mid] < target, discard the left half by setting left = mid + 1; otherwise discard the right half with right = mid - 1.",
-            "If the loop exits without a match, return -1.",
+            "Set left = 0 and right = n − 1 so the entire sorted array [left, right] is our active search interval.",
+            "Continue looping while left ≤ right — even when left == right, that single remaining element still needs to be checked.",
+            "Compute mid = left + ⌊(right − left) / 2⌋ instead of (left + right) / 2 so large indices cannot overflow a 32-bit signed integer.",
+            "Compare arr[mid] against target: if they match, return mid immediately.",
+            "If arr[mid] < target, every index ≤ mid is strictly smaller than target (by sorted order), so safely advance left = mid + 1.",
+            "If arr[mid] > target, every index ≥ mid is strictly larger than target, so safely pull right = mid − 1.",
+            "If the loop exits with left > right, the active interval is empty and target does not exist in the array — return −1.",
           ],
+        },
+        {
+          tag: "h2",
+          text: "Worked trace",
+        },
+        {
+          tag: "p",
+          text: "Trace arr = [2, 5, 8, 12, 16, 23, 38], target = 23. Start with left = 0, right = 6 → mid = 3, arr[3] = 12 < 23, so left becomes 4. Next, left = 4, right = 6 → mid = 5, arr[5] = 23 == target → return 5. Only 2 comparisons were needed instead of scanning 6 elements linearly. Loop invariant: if target exists in arr, it is guaranteed to lie inside arr[left..right] at the start of every iteration.",
         },
       ],
       codes: {
@@ -809,6 +901,11 @@ const ARRAYS_SECTION = {
               "Number of subarrays with sum exactly K",
             ],
           ],
+        },
+        {
+          tag: "note",
+          variant: "tip",
+          text: "Sliding Window requires a monotonic validity property (expanding the window makes a condition monotonically easier or harder to satisfy). If negative numbers break monotonicity on subarray sums, switch to Prefix Sum + Hash Map.",
         },
       ],
       timeComplexityCalculation: {

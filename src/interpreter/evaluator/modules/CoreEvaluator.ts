@@ -1,5 +1,6 @@
 import { createOptional } from "../../engine/modules/stdlib/StdTupleStream";
 import { isElemRef, readElemRef } from "../../engine/modules/ReferenceResolver";
+import { isIterator, derefIterator } from "../../engine/modules/IteratorFactory";
 import type {
   IRIdentifier,
   IRAssignment,
@@ -63,7 +64,7 @@ export class CoreEvaluator {
       return { type: "unknown", value: { __isCin: true } as unknown as CppValue };
     if (expr.name === "nullptr" || expr.name === "NULL") return { type: "nullptr_t", value: null };
     if (bareName === "endl") return { type: "char", value: "\n" };
-    if (
+    const isStreamManip =
       bareName === "boolalpha" ||
       bareName === "noboolalpha" ||
       bareName === "fixed" ||
@@ -74,8 +75,8 @@ export class CoreEvaluator {
       bareName === "hex" ||
       bareName === "oct" ||
       bareName === "showpoint" ||
-      bareName === "noshowpoint"
-    ) {
+      bareName === "noshowpoint";
+    if (expr.name.startsWith("std::") && isStreamManip) {
       return { type: "unknown", value: { __streamManip: bareName } as unknown as CppValue };
     }
     if (expr.name === "true") return { type: "bool", value: true };
@@ -115,6 +116,10 @@ export class CoreEvaluator {
         }
       } catch {}
 
+      if (isStreamManip) {
+        return { type: "unknown", value: { __streamManip: bareName } as unknown as CppValue };
+      }
+
       const constVal = this.resolveGlobalConstant(expr.name);
       if (constVal !== undefined) return { type: "unknown", value: constVal };
       throw new Error(`Memory Access Violation: Variable '${expr.name}' is not defined.`);
@@ -130,6 +135,27 @@ export class CoreEvaluator {
       if (operandNode.kind === "Identifier") {
         try {
           const sym = this.scopeManager.getVariable((operandNode as IRIdentifier).name);
+          const val = sym.value as any;
+          const arrData = Array.isArray(val)
+            ? val
+            : val &&
+                typeof val === "object" &&
+                Array.isArray(val.data) &&
+                String(sym.type).includes("[]")
+              ? val.data
+              : null;
+          if (arrData) {
+            const countLeaves = (a: any[]): number =>
+              a.reduce((acc, item) => {
+                const sub = Array.isArray(item)
+                  ? item
+                  : item && typeof item === "object" && Array.isArray(item.data)
+                    ? item.data
+                    : null;
+                return acc + (sub ? countLeaves(sub) : 1);
+              }, 0);
+            return countLeaves(arrData) * sizeofType(sym.type);
+          }
           return sizeofType(sym.type);
         } catch {
           return 4;
@@ -326,6 +352,30 @@ export class CoreEvaluator {
         };
         if (index in fieldMap) index = fieldMap[index];
       }
+    } else if (expr.target.kind === "UnaryExpression" && (expr.target as any).operator === "*") {
+      const ptrTarget = this.evaluator.evaluate((expr.target as any).argument) as any;
+      if (ptrTarget && typeof ptrTarget === "object" && ptrTarget.__ptr) {
+        if (ptrTarget.__varName && ptrTarget.__scope) {
+          identifierName = ptrTarget.__varName;
+          targetScopeManager = ptrTarget.__scope;
+        } else if (ptrTarget.__container !== undefined) {
+          targetObj = ptrTarget.__container;
+          index = ptrTarget.__index;
+        }
+      } else if (
+        isIterator(ptrTarget) &&
+        ptrTarget.__iterKind === "array" &&
+        ptrTarget.__targetArr
+      ) {
+        targetObj = ptrTarget.__targetArr;
+        index = ptrTarget.__reverse
+          ? ptrTarget.__targetArr.length - 1 - ptrTarget.__iterIndex
+          : ptrTarget.__iterIndex;
+      } else {
+        throw new Error(
+          `Memory Access Violation at line ${expr.line}: Cannot assign through invalid dereferenced pointer.`,
+        );
+      }
     } else {
       throw new Error(
         `Syntax Error at line ${expr.line}: Invalid assignment target kind ` +
@@ -360,52 +410,71 @@ export class CoreEvaluator {
       }
 
       const op = expr.operator.slice(0, -1); // e.g. "+=" -> "+"
-      switch (op) {
-        case "+":
-          if (typeof existingValue === "string" || typeof newValue === "string") {
-            newValue = String(existingValue) + String(newValue);
-            resultType = "string";
-          } else {
-            newValue = (existingValue as number) + (newValue as number);
+      if (typeof targetObj === "string" && expr.target.kind === "SubscriptExpression") {
+        const lhsCode =
+          typeof existingValue === "string" && existingValue.length > 0
+            ? existingValue.charCodeAt(0)
+            : Number(existingValue ?? 0);
+        const rhsCode =
+          typeof newValue === "string" && newValue.length === 1
+            ? newValue.charCodeAt(0)
+            : Number(newValue);
+        let nextCode = lhsCode;
+        if (op === "+") nextCode = lhsCode + rhsCode;
+        else if (op === "-") nextCode = lhsCode - rhsCode;
+        else if (op === "*") nextCode = lhsCode * rhsCode;
+        else if (op === "/") nextCode = Math.trunc(lhsCode / rhsCode);
+        else if (op === "%") nextCode = lhsCode % rhsCode;
+        else if (op === "^") nextCode = lhsCode ^ rhsCode;
+        newValue = String.fromCharCode(nextCode);
+        resultType = "char";
+      } else
+        switch (op) {
+          case "+":
+            if (typeof existingValue === "string" || typeof newValue === "string") {
+              newValue = String(existingValue) + String(newValue);
+              resultType = "string";
+            } else {
+              newValue = (existingValue as number) + (newValue as number);
+            }
+            break;
+          case "-":
+            newValue = (existingValue as number) - (newValue as number);
+            break;
+          case "*":
+            newValue = (existingValue as number) * (newValue as number);
+            break;
+          case "/": {
+            const isFloat =
+              resultType === "double" ||
+              resultType === "float" ||
+              resultType === "long double" ||
+              rawRes.type === "double" ||
+              rawRes.type === "float";
+            newValue = isFloat
+              ? (existingValue as number) / (newValue as number)
+              : Math.trunc((existingValue as number) / (newValue as number));
+            break;
           }
-          break;
-        case "-":
-          newValue = (existingValue as number) - (newValue as number);
-          break;
-        case "*":
-          newValue = (existingValue as number) * (newValue as number);
-          break;
-        case "/": {
-          const isFloat =
-            resultType === "double" ||
-            resultType === "float" ||
-            resultType === "long double" ||
-            rawRes.type === "double" ||
-            rawRes.type === "float";
-          newValue = isFloat
-            ? (existingValue as number) / (newValue as number)
-            : Math.trunc((existingValue as number) / (newValue as number));
-          break;
+          case "%":
+            newValue = (existingValue as number) % (newValue as number);
+            break;
+          case "&":
+            newValue = (existingValue as number) & (newValue as number);
+            break;
+          case "|":
+            newValue = (existingValue as number) | (newValue as number);
+            break;
+          case "^":
+            newValue = (existingValue as number) ^ (newValue as number);
+            break;
+          case "<<":
+            newValue = (existingValue as number) << (newValue as number);
+            break;
+          case ">>":
+            newValue = (existingValue as number) >> (newValue as number);
+            break;
         }
-        case "%":
-          newValue = (existingValue as number) % (newValue as number);
-          break;
-        case "&":
-          newValue = (existingValue as number) & (newValue as number);
-          break;
-        case "|":
-          newValue = (existingValue as number) | (newValue as number);
-          break;
-        case "^":
-          newValue = (existingValue as number) ^ (newValue as number);
-          break;
-        case "<<":
-          newValue = (existingValue as number) << (newValue as number);
-          break;
-        case ">>":
-          newValue = (existingValue as number) >> (newValue as number);
-          break;
-      }
     }
 
     if (identifierName) {
@@ -418,7 +487,19 @@ export class CoreEvaluator {
       resultType = convertedRes.type;
       targetScopeManager.assignVariable(identifierName, newValue);
     } else if (targetObj !== null && index !== null) {
-      if (targetObj instanceof Map) {
+      if (typeof targetObj === "string" && expr.target.kind === "SubscriptExpression") {
+        const subNode = expr.target as IRSubscriptExpression;
+        const i = typeof index === "string" ? parseInt(index) : (index as number);
+        const charStr =
+          typeof newValue === "number" ? String.fromCharCode(newValue) : String(newValue);
+        const newStr = targetObj.substring(0, i) + charStr + targetObj.substring(i + 1);
+        if (subNode.object.kind === "Identifier") {
+          try {
+            this.scopeManager.assignVariable((subNode.object as IRIdentifier).name, newStr);
+          } catch {}
+        }
+        newValue = charStr;
+      } else if (targetObj instanceof Map) {
         targetObj.set(index, newValue);
       } else if (Array.isArray(targetObj)) {
         targetObj[index as number] = newValue;
@@ -475,6 +556,44 @@ export class CoreEvaluator {
 
     let val: any;
     if (targetObj instanceof Map) {
+      if (!targetObj.has(index)) {
+        let defaultVal: any = 0;
+        if (expr.object.kind === "Identifier") {
+          try {
+            const mapType = this.scopeManager.getVariable((expr.object as IRIdentifier).name).type;
+            const lt = mapType.indexOf("<");
+            const gt = mapType.lastIndexOf(">");
+            if (lt !== -1 && gt > lt) {
+              const inner = mapType.slice(lt + 1, gt);
+              const commaIdx = inner.indexOf(",");
+              const valType =
+                commaIdx !== -1
+                  ? inner
+                      .slice(commaIdx + 1)
+                      .trim()
+                      .toLowerCase()
+                  : "";
+              if (
+                valType.includes("vector") ||
+                valType.includes("deque") ||
+                valType.includes("list")
+              )
+                defaultVal = [];
+              else if (valType.includes("unordered_set") || valType.includes("set")) {
+                const s: any = new Set();
+                if (!valType.includes("unordered_set")) s.__ordered = true;
+                defaultVal = s;
+              } else if (valType.includes("unordered_map") || valType.includes("map")) {
+                const m: any = new Map();
+                if (!valType.includes("unordered_map")) m.__ordered = true;
+                defaultVal = m;
+              } else if (valType.includes("string")) defaultVal = "";
+              else if (valType === "bool") defaultVal = false;
+            }
+          } catch {}
+        }
+        targetObj.set(index, defaultVal);
+      }
       val = targetObj.get(index);
     } else if (Array.isArray(targetObj)) {
       val = targetObj[index as number];
@@ -515,7 +634,10 @@ export class CoreEvaluator {
   }
 
   public evaluateMemberTyped(expr: any): EvalResult {
-    const targetObj = this.evaluator.evaluate(expr.object) as any;
+    let targetObj = this.evaluator.evaluate(expr.object) as any;
+    if (isIterator(targetObj)) {
+      targetObj = derefIterator(targetObj);
+    }
 
     if (targetObj === null || targetObj === undefined) {
       const vName = expr.object.kind === "Identifier" ? (expr.object as any).name : "object";

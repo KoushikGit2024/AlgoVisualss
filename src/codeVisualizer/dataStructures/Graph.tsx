@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { getPointerStyle } from "./visualizerUtils";
 import { ZoomableSvg } from "./ZoomableSvg";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
@@ -373,29 +374,38 @@ const Graph = ({
                         )}
                       </AnimatePresence>
 
-                      {/* Pointer badges - Centered perfectly to the corner */}
-                      <div className="absolute top-0 right-0 flex flex-col items-end gap-1 z-30 translate-x-1/2 -translate-y-1/2 pointer-events-none">
+                      {/* Pointer badges - Centered cleanly above node */}
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 flex flex-row items-center justify-center gap-0.5 z-30 pointer-events-none">
                         <AnimatePresence>
-                          {cellPointers.map((ptr) => (
-                            <motion.div
-                              key={ptr.name}
-                              layoutId={`pointer-graph-${ptr.name}`}
-                              initial={{ opacity: 0, scale: 0.5, y: -4 }}
-                              animate={{ opacity: 1, scale: 1, y: 0 }}
-                              exit={{ opacity: 0, scale: 0.5 }}
-                              transition={{
-                                type: "spring",
-                                stiffness: 400,
-                                damping: 25,
-                                mass: 0.8,
-                              }}
-                              className="flex items-center bg-text text-bg border border-accent-3 shadow-sm rounded-sm px-1.5 py-0.5"
-                            >
-                              <span className="text-[10px] font-mono font-bold leading-none tracking-wide whitespace-nowrap">
-                                {ptr.name}
-                              </span>
-                            </motion.div>
-                          ))}
+                          {cellPointers.map((ptr) => {
+                            const ps = getPointerStyle(ptr.name);
+                            return (
+                              <motion.div
+                                key={ptr.name}
+                                layoutId={`pointer-graph-${ptr.name}`}
+                                title={ptr.name}
+                                initial={{ opacity: 0, scale: 0.6, y: -3 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.6 }}
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 400,
+                                  damping: 25,
+                                  mass: 0.8,
+                                }}
+                                style={{
+                                  backgroundColor: ps.badgeBg,
+                                  color: ps.badgeText,
+                                  borderColor: ps.badgeBorder,
+                                }}
+                                className="flex items-center border shadow-xs rounded-[3px] px-1 py-[1.5px]"
+                              >
+                                <span className="text-[8.5px] font-mono font-semibold leading-none whitespace-nowrap max-w-[52px] truncate">
+                                  {ptr.name}
+                                </span>
+                              </motion.div>
+                            );
+                          })}
                         </AnimatePresence>
                       </div>
                     </motion.div>

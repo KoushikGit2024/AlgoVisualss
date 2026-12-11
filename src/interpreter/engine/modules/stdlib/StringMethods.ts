@@ -1,4 +1,4 @@
-import { createStringIterator } from "../IteratorFactory";
+import { createStringIterator, isIterator } from "../IteratorFactory";
 import type { EngineContext } from "../EngineContext";
 
 export function handleStringMethod(
@@ -13,7 +13,11 @@ export function handleStringMethod(
   switch (method) {
     case "size":
     case "length":
+    case "capacity":
       result = s.length;
+      break;
+    case "reserve":
+    case "shrink_to_fit":
       break;
     case "empty":
       result = s.length === 0;
@@ -69,9 +73,18 @@ export function handleStringMethod(
       newStr = s.slice(0, args[0] as number) + String(args[1] ?? "") + s.slice(args[0] as number);
       break;
     case "erase": {
-      const pos = (args[0] as number) ?? 0;
-      const n = (args[1] as number) ?? s.length - pos;
-      newStr = s.slice(0, pos) + s.slice(pos + n);
+      if (isIterator(args[0])) {
+        const start = Math.max(0, Math.min(s.length, args[0].__iterIndex));
+        const end =
+          args.length >= 2 && isIterator(args[1])
+            ? Math.max(start, Math.min(s.length, args[1].__iterIndex))
+            : Math.min(s.length, start + 1);
+        newStr = s.slice(0, start) + s.slice(end);
+      } else {
+        const pos = Math.max(0, (args[0] as number) ?? 0);
+        const n = (args[1] as number) ?? s.length - pos;
+        newStr = s.slice(0, pos) + s.slice(pos + n);
+      }
       break;
     }
     case "replace": {

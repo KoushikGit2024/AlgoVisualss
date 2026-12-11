@@ -1,4 +1,4 @@
-import { safeStringify } from "./visualizerUtils";
+import { safeStringify, getPointerStyle } from "./visualizerUtils";
 import React from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "../../lib/utils";
@@ -287,25 +287,42 @@ const LinkedList = ({
                   className="relative flex flex-col items-center shrink-0"
                 >
                   {/* Anchored Pointers (e.g. 'head', 'slow', 'fast') */}
-                  <div className="absolute bottom-full mb-1.5 flex items-end justify-center gap-1.5 min-w-full flex-wrap pointer-events-none">
+                  <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 flex items-end justify-center gap-1 pointer-events-none z-30">
                     <AnimatePresence>
-                      {cellPointers.map((ptr) => (
-                        <motion.div
-                          key={ptr.name}
-                          layoutId={`pointer-ll-${ptr.name}`}
-                          initial={{ opacity: 0, y: -10, scale: 0.8 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 10, scale: 0.8 }}
-                          transition={{ type: "spring", stiffness: 350, damping: 25, mass: 0.8 }}
-                          className="flex flex-col items-center text-accent-3 z-30 pointer-events-auto"
-                        >
-                          <span className="text-[10px] font-mono font-bold leading-none bg-text text-bg px-1.5 py-0.5 rounded-sm shadow-sm border border-accent-3 whitespace-nowrap">
-                            {ptr.name}
-                          </span>
-                          <div className="w-0.5 h-3 bg-accent-3/70 rounded-full mt-0.5 mb-0.5" />
-                          <div className="w-2 h-2 rounded-full bg-accent-3 shadow-none" />
-                        </motion.div>
-                      ))}
+                      {cellPointers.map((ptr) => {
+                        const ps = getPointerStyle(ptr.name);
+                        return (
+                          <motion.div
+                            key={ptr.name}
+                            layoutId={`pointer-ll-${ptr.name}`}
+                            title={ptr.name}
+                            initial={{ opacity: 0, y: -6, scale: 0.85 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 6, scale: 0.85 }}
+                            transition={{ type: "spring", stiffness: 350, damping: 25, mass: 0.8 }}
+                            className="flex flex-col items-center pointer-events-auto"
+                          >
+                            <span
+                              style={{
+                                backgroundColor: ps.badgeBg,
+                                color: ps.badgeText,
+                                borderColor: ps.badgeBorder,
+                              }}
+                              className="text-[8.5px] font-mono font-semibold leading-none px-1 py-[1.5px] rounded-[3px] shadow-xs border whitespace-nowrap max-w-[56px] truncate"
+                            >
+                              {ptr.name}
+                            </span>
+                            <div
+                              style={{ backgroundColor: ps.arrowColor }}
+                              className="w-0.5 h-2 rounded-full mt-0.5 opacity-85"
+                            />
+                            <div
+                              style={{ backgroundColor: ps.arrowColor }}
+                              className="w-1.5 h-1.5 rounded-full"
+                            />
+                          </motion.div>
+                        );
+                      })}
                     </AnimatePresence>
                   </div>
 

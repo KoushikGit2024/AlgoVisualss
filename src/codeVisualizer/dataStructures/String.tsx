@@ -1,4 +1,5 @@
 import { motion, AnimatePresence, type Variants } from "framer-motion";
+import { getPointerStyle } from "./visualizerUtils";
 import { cn } from "../../lib/utils";
 
 export interface StringProps {
@@ -220,36 +221,58 @@ const StringComponent = ({
                   </motion.div>
 
                   {/* Bottom Pointers */}
-                  <div className="absolute top-full mt-1.5 flex flex-col items-center gap-1 w-full">
+                  <div className="absolute top-full mt-0.5 left-1/2 -translate-x-1/2 flex flex-col items-center z-30 pointer-events-none">
                     <AnimatePresence>
-                      {cellPointers.map((ptr) => (
+                      {cellPointers.length > 0 && (
                         <motion.div
-                          key={ptr.name}
-                          layoutId={`pointer-${ptr.name}`}
-                          initial={{ opacity: 0, y: 5, scale: 0.8 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: -5, scale: 0.8 }}
-                          transition={{ type: "spring", stiffness: 350, damping: 25, mass: 0.8 }}
-                          className="flex flex-col items-center text-accent-3 z-30"
+                          key={`str-ptr-group-${idx}`}
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          className="flex flex-col items-center"
+                          style={{ color: getPointerStyle(cellPointers[0].name).arrowColor }}
                         >
                           <svg
-                            width="12"
-                            height="12"
+                            width="9"
+                            height="9"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth="2.5"
+                            strokeWidth="3"
                             strokeLinecap="round"
                             strokeLinejoin="round"
-                            className="mb-0.5 opacity-80"
+                            className="mb-0.5 shrink-0"
                           >
                             <path d="M12 19V5M5 12l7-7 7 7" />
                           </svg>
-                          <span className="text-[10px] font-mono font-bold leading-none bg-text text-bg px-1.5 py-0.5 rounded-sm border border-accent-3 shadow-sm whitespace-nowrap">
-                            {ptr.name}
-                          </span>
+                          <div className="flex flex-col items-center gap-0.5">
+                            {cellPointers.map((ptr) => {
+                              const ps = getPointerStyle(ptr.name);
+                              return (
+                                <motion.span
+                                  key={ptr.name}
+                                  layoutId={`pointer-${ptr.name}`}
+                                  title={ptr.name}
+                                  transition={{
+                                    type: "spring",
+                                    stiffness: 350,
+                                    damping: 25,
+                                    mass: 0.8,
+                                  }}
+                                  style={{
+                                    backgroundColor: ps.badgeBg,
+                                    color: ps.badgeText,
+                                    borderColor: ps.badgeBorder,
+                                  }}
+                                  className="text-[8.5px] font-mono font-semibold leading-none px-1 py-[1.5px] rounded-[3px] border shadow-xs whitespace-nowrap max-w-[52px] truncate"
+                                >
+                                  {ptr.name}
+                                </motion.span>
+                              );
+                            })}
+                          </div>
                         </motion.div>
-                      ))}
+                      )}
                     </AnimatePresence>
                   </div>
                 </motion.div>

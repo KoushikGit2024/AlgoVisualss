@@ -796,23 +796,57 @@ const GRAPHS_SECTION = {
         },
       ],
       timeComplexityCalculation: {
-        notation: "O(alpha(n))",
+        notation: "O(α(n))",
         best: [
           {
+            tag: "h2",
+            text: "Best Case — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) when elements point directly to their root representative.",
+            text: "When a node is already a root or points directly to its root after prior path compression, find() completes in a single array lookup.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Direct root check parent[x] == x: O(1)",
+              "unite() with already-compressed roots: O(1)",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case — O(α(n)) amortized",
+          },
+          {
             tag: "p",
-            text: "O(alpha(n)) amortized per find/union with both path compression and union by rank.",
+            text: "Tarjan proved that m operations of find and unite with both Path Compression and Union by Rank take O(m · α(n)) total time, where α is the inverse Ackermann function.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "α(n) ≤ 4 for every practical input size up to n = 10^80 (more than atoms in the observable universe)",
+              "Effectively O(1) amortized per operation",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case — O(α(n)) amortized / O(log n) single op",
+          },
+          {
             tag: "p",
-            text: "O(alpha(n)) amortized; practically indistinguishable from constant time.",
+            text: "Union by Rank alone bounds any single uncompressed tree height to ⌊log₂ n⌋; adding Path Compression flattens traversed paths so any sequence of m operations stays O(m · α(n)).",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Initialization of n nodes: O(n)",
+              "Sequence of m find/unite operations: O(m · α(n))",
+              "Without either optimization, a single find could degrade to O(n) on a chain",
+            ],
           },
         ],
       },
@@ -820,36 +854,89 @@ const GRAPHS_SECTION = {
         notation: "O(n)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case Space — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) for the parent and rank arrays.",
+            text: "The DSU always allocates two flat integer arrays of length n (parent and rank/size).",
+          },
+          {
+            tag: "ul",
+            items: ["parent array: n integers → O(n)", "rank (or size) array: n integers → O(n)"],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case Space — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) across all n elements.",
+            text: "No adjacency lists or edge pointers are stored — only the parent and rank arrays plus negligible recursion depth in find().",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Total array storage: 2n integers = O(n)",
+              "Recursive find() stack depth is bounded by tree height (effectively O(1) after compression)",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case Space — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) total memory.",
+            text: "Even with m ≫ n union/find operations, no additional memory is allocated beyond the initial O(n) arrays.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Fixed O(n) space regardless of edge count m",
+              "Iterative path compression (path halving) eliminates even the O(log n) call stack",
+            ],
           },
         ],
       },
       pseudoCodeandStepexplanation: [
         {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "p",
+          text: "Union-Find maintains a forest of rooted trees where each tree represents one connected component. Combining Path Compression in find() with Union by Rank (or Size) in unite() keeps every tree almost flat.",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: "struct DSU(n):\n    parent ← [0, 1, 2, ..., n − 1]\n    rank   ← [0, 0, 0, ..., 0]\n\n    function find(x):\n        if parent[x] ≠ x:\n            parent[x] ← find(parent[x])    // path compression\n        return parent[x]\n\n    function unite(a, b):\n        rootA ← find(a)\n        rootB ← find(b)\n        if rootA == rootB:\n            return false                   // already in same component (cycle!)\n\n        if rank[rootA] < rank[rootB]:\n            swap(rootA, rootB)\n        parent[rootB] ← rootA              // attach shorter tree under taller root\n        if rank[rootA] == rank[rootB]:\n            rank[rootA] ← rank[rootA] + 1\n        return true",
+        },
+        {
           tag: "h2",
-          text: "Step-by-step algorithm",
+          text: "Step-by-step reasoning",
         },
         {
           tag: "ol",
           items: [
-            "Initialize parent[i] = i and rank[i] = 0 for every node 0..n-1.",
-            "find(x): if parent[x] != x, set parent[x] = find(parent[x]) (path compression) and return parent[x].",
-            "unite(a, b): find roots ra = find(a) and rb = find(b). If ra == rb, they are already connected (cycle detected).",
-            "Otherwise attach the smaller-rank root under the larger-rank root, incrementing rank if they tied.",
+            "Initialise n isolated components: every node starts as its own root (parent[i] = i) with rank[i] = 0.",
+            "In find(x), walk upward until hitting the root where parent[r] == r. On the way back down the recursion, rewire every visited node directly to the root (Path Compression).",
+            "In unite(a, b), resolve both roots via find(a) and find(b). If rootA == rootB, a and b are already connected — adding an edge between them would form a cycle, so return false.",
+            "Otherwise, attach the lower-rank root under the higher-rank root (Union by Rank) so the resulting tree height never grows unnecessarily.",
+            "Only when both roots share the exact same rank does attaching one under the other increase the combined height by 1 — increment rank[rootA].",
+            "Return true to confirm two previously disjoint components were merged.",
           ],
+        },
+        {
+          tag: "h2",
+          text: "Worked trace",
+        },
+        {
+          tag: "p",
+          text: "With n = 5 ({0}, {1}, {2}, {3}, {4}): unite(0, 1) makes parent[1]=0 and rank[0]=1. unite(2, 3) makes parent[3]=2 and rank[2]=1. unite(1, 3) resolves roots 0 and 2 (both rank 1), attaches 2 under 0 (parent[2]=0, rank[0]=2). Now calling find(3) walks 3 → 2 → 0 and compresses parent[3]=0 directly, so future find(3) calls finish in 1 hop.",
         },
       ],
       codes: {

@@ -186,7 +186,8 @@ export function buildForRangeStatement(node: SyntaxNode, builder: IRBuilder): IR
     );
   let varType = "auto",
     varName = "unknown",
-    isConst = false;
+    isConst = false,
+    isReference = false;
   const firstNode = node.namedChildren[0];
   if (firstNode?.type === "declaration") {
     let typeParts: string[] = [],
@@ -209,6 +210,7 @@ export function buildForRangeStatement(node: SyntaxNode, builder: IRBuilder): IR
     }
     varType = typeParts.join(" ") || "auto";
     isConst = typeParts.includes("const");
+    isReference = declaratorChild?.type === "reference_declarator";
     varName = declaratorChild ? getDeclaratorName(declaratorChild) : "unknown";
   } else {
     let typeParts: string[] = [],
@@ -232,6 +234,7 @@ export function buildForRangeStatement(node: SyntaxNode, builder: IRBuilder): IR
     }
     varType = typeParts.join(" ") || "auto";
     isConst = typeParts.includes("const");
+    isReference = declaratorChild?.type === "reference_declarator";
     varName = declaratorChild ? getDeclaratorName(declaratorChild) : "unknown";
   }
   return {
@@ -240,6 +243,7 @@ export function buildForRangeStatement(node: SyntaxNode, builder: IRBuilder): IR
     iteratorType: varType,
     iteratorName: varName,
     isConst,
+    isReference,
     collection: builder.buildExpression(collectionNode),
     body: wrapInBlock(bodyNode, builder),
   };
@@ -313,7 +317,10 @@ function buildCatchClause(node: SyntaxNode, builder: IRBuilder): IRCatchClause {
     throw new Error(
       `Syntax Error at line ${node.startPosition.row + 1}: Malformed catch clause — missing body.`,
     );
-  const isCatchAll = node.children.some((c: any) => c.text === "...");
+  const paramList = node.namedChildren.find((c: any) => c.type === "parameter_list");
+  const isCatchAll =
+    node.children.some((c: any) => c.text === "...") ||
+    (paramList?.children?.some((c: any) => c.text === "...") ?? false);
   if (isCatchAll)
     return {
       kind: "CatchClause",
@@ -321,7 +328,9 @@ function buildCatchClause(node: SyntaxNode, builder: IRBuilder): IRCatchClause {
       catchAll: true,
       body: buildBlock(bodyNode, builder),
     };
-  const paramNode = node.namedChildren.find((c: any) => c.type === "parameter_declaration");
+  const paramNode =
+    node.namedChildren.find((c: any) => c.type === "parameter_declaration") ??
+    paramList?.namedChildren?.find((c: any) => c.type === "parameter_declaration");
   let catchType: string | undefined, catchParam: string | undefined;
   if (paramNode) {
     const typeParts: string[] = [];

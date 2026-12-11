@@ -533,23 +533,57 @@ const STRINGS_SECTION = {
         },
       ],
       timeComplexityCalculation: {
-        notation: "O(n^2)",
+        notation: "O(n²)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case — O(n)",
+          },
+          {
             tag: "p",
-            text: "O(n) when no adjacent or one-apart characters match, so every expansion stops in O(1).",
+            text: 'When all characters are distinct (e.g., "abcdefg"), every center expansion fails on its very first outward check.',
+          },
+          {
+            tag: "ul",
+            items: [
+              "2n − 1 centers checked, each doing O(1) comparisons",
+              "Total work on distinct-character strings: O(n)",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case — O(n) to O(n²)",
+          },
+          {
             tag: "p",
-            text: "O(n^2) upper bound; very fast in practice on natural text.",
+            text: "On random strings over an alphabet of size Σ, expected expansion length per center is O(1), though strings with repeated patterns approach O(n²).",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Random English/ASCII text behaves close to O(n) in practice",
+              "Asymptotic upper bound across general inputs: O(n²)",
+            ],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case — O(n²)",
+          },
+          {
             tag: "p",
-            text: "O(n^2) when all characters are identical (e.g., 'aaaaaa').",
+            text: 'When all characters are identical (e.g., "aaaaaa..."), every center expands all the way to the nearest string boundary.',
+          },
+          {
+            tag: "ul",
+            items: [
+              "Center i expands min(i + 1, n − i) steps",
+              "Sum over all 2n − 1 centers is Θ(n² / 2) = O(n²)",
+              "Note: Manacher's algorithm improves worst-case time to O(n) at the cost of extra complexity",
+            ],
           },
         ],
       },
@@ -557,36 +591,86 @@ const STRINGS_SECTION = {
         notation: "O(1)",
         best: [
           {
+            tag: "h2",
+            text: "Best Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) auxiliary space beyond the output substring.",
+            text: "Expand-around-center uses only four integer variables (l, r, bestStart, bestLen) and no DP table.",
+          },
+          {
+            tag: "ul",
+            items: [
+              "Constant O(1) auxiliary memory",
+              "Saves an O(n²) boolean DP matrix compared to 2D DP",
+            ],
           },
         ],
         average: [
           {
+            tag: "h2",
+            text: "Average Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) — only integer indices are maintained.",
+            text: "No intermediate substrings are allocated during expansion; only indices are updated.",
+          },
+          {
+            tag: "ul",
+            items: ["O(1) auxiliary variables regardless of string length n"],
           },
         ],
         worst: [
           {
+            tag: "h2",
+            text: "Worst Case Space — O(1)",
+          },
+          {
             tag: "p",
-            text: "O(1) extra space (compared to O(n^2) for 2D DP).",
+            text: "Even when the entire string is a palindrome, auxiliary space remains O(1) (excluding the returned substring slice).",
+          },
+          {
+            tag: "ul",
+            items: ["Auxiliary space: O(1)", "Returned output substring: up to O(n)"],
           },
         ],
       },
       pseudoCodeandStepexplanation: [
         {
+          tag: "h1",
+          text: "Pseudocode & Step-by-Step Explanation",
+        },
+        {
+          tag: "p",
+          text: "Every palindrome mirrors symmetrically around its center. By expanding outward from each of the 2n − 1 possible centers (n single-character odd centers and n − 1 between-character even centers), we find the longest palindrome in O(n²) time and O(1) extra space.",
+        },
+        {
+          tag: "code",
+          language: "text",
+          text: "function longestPalindrome(s):\n    bestStart ← 0\n    bestLen   ← 1\n\n    function expand(l, r):\n        while l ≥ 0 and r < length(s) and s[l] == s[r]:\n            if r − l + 1 > bestLen:\n                bestStart ← l\n                bestLen   ← r − l + 1\n            l ← l − 1\n            r ← r + 1\n\n    for i ← 0 to length(s) − 1:\n        expand(i, i)          // odd-length palindromes centered at s[i]\n        expand(i, i + 1)      // even-length palindromes centered between s[i] and s[i+1]\n\n    return s[bestStart .. bestStart + bestLen − 1]",
+        },
+        {
           tag: "h2",
-          text: "Step-by-step algorithm",
+          text: "Step-by-step reasoning",
         },
         {
           tag: "ol",
           items: [
-            "Initialize bestStart = 0 and bestLen = 1.",
-            "Define expand(l, r): while l >= 0, r < n, and s[l] == s[r], decrement l and increment r; update bestStart/bestLen if (r - l - 1) > bestLen.",
-            "For each index i from 0 to n - 1, call expand(i, i) for odd-length palindromes and expand(i, i + 1) for even-length palindromes.",
-            "Return s.substr(bestStart, bestLen).",
+            "Track the best palindrome found so far using only two integers (bestStart, bestLen) instead of slicing substrings inside the loop.",
+            "Define helper expand(l, r) which steps l left and r right as long as both stay in bounds and s[l] == s[r].",
+            "Whenever the current mirrored window length (r − l + 1) beats bestLen, record bestStart = l and bestLen = r − l + 1.",
+            "For every index i from 0 to n − 1, call expand(i, i) to test all odd-length palindromes centered on s[i].",
+            "Also call expand(i, i + 1) to test all even-length palindromes centered on the gap between s[i] and s[i + 1].",
+            "After checking all 2n − 1 centers, extract the winning substring once at the end.",
           ],
+        },
+        {
+          tag: "h2",
+          text: "Worked trace",
+        },
+        {
+          tag: "p",
+          text: 'Trace s = "babad". At i=0: expand(0,0) → "b" (len 1). At i=1: expand(1,1) checks s[1]==\'a\', then s[0]==\'b\' == s[2]==\'b\' → "bab" (bestStart=0, bestLen=3), then stops at l=-1. At i=2: expand(2,2) expands to "aba" (len 3, tie). Remaining centers yield len 1. Final result: "bab" (length 3). Notice how checking both (i, i) and (i, i+1) also catches even palindromes like "bb" in "cbbd".',
         },
       ],
       codes: {

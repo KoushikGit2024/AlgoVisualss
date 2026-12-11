@@ -30,5 +30,16 @@ export function handleStdIo(
     ctx.eventEmitter.emit(callNode.line, EventType.WRITE, { output: formatted });
     return 0;
   }
+  if (fn === "puts") {
+    const str = String(currentEvaluator.evaluate(callNode.arguments[0]) ?? "");
+    ctx.eventEmitter.emit(callNode.line, EventType.WRITE, { output: str + "\n" });
+    return 0;
+  }
+  if (fn === "putchar") {
+    const val = currentEvaluator.evaluate(callNode.arguments[0]);
+    const ch = typeof val === "number" ? String.fromCharCode(val) : String(val ?? "");
+    ctx.eventEmitter.emit(callNode.line, EventType.WRITE, { output: ch });
+    return ch.length > 0 ? ch.charCodeAt(0) : 0;
+  }
   return undefined;
 }

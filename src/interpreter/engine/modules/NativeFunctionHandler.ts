@@ -1,4 +1,10 @@
-import { isIterator } from "./IteratorFactory";
+import {
+  isIterator,
+  createArrayIterator,
+  createStringIterator,
+  advanceIterator,
+} from "./IteratorFactory";
+import { cloneRuntimeValue, cppStructEquals, cppCompare } from "../../utils/helpers";
 import type { IRFunctionCall } from "../../ir/IRNode";
 import { ExpressionEvaluator } from "../../evaluator/ExpressionEvaluator";
 import { CallStack } from "../../runtime/CallStack";
@@ -302,11 +308,32 @@ export class NativeFunctionHandler {
       this.emitContainerMutation(callNode.line, varName, fullArr);
       return undefined;
     }
-    if (fn === "max_element") return Math.max(...arr);
-    if (fn === "min_element") return Math.min(...arr);
+    if (fn === "max_element" || fn === "min_element") {
+      if (start >= end) {
+        return isStr
+          ? createStringIterator(fullArr.join(""), end)
+          : createArrayIterator(fullArr, end);
+      }
+      const cmp = callNode.arguments.length >= 3 ? ev.evaluate(callNode.arguments[2]) : null;
+      let bestIdx = start;
+      for (let i = start + 1; i < end; i++) {
+        if (fn === "max_element") {
+          if (this.cmpLess(cmp, fullArr[bestIdx], fullArr[i])) bestIdx = i;
+        } else {
+          if (this.cmpLess(cmp, fullArr[i], fullArr[bestIdx])) bestIdx = i;
+        }
+      }
+      return isStr
+        ? createStringIterator(fullArr.join(""), bestIdx)
+        : createArrayIterator(fullArr, bestIdx);
+    }
     if (fn === "accumulate") {
-      const init = ev.evaluate(callNode.arguments[2]) as number;
-      return arr.reduce((acc: number, val: number) => acc + val, init);
+      let acc: any = ev.evaluate(callNode.arguments[2]);
+      const binOp = callNode.arguments.length >= 4 ? ev.evaluate(callNode.arguments[3]) : null;
+      for (let i = 0; i < arr.length; i++) {
+        acc = typeof binOp === "function" ? (binOp as Function)(acc, arr[i]) : acc + arr[i];
+      }
+      return acc;
     }
     return undefined;
   }
@@ -364,27 +391,95 @@ export class NativeFunctionHandler {
   }
 
   public nativeFill(fn: string, callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
-    if (!arr) return undefined;
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return undefined;
+    const { arr, start, end, isStr, varName } = range;
     const fillVal = ev.evaluate(callNode.arguments[2]);
     if (fn === "fill_n") {
-      const n = ev.evaluate(callNode.arguments[1]) as number;
-      for (let i = 0; i < n && i < arr.length; i++) arr[i] = fillVal;
+      const n = Math.max(0, Number(ev.evaluate(callNode.arguments[1])) || 0);
+      const limit = Math.min(arr.length, start + n);
+      for (let i = start; i < limit; i++) arr[i] = cloneRuntimeValue(fillVal);
     } else {
-      arr.fill(fillVal);
+      for (let i = start; i < end; i++) arr[i] = cloneRuntimeValue(fillVal);
     }
+    this.writeBackIfString(isStr, callNode, ev, varName, arr);
+    this.emitContainerMutation(callNode.line, varName, arr);
     return undefined;
   }
 
+  public nativeMemset(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    if (callNode.arguments.length < 2) return undefined;
+    const target = ev.evaluate(callNode.arguments[0]);
+    const rawByte = Number(ev.evaluate(callNode.arguments[1])) & 0xff;
+    // Standard C++ 4-byte int pattern: 0 -> 0, 0xff (-1) -> -1, 0x3f -> 0x3f3f3f3f (1061109567)
+    const intFillVal = (rawByte << 24) | (rawByte << 16) | (rawByte << 8) | rawByte;
+    const charFillVal = String.fromCharCode(rawByte);
+
+    const fillRecursive = (node: any): void => {
+      if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) {
+          if (
+            Array.isArray(node[i]) ||
+            (node[i] && typeof node[i] === "object" && Array.isArray(node[i].data))
+          ) {
+            fillRecursive(node[i]);
+          } else if (typeof node[i] === "string" && node[i].length <= 1) {
+            node[i] = charFillVal;
+          } else {
+            node[i] = intFillVal;
+          }
+        }
+      } else if (node && typeof node === "object" && Array.isArray(node.data)) {
+        fillRecursive(node.data);
+      }
+    };
+
+    fillRecursive(target);
+    const arg0 = callNode.arguments[0];
+    if (arg0?.kind === "Identifier") {
+      this.eventEmitter.emit(callNode.line, EventType.ASSIGNMENT, {
+        variable: (arg0 as any).name,
+        value: target,
+      });
+    }
+    return target;
+  }
+
+  private cmpLess(cmp: any, a: any, b: any): boolean {
+    if (typeof cmp === "function") {
+      const res = (cmp as Function)(a, b);
+      return typeof res === "boolean" ? res : Number(res) < 0;
+    }
+    return cppCompare(a, b) < 0;
+  }
+
+  private writeBackIfString(
+    isStr: boolean,
+    callNode: IRFunctionCall,
+    ev: ExpressionEvaluator,
+    varName: string | undefined,
+    chars: any[],
+  ): void {
+    if (!isStr) return;
+    const joined = chars.join("");
+    if (varName) {
+      try {
+        this.callStack.peek().scopeManager.assignVariable(varName, joined);
+      } catch {}
+    }
+    this.updateStringInScope(callNode, ev, joined);
+  }
+
   public nativeCount(fn: string, callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
-    if (!arr) return 0;
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return 0;
+    const slice = range.arr.slice(range.start, range.end);
     if (fn === "count") {
       const val = ev.evaluate(callNode.arguments[2]);
-      return arr.filter((x: any) => x === val).length;
+      return slice.filter((x: any) => cppStructEquals(x, val)).length;
     }
     const pred = ev.evaluate(callNode.arguments[2]);
-    return typeof pred === "function" ? arr.filter((x: any) => (pred as Function)(x)).length : 0;
+    return typeof pred === "function" ? slice.filter((x: any) => (pred as Function)(x)).length : 0;
   }
 
   public nativeFind(
@@ -392,13 +487,25 @@ export class NativeFunctionHandler {
     callNode: IRFunctionCall,
     ev: ExpressionEvaluator,
   ): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
-    if (!arr) return -1;
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return -1;
+    const { arr, start, end } = range;
     const needle = ev.evaluate(callNode.arguments[2]);
-    if (byPredicate) {
-      return typeof needle === "function" ? arr.findIndex((x: any) => (needle as Function)(x)) : -1;
+    let foundIdx = end;
+    for (let i = start; i < end; i++) {
+      if (byPredicate) {
+        if (typeof needle === "function" && (needle as Function)(arr[i])) {
+          foundIdx = i;
+          break;
+        }
+      } else if (cppStructEquals(arr[i], needle)) {
+        foundIdx = i;
+        break;
+      }
     }
-    return arr.indexOf(needle);
+    return range.isStr
+      ? createStringIterator(arr.join(""), foundIdx)
+      : createArrayIterator(arr, foundIdx);
   }
 
   public nativeQuantifier(
@@ -406,100 +513,256 @@ export class NativeFunctionHandler {
     callNode: IRFunctionCall,
     ev: ExpressionEvaluator,
   ): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
-    if (!arr) return kind === "all" || kind === "none";
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return kind === "all" || kind === "none";
     const pred = ev.evaluate(callNode.arguments[2]);
     if (typeof pred !== "function") return false;
+    const slice = range.arr.slice(range.start, range.end);
     const fn = pred as Function;
-    if (kind === "all") return arr.every((x: any) => fn(x));
-    if (kind === "any") return arr.some((x: any) => fn(x));
-    return arr.every((x: any) => !fn(x));
+    if (kind === "all") return slice.every((x: any) => fn(x));
+    if (kind === "any") return slice.some((x: any) => fn(x));
+    return slice.every((x: any) => !fn(x));
   }
 
   public nativeForEach(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
+    const range = this.resolveIteratorRange(callNode, ev);
     const func = ev.evaluate(callNode.arguments[2]);
-    if (arr && typeof func === "function") arr.forEach((x: any) => (func as Function)(x));
+    if (range && typeof func === "function") {
+      for (let i = range.start; i < range.end; i++) {
+        (func as Function)(range.arr[i]);
+      }
+    }
     return undefined;
   }
 
   public nativeTransform(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const src = this.resolveContainerArray(callNode, ev, 0);
-    const func = ev.evaluate(callNode.arguments[callNode.arguments.length - 1]);
-    if (!src || typeof func !== "function") return undefined;
-    const mapped = src.map((x: any) => (func as Function)(x));
-    mapped.forEach((v: any, i: number) => {
-      src[i] = v;
-    });
-    return undefined;
+    const range = this.resolveIteratorRange(callNode, ev);
+    const argc = callNode.arguments.length;
+    if (!range || argc < 4) return undefined;
+    const func = ev.evaluate(callNode.arguments[argc - 1]);
+    if (typeof func !== "function") return undefined;
+    const { arr: src1, start: s1, end: e1 } = range;
+    const len = e1 - s1;
+
+    let src2: any[] | null = null;
+    let s2 = 0;
+    const dstArgIdx = argc >= 5 ? 3 : 2;
+    if (argc >= 5) {
+      const it2 = ev.evaluate(callNode.arguments[2]);
+      if (isIterator(it2)) {
+        if (it2.__iterKind === "string" && typeof it2.__targetStr === "string") {
+          src2 = it2.__targetStr.split("");
+          s2 = it2.__iterIndex;
+        } else if (it2.__targetArr) {
+          src2 = it2.__targetArr;
+          s2 = it2.__iterIndex;
+        }
+      }
+    }
+
+    const dstIt = ev.evaluate(callNode.arguments[dstArgIdx]);
+    let dstArr: any[] | null = null;
+    let dstStart = 0;
+    let dstIsStr = false;
+    let dstVarName: string | undefined = undefined;
+    const dstArgNode: any = callNode.arguments[dstArgIdx];
+    if (dstArgNode?.kind === "MethodCall" && dstArgNode.object?.kind === "Identifier") {
+      dstVarName = dstArgNode.object.name;
+    }
+    if (isIterator(dstIt)) {
+      if (dstIt.__containerName) dstVarName = dstIt.__containerName;
+      if (dstIt.__iterKind === "string" && typeof dstIt.__targetStr === "string") {
+        dstArr = dstIt.__targetStr.split("");
+        dstStart = dstIt.__iterIndex;
+        dstIsStr = true;
+      } else if (dstIt.__targetArr) {
+        dstArr = dstIt.__targetArr;
+        dstStart = dstIt.__iterIndex;
+      }
+    }
+    if (!dstArr) {
+      dstArr = src1;
+      dstStart = s1;
+      dstIsStr = range.isStr;
+      dstVarName = range.varName;
+    }
+
+    const results: any[] = [];
+    for (let i = 0; i < len; i++) {
+      results.push(
+        src2 ? (func as Function)(src1[s1 + i], src2[s2 + i]) : (func as Function)(src1[s1 + i]),
+      );
+    }
+    for (let i = 0; i < results.length; i++) {
+      dstArr[dstStart + i] = results[i];
+    }
+    if (dstIsStr) {
+      const joined = dstArr.join("");
+      if (dstVarName) {
+        try {
+          this.callStack.peek().scopeManager.assignVariable(dstVarName, joined);
+        } catch {}
+      }
+      this.updateStringInScope(callNode, ev, joined, dstArgIdx);
+    }
+    this.emitContainerMutation(callNode.line, dstVarName, dstArr);
+    return dstIsStr
+      ? createStringIterator(dstArr.join(""), dstStart + results.length)
+      : createArrayIterator(dstArr, dstStart + results.length);
   }
 
   public nativeRemoveIf(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
+    const range = this.resolveIteratorRange(callNode, ev);
     const pred = ev.evaluate(callNode.arguments[2]);
-    if (!arr || typeof pred !== "function") return arr?.length ?? 0;
-    const filtered = arr.filter((x: any) => !(pred as Function)(x));
-    arr.splice(0, arr.length, ...filtered);
-    return arr.length;
+    if (!range || typeof pred !== "function") {
+      return range
+        ? range.isStr
+          ? createStringIterator(range.arr.join(""), range.end)
+          : createArrayIterator(range.arr, range.end)
+        : 0;
+    }
+    const { arr, start, end, isStr, varName } = range;
+    let writeIdx = start;
+    for (let i = start; i < end; i++) {
+      if (!(pred as Function)(arr[i])) {
+        arr[writeIdx++] = arr[i];
+      }
+    }
+    this.writeBackIfString(isStr, callNode, ev, varName, arr);
+    this.emitContainerMutation(callNode.line, varName, arr);
+    return isStr
+      ? createStringIterator(arr.join(""), writeIdx)
+      : createArrayIterator(arr, writeIdx);
   }
 
   public nativeIota(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
-    const init = ev.evaluate(callNode.arguments[2]) as number;
-    if (arr)
-      arr.forEach((_: any, i: number) => {
-        arr[i] = init + i;
-      });
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return undefined;
+    const { arr, start, end, varName } = range;
+    const init = Number(ev.evaluate(callNode.arguments[2])) || 0;
+    for (let i = start; i < end; i++) {
+      arr[i] = init + (i - start);
+    }
+    this.emitContainerMutation(callNode.line, varName, arr);
     return undefined;
   }
 
   public nativeRotate(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
-    const midVal = callNode.arguments[1];
-    if (!arr || !midVal) return undefined;
-    let mid: number;
-    if (midVal.kind === "BinaryExpression") {
-      mid = ev.evaluate(midVal) as number;
-    } else {
-      mid = ev.evaluate(midVal) as number;
+    if (callNode.arguments.length < 3) return undefined;
+    const v0 = ev.evaluate(callNode.arguments[0]);
+    const v1 = ev.evaluate(callNode.arguments[1]);
+    const v2 = ev.evaluate(callNode.arguments[2]);
+    if (!isIterator(v0)) return undefined;
+    const isStr = v0.__iterKind === "string" && typeof v0.__targetStr === "string";
+    const arr = isStr ? v0.__targetStr!.split("") : v0.__targetArr;
+    if (!arr) return undefined;
+    const start = Math.max(0, Math.min(arr.length, v0.__iterIndex));
+    const mid = isIterator(v1)
+      ? Math.max(start, Math.min(arr.length, v1.__iterIndex))
+      : Math.max(start, Math.min(arr.length, Number(v1) || start));
+    const end = isIterator(v2) ? Math.max(mid, Math.min(arr.length, v2.__iterIndex)) : arr.length;
+    if (mid > start && mid < end) {
+      const rotated = [...arr.slice(mid, end), ...arr.slice(start, mid)];
+      for (let i = 0; i < rotated.length; i++) arr[start + i] = rotated[i];
     }
-    if (mid > 0 && mid < arr.length) {
-      arr.push(...arr.splice(0, mid));
-    }
-    return undefined;
+    const arg0: any = callNode.arguments[0];
+    const varName =
+      v0.__containerName ??
+      (arg0?.kind === "MethodCall" && arg0.object?.kind === "Identifier"
+        ? arg0.object.name
+        : undefined);
+    this.writeBackIfString(isStr, callNode, ev, varName, arr);
+    this.emitContainerMutation(callNode.line, varName, arr);
+    return isStr
+      ? createStringIterator(arr.join(""), start + (end - mid))
+      : createArrayIterator(arr, start + (end - mid));
   }
 
   public nativeCopy(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const src = this.resolveContainerArray(callNode, ev, 0);
-    const dest = callNode.arguments[2];
-    if (!src || !dest) return undefined;
-    const destObj =
-      dest.kind === "MethodCall" ? ev.evaluate((dest as any).object) : ev.evaluate(dest);
-    const destArr = Array.isArray(destObj) ? destObj : (destObj as any)?.data;
-    if (destArr)
-      src.forEach((v: any, i: number) => {
-        destArr[i] = v;
-      });
-    return undefined;
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range || callNode.arguments.length < 3) return undefined;
+    const { arr: src, start, end } = range;
+    const dstIt = ev.evaluate(callNode.arguments[2]);
+    let dstArr: any[] | null = null;
+    let dstStart = 0;
+    let dstIsStr = false;
+    let dstVarName: string | undefined = undefined;
+    const dstArgNode: any = callNode.arguments[2];
+    if (dstArgNode?.kind === "MethodCall" && dstArgNode.object?.kind === "Identifier") {
+      dstVarName = dstArgNode.object.name;
+    }
+    if (isIterator(dstIt)) {
+      if (dstIt.__containerName) dstVarName = dstIt.__containerName;
+      if (dstIt.__iterKind === "string" && typeof dstIt.__targetStr === "string") {
+        dstArr = dstIt.__targetStr.split("");
+        dstStart = dstIt.__iterIndex;
+        dstIsStr = true;
+      } else if (dstIt.__targetArr) {
+        dstArr = dstIt.__targetArr;
+        dstStart = dstIt.__iterIndex;
+      }
+    } else if (Array.isArray(dstIt)) {
+      dstArr = dstIt;
+    } else if (dstIt && typeof dstIt === "object" && Array.isArray((dstIt as any).data)) {
+      dstArr = (dstIt as any).data;
+    }
+    if (!dstArr) return undefined;
+    const len = end - start;
+    const copied = src.slice(start, end).map((v) => cloneRuntimeValue(v));
+    for (let i = 0; i < len; i++) {
+      dstArr[dstStart + i] = copied[i];
+    }
+    if (dstIsStr) {
+      const joined = dstArr.join("");
+      if (dstVarName) {
+        try {
+          this.callStack.peek().scopeManager.assignVariable(dstVarName, joined);
+        } catch {}
+      }
+      this.updateStringInScope(callNode, ev, joined, 2);
+    }
+    this.emitContainerMutation(callNode.line, dstVarName, dstArr);
+    return dstIsStr
+      ? createStringIterator(dstArr.join(""), dstStart + len)
+      : createArrayIterator(dstArr, dstStart + len);
   }
 
   public nativePartition(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
+    const range = this.resolveIteratorRange(callNode, ev);
     const pred = ev.evaluate(callNode.arguments[2]);
-    if (!arr || typeof pred !== "function") return arr?.length ?? 0;
-    const trueGroup = arr.filter((x: any) => (pred as Function)(x));
-    const falseGroup = arr.filter((x: any) => !(pred as Function)(x));
-    const pivot = trueGroup.length;
-    arr.splice(0, arr.length, ...trueGroup, ...falseGroup);
-    return pivot;
+    if (!range || typeof pred !== "function") {
+      return range ? createArrayIterator(range.arr, range.end) : 0;
+    }
+    const { arr, start, end, isStr, varName } = range;
+    const slice = arr.slice(start, end);
+    const trueGroup = slice.filter((x: any) => (pred as Function)(x));
+    const falseGroup = slice.filter((x: any) => !(pred as Function)(x));
+    const combined = [...trueGroup, ...falseGroup];
+    for (let i = 0; i < combined.length; i++) arr[start + i] = combined[i];
+    this.writeBackIfString(isStr, callNode, ev, varName, arr);
+    this.emitContainerMutation(callNode.line, varName, arr);
+    const pivot = start + trueGroup.length;
+    return isStr ? createStringIterator(arr.join(""), pivot) : createArrayIterator(arr, pivot);
   }
 
   public nativeUnique(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
-    if (!arr) return 0;
-    const filtered = arr.filter((v: any, i: number) => i === 0 || v !== arr[i - 1]);
-    arr.splice(0, arr.length, ...filtered);
-    return arr.length;
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return 0;
+    const { arr, start, end, isStr, varName } = range;
+    if (start >= end) {
+      return isStr ? createStringIterator(arr.join(""), end) : createArrayIterator(arr, end);
+    }
+    let writeIdx = start + 1;
+    for (let i = start + 1; i < end; i++) {
+      if (!cppStructEquals(arr[i], arr[writeIdx - 1])) {
+        arr[writeIdx++] = arr[i];
+      }
+    }
+    this.writeBackIfString(isStr, callNode, ev, varName, arr);
+    this.emitContainerMutation(callNode.line, varName, arr);
+    return isStr
+      ? createStringIterator(arr.join(""), writeIdx)
+      : createArrayIterator(arr, writeIdx);
   }
 
   public nativePermutation(
@@ -507,20 +770,37 @@ export class NativeFunctionHandler {
     callNode: IRFunctionCall,
     ev: ExpressionEvaluator,
   ): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev);
-    if (!arr) return false;
-    const n = arr.length;
-    let i = n - 2;
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return false;
+    const { arr, start, end, isStr, varName } = range;
+    const cmp = callNode.arguments.length >= 3 ? ev.evaluate(callNode.arguments[2]) : null;
+    const len = end - start;
+    if (len <= 1) return false;
     const isNext = fn === "next_permutation";
-    while (i >= 0 && (isNext ? arr[i] >= arr[i + 1] : arr[i] <= arr[i + 1])) i--;
+    const sub = arr.slice(start, end);
+    let i = len - 2;
+    while (
+      i >= 0 &&
+      (isNext ? !this.cmpLess(cmp, sub[i], sub[i + 1]) : !this.cmpLess(cmp, sub[i + 1], sub[i]))
+    ) {
+      i--;
+    }
     if (i < 0) {
-      arr.reverse();
+      sub.reverse();
+      for (let k = 0; k < len; k++) arr[start + k] = sub[k];
+      this.writeBackIfString(isStr, callNode, ev, varName, arr);
+      this.emitContainerMutation(callNode.line, varName, arr);
       return false;
     }
-    let j = n - 1;
-    while (isNext ? arr[j] <= arr[i] : arr[j] >= arr[i]) j--;
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-    arr.splice(i + 1, n - i - 1, ...arr.slice(i + 1).reverse());
+    let j = len - 1;
+    while (isNext ? !this.cmpLess(cmp, sub[i], sub[j]) : !this.cmpLess(cmp, sub[j], sub[i])) {
+      j--;
+    }
+    [sub[i], sub[j]] = [sub[j], sub[i]];
+    sub.splice(i + 1, len - i - 1, ...sub.slice(i + 1).reverse());
+    for (let k = 0; k < len; k++) arr[start + k] = sub[k];
+    this.writeBackIfString(isStr, callNode, ev, varName, arr);
+    this.emitContainerMutation(callNode.line, varName, arr);
     return true;
   }
 
@@ -529,30 +809,286 @@ export class NativeFunctionHandler {
     callNode: IRFunctionCall,
     ev: ExpressionEvaluator,
   ): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev) as number[];
-    const val = ev.evaluate(callNode.arguments[2]) as number;
-    if (!arr) return 0;
-    let lo = 0,
-      hi = arr.length;
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return 0;
+    const { arr, start, end, isStr } = range;
+    const val = ev.evaluate(callNode.arguments[2]);
+    const cmp = callNode.arguments.length >= 4 ? ev.evaluate(callNode.arguments[3]) : null;
+    let lo = start;
+    let hi = end;
     while (lo < hi) {
       const mid = (lo + hi) >>> 1;
-      (fn === "lower_bound" ? arr[mid] < val : arr[mid] <= val) ? (lo = mid + 1) : (hi = mid);
+      const moveRight =
+        fn === "lower_bound" ? this.cmpLess(cmp, arr[mid], val) : !this.cmpLess(cmp, val, arr[mid]);
+      if (moveRight) lo = mid + 1;
+      else hi = mid;
     }
-    return lo;
+    return isStr ? createStringIterator(arr.join(""), lo) : createArrayIterator(arr, lo);
   }
 
   public nativeBinarySearch(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
-    const arr = this.resolveContainerArray(callNode, ev) as any[];
-    const val = ev.evaluate(callNode.arguments[2])!;
-    if (!arr) return false;
-    let lo = 0,
-      hi = arr.length;
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return false;
+    const { arr, start, end } = range;
+    const val = ev.evaluate(callNode.arguments[2]);
+    const cmp = callNode.arguments.length >= 4 ? ev.evaluate(callNode.arguments[3]) : null;
+    let lo = start;
+    let hi = end;
     while (lo < hi) {
       const mid = (lo + hi) >>> 1;
-      if (arr[mid] < val) lo = mid + 1;
-      else if (arr[mid] > val) hi = mid;
-      else return true;
+      if (this.cmpLess(cmp, arr[mid], val)) lo = mid + 1;
+      else hi = mid;
     }
-    return false;
+    return lo < end && !this.cmpLess(cmp, val, arr[lo]);
+  }
+
+  // ── Phase 3: <iterator> helpers (next, prev, advance, distance) ──────────
+
+  public nativeIterStep(dir: 1 | -1, callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    const it = ev.evaluate(callNode.arguments[0]);
+    const n = callNode.arguments.length >= 2 ? Number(ev.evaluate(callNode.arguments[1])) : 1;
+    const delta = dir * (Number.isFinite(n) ? Math.trunc(n) : 1);
+    if (isIterator(it)) {
+      return advanceIterator(it, delta) as any;
+    }
+    return (Number(it) || 0) + delta;
+  }
+
+  public nativeAdvance(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    if (callNode.arguments.length < 2) return undefined;
+    const arg0 = callNode.arguments[0];
+    const it = ev.evaluate(arg0);
+    const delta = Math.trunc(Number(ev.evaluate(callNode.arguments[1])) || 0);
+    const nextVal = isIterator(it)
+      ? (advanceIterator(it, delta) as any)
+      : (Number(it) || 0) + delta;
+    if (arg0.kind === "Identifier") {
+      let varName = (arg0 as any).name as string;
+      let targetScope = this.callStack.peek().scopeManager;
+      try {
+        let sym = targetScope.getVariable(varName);
+        const seen = new Set<any>();
+        while (sym.value && typeof sym.value === "object" && "__ref" in (sym.value as any)) {
+          if (seen.has(sym.value)) break;
+          seen.add(sym.value);
+          varName = (sym.value as any).__ref;
+          targetScope = (sym.value as any).__callerScope;
+          sym = targetScope.getVariable(varName);
+        }
+        targetScope.assignVariable(varName, nextVal);
+        this.eventEmitter.emit(callNode.line, EventType.ASSIGNMENT, {
+          variable: varName,
+          value: nextVal,
+        });
+      } catch {}
+    }
+    return undefined;
+  }
+
+  public nativeDistance(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    if (callNode.arguments.length < 2) return 0;
+    const first = ev.evaluate(callNode.arguments[0]);
+    const last = ev.evaluate(callNode.arguments[1]);
+    if (isIterator(first) && isIterator(last)) {
+      return last.__iterIndex - first.__iterIndex;
+    }
+    return (Number(last) || 0) - (Number(first) || 0);
+  }
+
+  // ── Phase 4: <algorithm>, <numeric>, <cstring> helpers ───────────────────
+
+  public nativeRemove(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return 0;
+    const { arr, start, end, isStr, varName } = range;
+    const val = ev.evaluate(callNode.arguments[2]);
+    let writeIdx = start;
+    for (let i = start; i < end; i++) {
+      if (!cppStructEquals(arr[i], val)) {
+        arr[writeIdx++] = arr[i];
+      }
+    }
+    this.writeBackIfString(isStr, callNode, ev, varName, arr);
+    this.emitContainerMutation(callNode.line, varName, arr);
+    return isStr
+      ? createStringIterator(arr.join(""), writeIdx)
+      : createArrayIterator(arr, writeIdx);
+  }
+
+  public nativeIsSorted(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range) return true;
+    const { arr, start, end } = range;
+    const cmp = callNode.arguments.length >= 3 ? ev.evaluate(callNode.arguments[2]) : null;
+    for (let i = start + 1; i < end; i++) {
+      if (this.cmpLess(cmp, arr[i], arr[i - 1])) return false;
+    }
+    return true;
+  }
+
+  public nativePartialOrNthSort(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    if (callNode.arguments.length < 3) return undefined;
+    const v0 = ev.evaluate(callNode.arguments[0]);
+    const v2 = ev.evaluate(callNode.arguments[2]);
+    if (!isIterator(v0)) return undefined;
+    const isStr = v0.__iterKind === "string" && typeof v0.__targetStr === "string";
+    const arr = isStr ? v0.__targetStr!.split("") : v0.__targetArr;
+    if (!arr) return undefined;
+    const start = Math.max(0, Math.min(arr.length, v0.__iterIndex));
+    const end = isIterator(v2) ? Math.max(start, Math.min(arr.length, v2.__iterIndex)) : arr.length;
+    const cmp = callNode.arguments.length >= 4 ? ev.evaluate(callNode.arguments[3]) : null;
+    const slice = arr.slice(start, end);
+    slice.sort((a: any, b: any) =>
+      this.cmpLess(cmp, a, b) ? -1 : this.cmpLess(cmp, b, a) ? 1 : 0,
+    );
+    for (let i = 0; i < slice.length; i++) arr[start + i] = slice[i];
+    const arg0: any = callNode.arguments[0];
+    const varName =
+      v0.__containerName ??
+      (arg0?.kind === "MethodCall" && arg0.object?.kind === "Identifier"
+        ? arg0.object.name
+        : undefined);
+    this.writeBackIfString(isStr, callNode, ev, varName, arr);
+    this.emitContainerMutation(callNode.line, varName, arr);
+    return undefined;
+  }
+
+  public nativeReplace(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range || callNode.arguments.length < 4) return undefined;
+    const { arr, start, end, isStr, varName } = range;
+    const oldVal = ev.evaluate(callNode.arguments[2]);
+    const newVal = ev.evaluate(callNode.arguments[3]);
+    for (let i = start; i < end; i++) {
+      if (cppStructEquals(arr[i], oldVal)) arr[i] = cloneRuntimeValue(newVal);
+    }
+    this.writeBackIfString(isStr, callNode, ev, varName, arr);
+    this.emitContainerMutation(callNode.line, varName, arr);
+    return undefined;
+  }
+
+  public nativeEqual(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range || callNode.arguments.length < 3) return false;
+    const { arr: arr1, start: s1, end: e1 } = range;
+    const v2 = ev.evaluate(callNode.arguments[2]);
+    let arr2: any[] | null = null;
+    let s2 = 0;
+    if (isIterator(v2)) {
+      if (v2.__iterKind === "string" && typeof v2.__targetStr === "string") {
+        arr2 = v2.__targetStr.split("");
+        s2 = v2.__iterIndex;
+      } else if (v2.__targetArr) {
+        arr2 = v2.__targetArr;
+        s2 = v2.__iterIndex;
+      }
+    }
+    if (!arr2) return false;
+    const len = e1 - s1;
+    let pred: Function | null = null;
+    if (callNode.arguments.length >= 4) {
+      const v3 = ev.evaluate(callNode.arguments[3]);
+      if (isIterator(v3)) {
+        const len2 = Math.max(0, v3.__iterIndex - s2);
+        if (len2 !== len) return false;
+        if (callNode.arguments.length >= 5) {
+          const v4 = ev.evaluate(callNode.arguments[4]);
+          if (typeof v4 === "function") pred = v4 as Function;
+        }
+      } else if (typeof v3 === "function") {
+        pred = v3 as Function;
+      }
+    }
+    if (s2 + len > arr2.length) return false;
+    for (let i = 0; i < len; i++) {
+      const a = arr1[s1 + i];
+      const b = arr2[s2 + i];
+      if (pred ? !pred(a, b) : !cppStructEquals(a, b)) return false;
+    }
+    return true;
+  }
+
+  public nativePartialSum(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    const range = this.resolveIteratorRange(callNode, ev);
+    if (!range || callNode.arguments.length < 3) return undefined;
+    const { arr, start, end } = range;
+    const outIt = ev.evaluate(callNode.arguments[2]);
+    const binOp = callNode.arguments.length >= 4 ? ev.evaluate(callNode.arguments[3]) : null;
+    let outArr: any[] | null = null;
+    let outStart = 0;
+    if (isIterator(outIt) && outIt.__targetArr) {
+      outArr = outIt.__targetArr;
+      outStart = outIt.__iterIndex;
+    }
+    if (!outArr) return undefined;
+    const sums: any[] = [];
+    for (let i = start; i < end; i++) {
+      if (i === start) {
+        sums.push(arr[i]);
+      } else if (typeof binOp === "function") {
+        sums.push((binOp as Function)(sums[sums.length - 1], arr[i]));
+      } else {
+        sums.push((Number(sums[sums.length - 1]) || 0) + (Number(arr[i]) || 0));
+      }
+    }
+    for (let i = 0; i < sums.length; i++) {
+      outArr[outStart + i] = sums[i];
+    }
+    if (isIterator(outIt)) {
+      this.emitContainerMutation(callNode.line, outIt.__containerName, outArr);
+      return createArrayIterator(outArr, outStart + sums.length);
+    }
+    return undefined;
+  }
+
+  public nativeMemcpy(callNode: IRFunctionCall, ev: ExpressionEvaluator): CppValue {
+    if (callNode.arguments.length < 2) return undefined;
+    const dst = ev.evaluate(callNode.arguments[0]) as any;
+    const src = ev.evaluate(callNode.arguments[1]) as any;
+    const nBytes =
+      callNode.arguments.length >= 3 ? Number(ev.evaluate(callNode.arguments[2])) : Infinity;
+    const unwrap = (x: any): any[] | null =>
+      Array.isArray(x) ? x : x && typeof x === "object" && Array.isArray(x.data) ? x.data : null;
+
+    const inferElemBytes = (a: any[]): number => {
+      for (const el of a) {
+        const sub = unwrap(el);
+        if (sub) return inferElemBytes(sub);
+        if (typeof el === "string" && el.length <= 1) return 1;
+        return 4;
+      }
+      return 4;
+    };
+
+    const dstArr = unwrap(dst);
+    const srcArr = unwrap(src);
+    if (dstArr && srcArr) {
+      const elemBytes = inferElemBytes(srcArr);
+      let remaining = Number.isFinite(nBytes)
+        ? Math.max(0, Math.floor(nBytes / elemBytes))
+        : Infinity;
+      const copyRecursive = (d: any[], s: any[]): void => {
+        const len = Math.min(d.length, s.length);
+        for (let i = 0; i < len && remaining > 0; i++) {
+          const dSub = unwrap(d[i]);
+          const sSub = unwrap(s[i]);
+          if (dSub && sSub) {
+            copyRecursive(dSub, sSub);
+          } else {
+            d[i] = cloneRuntimeValue(s[i]);
+            remaining--;
+          }
+        }
+      };
+      copyRecursive(dstArr, srcArr);
+    }
+    const arg0 = callNode.arguments[0];
+    if (arg0?.kind === "Identifier") {
+      this.eventEmitter.emit(callNode.line, EventType.ASSIGNMENT, {
+        variable: (arg0 as any).name,
+        value: dst,
+      });
+    }
+    return dst;
   }
 }
